@@ -86,6 +86,9 @@
     "@jest/reporters": {
       "glob": "^14.0.4"
     },
+    "@mridang/eslint-defaults": {
+      "eslint-plugin-sonarjs": "4.2.2"
+    },
     "@node-minify/core": {
       "glob": "^14.0.4"
     },
