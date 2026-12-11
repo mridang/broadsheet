@@ -25,6 +25,23 @@ const USER_FIELDS = {
   appUserId: { type: 'number', required: false, input: false },
 } as const;
 
+/**
+ * Where Google sends people back after consent: the path registered with
+ * Google, which the app's own route hands to Better Auth.
+ */
+export const GOOGLE_CALLBACK = '/auth/callback';
+
+/**
+ * The Google provider as Better Auth should use it: the callback is the path
+ * registered with Google, so the consent screen returns to this app's route.
+ *
+ * @param google - the provider's client id and secret
+ * @returns the provider, with its callback URL set
+ */
+export function googleProvider(google: OAuthProvider): OAuthProvider {
+  return { ...google, redirectURI: `${SITE_URL}${GOOGLE_CALLBACK}` };
+}
+
 /** The auth instance of this app. */
 export type Auth = OAuthInstance<typeof USER_FIELDS>;
 
@@ -48,7 +65,7 @@ function build(
     secret: config.secret,
     database: db,
     schema: authTables,
-    providers: { google: config.google },
+    providers: { google: googleProvider(config.google) },
     trustedProviders: ['google'],
     scopes: ['openid', SCOPE_READ, SCOPE_WRITE],
     // Assistants register themselves at /api/auth/oauth2/register, as they did at /oauth/register.

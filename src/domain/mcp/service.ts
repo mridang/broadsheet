@@ -44,6 +44,7 @@ export interface McpDependencies {
 
 /** Answers MCP requests for one origin. */
 export class McpService {
+  readonly #auth: AuthService;
   readonly #endpoint: (origin: string) => McpEndpoint<Readonly<User>>;
 
   /**
@@ -52,6 +53,7 @@ export class McpService {
    * @param deps - what it is built from
    */
   public constructor(deps: McpDependencies) {
+    this.#auth = deps.auth;
     const servers = new McpServerFactory(callToolOrExplain);
     this.#endpoint = (origin) =>
       new McpEndpoint<Readonly<User>>({
@@ -88,7 +90,32 @@ export class McpService {
    * @returns the response
    */
   public async respond(request: Request, origin: string): Promise<Response> {
+    // Any method but POST and OPTIONS is refused as 405, but only once the
+    // token is checked: a caller without a valid token is challenged first.
+    if (request.method !== 'POST' && request.method !== 'OPTIONS') {
+      const refusal = await this.#unverifiedRefusal(request);
+      if (refusal !== undefined) {
+        return refusal;
+      }
+    }
     return this.#endpoint(origin).respond(request);
+  }
+
+  /**
+   * The bearer challenge for a request whose token does not check out, or
+   * `undefined` when it does.
+   *
+   * @param request - the request
+   * @returns the 401 or 403 answer, or `undefined` for a verified token
+   */
+  async #unverifiedRefusal(request: Request): Promise<Response | undefined> {
+    const verified = new Response(null, { status: 204 });
+    const answer = await requireMcpAuth(
+      this.#auth.instance,
+      async () => verified,
+      { resource: MCP_RESOURCE, challengeScopes: [SCOPE_READ] },
+    )(request);
+    return answer === verified ? undefined : answer;
   }
 }
 
