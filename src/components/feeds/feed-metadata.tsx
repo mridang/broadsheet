@@ -1,7 +1,7 @@
 import { elementLabel } from '@/domain/render/feed-details';
 import type { ReactElement, ReactNode } from 'react';
 
-import type { FeedElement } from '@/lib/scraping';
+import type { FeedElement } from '@/domain/scraping/codec';
 
 const VALUE_PATTERN = /^https?:\/\//iu;
 

@@ -19,7 +19,7 @@
  */
 
 import { z } from 'zod';
-import { liveUid, requestCookieResolver, sessionUser } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, sessionUser } from '@/domain/api/auth';
 import { rfc3339, parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {
@@ -28,23 +28,15 @@ import {
   googleNewsFeed,
   podcastsFrom,
 } from '@/domain/discover';
-
 import { isMember } from '@/domain/members';
-import {
-  ApiController,
-  created,
-  isObject,
-  ok,
-  page,
-  parseLimit,
-  problem,
-  problems,
-  readJsonObject,
-} from '@/lib/core/api';
-import { getEnv } from '@/lib/core/runtime';
+import { isObject } from '@/domain/json';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
-import type { Conversion, Podcast } from '@/domain/discover';
+import { Api, ApiError } from '@/lib/api';
+import { paging } from '@/lib/api/paging';
+import { appOrigins, runtime } from '@/lib/cloudflare';
+import type { Parse } from '@/lib/endpoint';
+import type { Conversion } from '@/domain/discover';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type {
   FeedRecommendation,
@@ -55,22 +47,16 @@ import type {
 
 const PARSE_RECOMMENDATION_PATTERN = /^https?:\/\/\S+$/iu;
 
-/** The signed-in caller's id. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
+/** Who is calling: the signed-in person's id, as the cookie's live session says. */
+const signedIn = (resolver: CurrentUserResolver) => ({
+  authenticate: async (request: Request) => liveUid(request, resolver),
+});
+
+/** The public origin, which the `self` and `next` links of a list are built on. */
+const origin = (request: Request) => appOrigins.of(request);
 
 /** No-cache, for a personal list. */
 const PERSONAL = { 'Cache-Control': 'private, no-cache' };
-
-/** Build the per-request context of a signed-in caller. */
-const signedIn =
-  (resolver: CurrentUserResolver) =>
-  async (request: Request): Promise<UidContext> => ({
-    request,
-    uid: await liveUid(request, resolver),
-  });
 
 /** A list's parameters, refusing any not in `allowed`. */
 function params(request: Request, allowed: readonly string[]) {
@@ -81,12 +67,9 @@ function params(request: Request, allowed: readonly string[]) {
     .map((key) => `${key}: not a parameter of this list.`)
     .toArray();
   if (errors.length > 0) {
-    throw problems.badRequest('The request is not valid.', errors);
+    throw ApiError.badRequest('The request is not valid.', errors);
   }
-  const limit = parseLimit(query.get('limit'), 10);
-  if (limit instanceof Response) {
-    throw limit;
-  }
+  const limit = paging.parseLimit(query.get('limit'), 10);
   return { get: (key: string) => query.get(key), limit };
 }
 
@@ -118,43 +101,47 @@ const TRENDING: readonly TrendingKind[] = [
   'new',
 ];
 
+/** Check the trending query: a known `kind`, `days` from 1 to 90, and the limit. */
+function trendingQuery(request: Request) {
+  const p = params(request, ['kind', 'days']);
+  const requested = p.get('kind') ?? 'popular';
+  const kind = isMember(TRENDING, requested) ? requested : undefined;
+  const days = Number(p.get('days') ?? 7);
+  const errors = [
+    ...(kind === undefined ? [`kind: one of ${TRENDING.join(', ')}.`] : []),
+    ...(Number.isInteger(days) && days >= 1 && days <= 90
+      ? []
+      : ['days: a whole number from 1 to 90.']),
+  ];
+  if (errors.length > 0 || kind === undefined) {
+    throw ApiError.badRequest('The request is not valid.', errors);
+  }
+  return { kind, days, limit: p.limit };
+}
+
 /**
  * `GET /api/feeds/trending?kind&days&limit`: sources trending by `kind`
  * (`popular` by default) over the last `days` days (7 by default, at most 90),
  * as one page. 400 for a bad parameter, 401 when not signed in.
  */
 export function createTrendingFeeds(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: signedIn(resolver) }).on<
-    { kind: TrendingKind; days: number; limit: number },
-    RankedSource[]
-  >({
-    method: 'GET',
-    decode: (request) => {
-      const p = params(request, ['kind', 'days']);
-      const requested = p.get('kind') ?? 'popular';
-      const kind = isMember(TRENDING, requested) ? requested : undefined;
-      const days = Number(p.get('days') ?? 7);
-      const errors = [
-        ...(kind === undefined ? [`kind: one of ${TRENDING.join(', ')}.`] : []),
-        ...(Number.isInteger(days) && days >= 1 && days <= 90
-          ? []
-          : ['days: a whole number from 1 to 90.']),
-      ];
-      if (errors.length > 0 || kind === undefined) {
-        throw problems.badRequest('The request is not valid.', errors);
-      }
-      return { kind, days, limit: p.limit };
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({ auth: signedIn(resolver), origin }).on('GET', {
+    list: true,
+    headers: PERSONAL,
+    view: rankedSourceResource,
+    handle: async ({ caller: uid, request }) => {
+      const { kind, days, limit } = trendingQuery(request);
+      return {
+        items: await new Repository(getDatabase()).trendingSites(
+          uid,
+          kind,
+          days,
+          limit,
+        ),
+      };
     },
-    handle: async ({ kind, days, limit }, { uid }) =>
-      new Repository(getDatabase()).trendingSites(uid, kind, days, limit),
-    encode: (items) =>
-      page(
-        items.map((item) => rankedSourceResource(item)),
-        undefined,
-        PERSONAL,
-      ),
   });
 }
 
@@ -165,8 +152,8 @@ export const trendingFeeds = createTrendingFeeds();
 const UPSTREAM_TIMEOUT = 10_000;
 
 /** The 502 for a search service that failed. */
-function upstreamFailed(service: string): Response {
-  return problem(
+function upstreamFailed(service: string): ApiError {
+  return new ApiError(
     502,
     '/problems/upstream-failed',
     'Bad gateway',
@@ -201,7 +188,7 @@ export async function fetchJson(
 function searchText(p: ReturnType<typeof params>): string {
   const q = (p.get('q') ?? '').trim();
   if (!q || q.length > 200) {
-    throw problems.badRequest('The search is not valid.', [
+    throw ApiError.badRequest('The search is not valid.', [
       'q: from 1 to 200 characters.',
     ]);
   }
@@ -214,33 +201,28 @@ function searchText(p: ReturnType<typeof params>): string {
  * iTunes does not answer.
  */
 export function createPodcastsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
   get: typeof fetchJson = fetchJson,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: signedIn(resolver) }).on<
-    { q: string; limit: number },
-    Podcast[] | Response
-  >({
-    method: 'GET',
-    decode: (request) => {
+) {
+  return new Api<number>({ auth: signedIn(resolver), origin }).on('GET', {
+    list: true,
+    headers: { 'Cache-Control': 'private, max-age=300' },
+    handle: async ({ request }) => {
       const p = params(request, ['q']);
-      return { q: searchText(p), limit: p.limit };
-    },
-    handle: async ({ q, limit }) => {
+      const q = searchText(p);
       const body = await get(
         `https://itunes.apple.com/search?${new URLSearchParams({
           term: q,
           media: 'podcast',
           entity: 'podcast',
-          limit: String(limit),
+          limit: String(p.limit),
         })}`,
       );
-      return body === undefined ? upstreamFailed('iTunes') : podcastsFrom(body);
+      if (body === undefined) {
+        throw upstreamFailed('iTunes');
+      }
+      return { items: podcastsFrom(body) };
     },
-    encode: (items) =>
-      items instanceof Response
-        ? items
-        : page(items, undefined, { 'Cache-Control': 'private, max-age=300' }),
   });
 }
 
@@ -297,32 +279,16 @@ export function parseConversion(
  * cross-site.
  */
 export function createFeedConversions(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: signedIn(resolver) }).on<
-    Conversion,
-    Conversion
-  >({
-    method: 'POST',
-    decode: async (request) => {
-      const body = await readJsonObject(
-        request,
-        'The body must be a JSON object.',
-      );
-      if (!body.ok) {
-        throw body.response;
-      }
-      const input = parseConversion(body.value);
-      if (!input.ok) {
-        throw problems.badRequest(
-          'No feed can be found for that.',
-          input.errors,
-        );
-      }
-      return input.value;
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({ auth: signedIn(resolver) }).on('POST', {
+    input: parseConversion,
+    body: {
+      notObject: 'The body must be a JSON object.',
+      invalid: 'No feed can be found for that.',
     },
-    handle: (conversion) => conversion,
-    encode: (body) => ok(body, { headers: { 'Cache-Control': 'no-store' } }),
+    headers: { 'Cache-Control': 'no-store' },
+    handle: ({ input }) => input,
   });
 }
 
@@ -331,20 +297,14 @@ export const feedConversions = createFeedConversions();
 
 /** `GET /api/news/topics`: the Google News topics, as one page. 401 when not signed in. */
 export function createNewsTopics(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: signedIn(resolver) }).on<
-    null,
-    null
-  >({
-    method: 'GET',
-    handle: () => null,
-    encode: () =>
-      page(
-        GOOGLE_NEWS_TOPICS.map(({ id, name }) => ({ id, name })),
-        undefined,
-        { 'Cache-Control': 'private, max-age=86400' },
-      ),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({ auth: signedIn(resolver), origin }).on('GET', {
+    list: true,
+    headers: { 'Cache-Control': 'private, max-age=86400' },
+    handle: () => ({
+      items: GOOGLE_NEWS_TOPICS.map(({ id, name }) => ({ id, name })),
+    }),
   });
 }
 
@@ -389,7 +349,7 @@ const CURATOR_ENV = z.object({ CURATOR_EMAILS: z.string().optional() });
 
 /** Whether this person may approve and decline recommendations. */
 export function isCurator(user: Pick<User, 'email'>): boolean {
-  const configured = CURATOR_ENV.safeParse(getEnv());
+  const configured = CURATOR_ENV.safeParse(runtime.env());
   const listed = (
     configured.success ? (configured.data.CURATOR_EMAILS ?? '') : ''
   )
@@ -446,11 +406,27 @@ export function parseRecommendation(
       };
 }
 
-/** The signed-in caller, for the recommendation endpoints. */
-interface UserContext {
-  readonly request: Request;
-  readonly user: User;
-}
+/**
+ * Check a curator's decision: `status` is `approved` or `declined`, and nothing
+ * else is sent.
+ */
+const parseDecision: Parse<'approved' | 'declined'> = (body) => {
+  const status = body['status'];
+  const extra = Object.keys(body).filter((k) => k !== 'status');
+  if (status !== 'approved' && status !== 'declined') {
+    return {
+      ok: false,
+      errors: ['status: approved or declined, and nothing else.'],
+    };
+  }
+  if (extra.length > 0) {
+    return {
+      ok: false,
+      errors: ['status: approved or declined, and nothing else.'],
+    };
+  }
+  return { ok: true, value: status };
+};
 
 /**
  * `GET /api/feeds/recommendations?status`: recommended feeds, `approved` by
@@ -465,68 +441,46 @@ interface UserContext {
  * Both answer 401/403 when not signed in or cross-site.
  */
 export function createRecommendationsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UserContext> {
-  return new ApiController<UserContext>({
-    context: async (request) => ({
-      request,
-      user: await sessionUser(request, resolver),
-    }),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<User>({
+    auth: { authenticate: async (request) => sessionUser(request, resolver) },
+    origin,
   })
-    .on<'pending' | 'approved' | 'declined', FeedRecommendation[]>({
-      method: 'GET',
-      decode: (request, { user }) => {
+    .on('GET', {
+      list: true,
+      headers: PERSONAL,
+      view: recommendationResource,
+      handle: async ({ caller: user, request }) => {
         const p = params(request, ['status']);
         const status = p.get('status') ?? 'approved';
         if (!isMember(RECOMMENDATION_STATUSES, status)) {
-          throw problems.badRequest('The request is not valid.', [
+          throw ApiError.badRequest('The request is not valid.', [
             'status: pending, approved or declined.',
           ]);
         }
         if (status !== 'approved' && !isCurator(user)) {
-          throw problems.forbidden('Only a curator sees those.');
+          throw ApiError.forbidden('Only a curator sees those.');
         }
-        return status;
+        return {
+          items: await new Repository(getDatabase()).listRecommendations(
+            status,
+          ),
+        };
       },
-      handle: async (status) =>
-        new Repository(getDatabase()).listRecommendations(status),
-      encode: (items) =>
-        page(
-          items.map((item) => recommendationResource(item)),
-          undefined,
-          PERSONAL,
-        ),
     })
-    .on<
-      { url: string; title?: string; description: string },
-      FeedRecommendation
-    >({
-      method: 'POST',
-      decode: async (request) => {
-        const body = await readJsonObject(
-          request,
-          'The body must be a JSON object.',
-        );
-        if (!body.ok) {
-          throw body.response;
-        }
-        const input = parseRecommendation(body.value);
-        if (!input.ok) {
-          throw problems.badRequest(
-            'The recommendation is not valid.',
-            input.errors,
-          );
-        }
-        return input.value;
+    .on('POST', {
+      input: parseRecommendation,
+      body: {
+        notObject: 'The body must be a JSON object.',
+        invalid: 'The recommendation is not valid.',
       },
-      handle: async (input, { user }) =>
+      created: true,
+      location: (r) => `/api/feeds/recommendations/${r.id}`,
+      headers: { 'Cache-Control': 'no-store' },
+      view: recommendationResource,
+      handle: async ({ input, caller: user }) =>
         new Repository(getDatabase()).addRecommendation(user.id, input),
-      encode: (r) =>
-        created(
-          recommendationResource(r),
-          `/api/feeds/recommendations/${r.id}`,
-          { 'Cache-Control': 'no-store' },
-        ),
     });
 }
 
@@ -540,51 +494,37 @@ export const recommendationsCollection = createRecommendationsCollection();
  * 415 for a body that is not JSON, 401 when not signed in.
  */
 export function createRecommendationItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UserContext> {
-  return new ApiController<UserContext>({
-    context: async (request) => ({
-      request,
-      user: await sessionUser(request, resolver),
-    }),
-  }).on<'approved' | 'declined', FeedRecommendation | undefined>({
-    method: 'PATCH',
-    decode: async (request, { user }) => {
-      if (!isCurator(user)) {
-        throw problems.forbidden('Only a curator decides on recommendations.');
-      }
-      const body = await readJsonObject(
-        request,
-        'The body must be a JSON object.',
-        ['application/merge-patch+json'],
-      );
-      if (!body.ok) {
-        throw body.response;
-      }
-      const status = body.value['status'];
-      const extra = Object.keys(body.value).filter((k) => k !== 'status');
-      if (
-        (status !== 'approved' && status !== 'declined') ||
-        extra.length > 0
-      ) {
-        throw problems.badRequest('The change is not valid.', [
-          'status: approved or declined, and nothing else.',
-        ]);
-      }
-      return status;
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<User>({
+    // A curator is checked before the body is read, as it always was.
+    auth: {
+      authenticate: async (request) => {
+        const user = await sessionUser(request, resolver);
+        if (!isCurator(user)) {
+          throw ApiError.forbidden(
+            'Only a curator decides on recommendations.',
+          );
+        }
+        return user;
+      },
     },
-    handle: async (status, { request }) => {
+  }).on('PATCH', {
+    input: parseDecision,
+    body: {
+      notObject: 'The body must be a JSON object.',
+      invalid: 'The change is not valid.',
+      mediaTypes: ['application/merge-patch+json'],
+    },
+    missing: 'recommendation',
+    headers: { 'Cache-Control': 'no-store' },
+    view: recommendationResource,
+    handle: async ({ input: status, request }) => {
       const id = parseFeedId(idOf(request));
       return id === undefined
         ? undefined
         : new Repository(getDatabase()).decideRecommendation(id, status);
     },
-    encode: (r) =>
-      r
-        ? ok(recommendationResource(r), {
-            headers: { 'Cache-Control': 'no-store' },
-          })
-        : problems.notFound('recommendation'),
   });
 }
 

@@ -6,17 +6,11 @@
  * again; and marking a whole feed, section, edition or paper read at once.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { Api, ApiError } from '@/lib/api';
+import { jsonObjectOf } from '@/lib/endpoint';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
-import {
-  readJsonObject,
-  problems,
-  ApiController,
-  created,
-  noContent,
-  ok,
-} from '@/lib/core/api';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';
 import { MAX_READ_SECONDS } from '@/domain/trending';
@@ -25,12 +19,6 @@ import type { CurrentUserResolver } from '@/domain/api/auth';
 const TIME_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/iu;
 const PARSE_READ_SCOPE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
-
-/** The signed-in caller's id and the request, for a read endpoint. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
 
 /**
  * Note the other copies of these clustered stories as read, when the person
@@ -89,6 +77,12 @@ export function parseReadTime(
     : { ok: true, seconds: Math.min(whole, MAX_READ_SECONDS) };
 }
 
+/** What noting a story as read gave: its id, and whether it was new to the person. */
+interface ReadOutcome {
+  readonly id: number;
+  readonly first: boolean | undefined;
+}
+
 /**
  * `POST /api/users/self/reads/:article_id`: note the story as read. 201 with
  * its `Location` the first time, 200 after that, 404 when there is no such
@@ -107,87 +101,74 @@ export function parseReadTime(
  * they follow) are noted as read with it.
  */
 export function createReadItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
   })
-    .on<null, { id: number; first: boolean | undefined } | undefined>({
-      method: 'POST',
-      handle: async (
-        _input,
-        { request, uid },
-      ): Promise<{ id: number; first: boolean | undefined } | undefined> => {
+    .on('POST', {
+      missing: 'article',
+      created: (out: ReadOutcome) => out.first === true,
+      location: (out: ReadOutcome) => `/api/users/self/reads/${out.id}`,
+      view: (out: ReadOutcome): ReadResource => ({
+        article_id: String(out.id),
+      }),
+      handle: async ({ request, caller }): Promise<ReadOutcome | undefined> => {
         const id = parseFeedId(idOf(request));
         if (id === undefined) {
           return undefined;
         }
         const repo = new Repository(getDatabase());
-        const first = await repo.markRead(uid, id);
-        if (first !== undefined) {
-          await readCopies(repo, uid, [id]);
+        const first = await repo.markRead(caller.uid, id);
+        if (first === undefined) {
+          return undefined;
         }
+        await readCopies(repo, caller.uid, [id]);
         return { id, first };
       },
-      encode: (result) => {
-        if (result?.first === undefined) {
-          return problems.notFound('article');
-        }
-        const body: ReadResource = { article_id: String(result.id) };
-        const at = `/api/users/self/reads/${result.id}`;
-        return result.first ? created(body, at) : ok(body, { location: at });
-      },
     })
-    .on<number, ReadResource | undefined>({
-      method: 'PATCH',
-      decode: async (request) => {
-        const body = await readJsonObject(
-          request,
-          'The read must be a JSON object.',
-        );
-        if (!body.ok) {
-          throw body.response;
-        }
-        const input = parseReadTime(body.value);
+    .on('PATCH', {
+      missing: 'read',
+      headers: { 'Cache-Control': 'no-store' },
+      handle: async ({
+        request,
+        caller,
+      }): Promise<ReadResource | undefined> => {
+        const body = await jsonObjectOf(request, {
+          notObject: 'The read must be a JSON object.',
+        });
+        const input = parseReadTime(body);
         if (!input.ok) {
-          throw problems.badRequest('The read is not valid.', input.errors);
+          throw ApiError.badRequest('The read is not valid.', input.errors);
         }
-        return input.seconds;
-      },
-      handle: async (
-        seconds,
-        { request, uid },
-      ): Promise<ReadResource | undefined> => {
         const id = parseFeedId(idOf(request));
         if (id === undefined) {
           return undefined;
         }
         const stored = await new Repository(getDatabase()).recordReadTime(
-          uid,
+          caller.uid,
           id,
-          seconds,
+          input.seconds,
         );
         return stored === undefined
           ? undefined
           : { article_id: String(id), seconds: stored };
       },
-      encode: (read) =>
-        read
-          ? ok(read, { headers: { 'Cache-Control': 'no-store' } })
-          : problems.notFound('read'),
     })
-    .on<null, boolean>({
-      method: 'DELETE',
-      handle: async (_input, { request, uid }) => {
+    .on('DELETE', {
+      handle: async ({ request, caller }) => {
         const id = parseFeedId(idOf(request));
-        return id === undefined
-          ? false
-          : new Repository(getDatabase()).markUnread(uid, id);
+        const removed =
+          id !== undefined &&
+          (await new Repository(getDatabase()).markUnread(caller.uid, id));
+        if (!removed) {
+          throw ApiError.notFound('read');
+        }
       },
-      encode: (removed) => (removed ? noContent() : problems.notFound('read')),
     });
 }
 
@@ -321,42 +302,36 @@ export function parseReadScope(
  * cross-site. Their other copies are read too, as for one.
  */
 export function createReadsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<ReadScopeInput, readonly number[]>({
-    method: 'POST',
-    decode: async (request) => {
-      const body = await readJsonObject(
-        request,
-        'The read scope must be a JSON object.',
-      );
-      if (!body.ok) {
-        throw body.response;
-      }
-      const input = parseReadScope(body.value);
-      if (!input.ok) {
-        throw problems.badRequest('The read scope is not valid.', input.errors);
-      }
-      return input.scope;
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
     },
-    handle: async (scope, { uid }) => {
+  }).on('POST', {
+    handle: async ({ request, caller }) => {
+      const body = await jsonObjectOf(request, {
+        notObject: 'The read scope must be a JSON object.',
+      });
+      const input = parseReadScope(body);
+      if (!input.ok) {
+        throw ApiError.badRequest('The read scope is not valid.', input.errors);
+      }
+      const scope = input.scope;
       const repo = new Repository(getDatabase());
-      const feeds = await repo.listFeeds(uid);
+      const feeds = await repo.listFeeds(caller.uid);
       const named = scope.feed_ids?.map((id) => feeds.find((f) => f.id === id));
       const errors = [
         ...(named?.some((f) => !f) ? ['feed_ids: no such feed.'] : []),
         ...(scope.section_id !== undefined &&
-        !(await repo.getSection(uid, scope.section_id))
+        !(await repo.getSection(caller.uid, scope.section_id))
           ? ['section_id: no such section.']
           : []),
       ];
       if (errors.length > 0) {
-        throw problems.badRequest('The read scope is not valid.', errors);
+        throw ApiError.badRequest('The read scope is not valid.', errors);
       }
       const sectionId = scope.section_id;
       const filed =
@@ -370,23 +345,19 @@ export function createReadsCollection(
       const sourceIds = firstSources
         ? otherSources.reduce((a, b) => a.intersection(b), firstSources)
         : undefined;
-      const done = await repo.markAllRead(uid, {
+      const done = await repo.markAllRead(caller.uid, {
         ...(sourceIds ? { sourceIds: [...sourceIds] } : {}),
         ...(scope.article_ids ? { articleIds: scope.article_ids } : {}),
         ...(scope.edition ? { edition: scope.edition } : {}),
         ...(scope.before ? { before: scope.before } : {}),
         ...(scope.after ? { after: scope.after } : {}),
       });
-      await readCopies(repo, uid, done);
-      return done;
+      await readCopies(repo, caller.uid, done);
+      return {
+        items: done.map((id): ReadResource => ({ article_id: String(id) })),
+      };
     },
-    encode: (done) =>
-      ok(
-        {
-          items: done.map((id): ReadResource => ({ article_id: String(id) })),
-        },
-        { headers: { 'Cache-Control': 'no-store' } },
-      ),
+    headers: { 'Cache-Control': 'no-store' },
   });
 }
 

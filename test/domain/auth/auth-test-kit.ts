@@ -1,19 +1,16 @@
 import { jest } from '@jest/globals';
 import { NextRequest } from 'next/server';
 
-import { SessionTokens } from '@/lib/session';
-import { installCloudflareContext } from '../../lib/core/db/sqlite-d1';
+import { createDatabase } from '@/domain/db/client';
+import { session, user } from '@/domain/auth/schema';
+import { SESSION_COOKIE } from '@/domain/auth/app';
+import { runtime } from '@/lib/cloudflare';
+import { installCloudflareContext } from '../../helpers/db/sqlite-d1';
 
-/** The session secret the sign-in tests use. */
 export const SESSION_SECRET = 'test-session-secret-value-0123456789';
 
-/** The request cookies a test "browser" sends; tests set and clear entries. */
 export const jar = new Map<string, string>();
 
-/**
- * Stands in for Next's `cookies()`: answers from {@link jar}. Mock
- * `next/headers` with it before importing code that reads the session.
- */
 export const fakeCookies = async () => ({
   get: (name: string) => {
     const value = jar.get(name);
@@ -27,11 +24,6 @@ const DEFAULT_TEST_ENV = {
   GOOGLE_OAUTH_CLIENT_SECRET: 'client-secret',
 };
 
-/**
- * Make `env` the Worker environment the code under test finds (there is no
- * database: tests of the sign-in code stand in for the app's store). Returns
- * the function that puts things back.
- */
 export function installEnv(
   env: Readonly<Record<string, unknown>> = DEFAULT_TEST_ENV,
 ): () => void {
@@ -39,20 +31,73 @@ export function installEnv(
   return installCloudflareContext({} as D1Database, env);
 }
 
-/** A signed session token for a person, optionally under a given epoch or expiry. */
-export async function tokenFor(
-  user: Readonly<{ id: number; email?: string }>,
-  options: Readonly<{ ep?: number; exp?: number; secret?: string }> = {},
-): Promise<string> {
-  const { secret, ...claims } = options;
-  return new SessionTokens(secret ?? SESSION_SECRET).create({
-    uid: user.id,
-    email: user.email ?? 'a@b.com',
-    ...claims,
-  });
+/** Signs a value the way Better Auth signs its cookies: HMAC-SHA256, base64, then URL-encoded. */
+async function signed(value: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const mac = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode(value),
+  );
+  const base64 = btoa(String.fromCodePoint(...new Uint8Array(mac)));
+  return encodeURIComponent(`${value}.${base64}`);
 }
 
-/** A request to the app at `path`, as the browser would send it, carrying whatever is in {@link jar}. */
+/**
+ * A signed session cookie value for a person, with a session row in the test
+ * database. The person must already exist in `users`.
+ */
+export async function tokenFor(
+  person: Readonly<{ id: number; email?: string }>,
+  options: Readonly<{ exp?: number; secret?: string }> = {},
+): Promise<string> {
+  const db = createDatabase(runtime.env().DB);
+  const authUserId = `app-user-${person.id}`;
+  const now = new Date();
+  await db
+    .insert(user)
+    .values({
+      id: authUserId,
+      name: 'Test person',
+      email: person.email ?? `person-${person.id}@auth.test`,
+      emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
+      appUserId: person.id,
+    })
+    .onConflictDoNothing();
+  const token = crypto.randomUUID();
+  const expiresAt = options.exp
+    ? new Date(options.exp * 1000)
+    : new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  await db
+    .insert(session)
+    .values({
+      id: crypto.randomUUID(),
+      token,
+      userId: authUserId,
+      expiresAt,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .run();
+  return signed(token, options.secret ?? SESSION_SECRET);
+}
+
+/** The session cookie header value for a person. */
+export async function sessionCookieFor(
+  person: Readonly<{ id: number; email?: string }>,
+  options: Readonly<{ exp?: number; secret?: string }> = {},
+): Promise<string> {
+  return `${SESSION_COOKIE}=${await tokenFor(person, options)}`;
+}
+
 export function appRequest(
   method: string,
   path: string,
@@ -67,11 +112,6 @@ export function appRequest(
   });
 }
 
-/**
- * Answer every `fetch` from the code under test, by the start of the address
- * (the first matching entry wins). A request nobody answers for is a test
- * mistake and throws. Returns the addresses requested, as `METHOD url`.
- */
 export function answerFetch(
   answers: Readonly<Record<string, (init?: RequestInit) => Response>>,
 ): string[] {

@@ -10,8 +10,8 @@ import {
   riverChoices,
   riverStories,
 } from '@/domain/rivers';
-import { APP_MIGRATIONS } from '../lib/core/db/migrations';
-import { sqliteD1 } from '../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../helpers/db/migrations';
+import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import type { Database } from '@/domain/db/client';
 
 const DAY = '2026-11-01';

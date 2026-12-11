@@ -20,10 +20,6 @@ import {
   messages,
   answers,
   aiUsage,
-  oauthClients,
-  oauthGrants,
-  oauthCodes,
-  oauthTokens,
   pushSubscriptions,
   webhooks,
   feedTokens,
@@ -43,8 +39,10 @@ import {
   feedRecommendations,
   feedImports,
 } from '@/domain/db/schema';
+import { authTables } from '@/domain/auth/schema';
 
 const schema = {
+  ...authTables,
   users,
   sources,
   sections,
@@ -62,10 +60,6 @@ const schema = {
   messages,
   answers,
   aiUsage,
-  oauthClients,
-  oauthGrants,
-  oauthCodes,
-  oauthTokens,
   pushSubscriptions,
   webhooks,
   feedTokens,
@@ -85,8 +79,8 @@ const schema = {
   feedRecommendations,
   feedImports,
 };
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import { sqliteD1 } from '../../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import type { DatabaseSync } from 'node:sqlite';
 
 const collator = new Intl.Collator();

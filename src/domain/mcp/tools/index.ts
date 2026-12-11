@@ -37,8 +37,8 @@ import { GetSharedStoriesTool } from '@/domain/mcp/tools/get-shared-stories';
 import { GetInfrequentStoriesTool } from '@/domain/mcp/tools/get-infrequent-stories';
 import { GetArchiveStatsTool } from '@/domain/mcp/tools/get-archive-stats';
 import { ManageNotificationsTool } from '@/domain/mcp/tools/manage-notifications';
-import type { JsonContent, NameOf } from '@/lib/mcp';
-import type { ToolContext } from '@/domain/mcp/tool-context';
+import type { NameOf } from '@/lib/mcp';
+import type { JsonContent, ToolContext } from '@/domain/mcp/tool-context';
 
 export { ListFeedsTool } from '@/domain/mcp/tools/list-feeds';
 export { GetFeedTool } from '@/domain/mcp/tools/get-feed';

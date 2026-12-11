@@ -4,7 +4,7 @@ import {
   briefingResource,
   parseBriefingQuery,
 } from '@/domain/api/briefing-resource';
-import { encodeCursor } from '@/lib/core/api';
+import { paging } from '@/lib/api/paging';
 import { fixtureArticle } from '../fixtures';
 import type { StoredBriefing } from '@/domain/repository';
 
@@ -94,7 +94,7 @@ describe('parseBriefingQuery', () => {
       ok: true,
       query: { limit: 20 },
     });
-    const cursor = encodeCursor({ key: '9', id: '9' });
+    const cursor = paging.encodeCursor({ key: '9', id: '9' });
     expect(parseBriefingQuery(new URLSearchParams({ cursor }))).toMatchObject({
       ok: true,
       query: { before: 9 },

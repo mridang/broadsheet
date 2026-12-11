@@ -7,7 +7,7 @@ import {
   sqliteSince,
   trendingArticleResource,
 } from '@/domain/api/article-resource';
-import { encodeCursor } from '@/lib/core/api';
+import { paging } from '@/lib/api/paging';
 import type { Article } from '@/domain/repository';
 
 const stored: Article = {
@@ -90,7 +90,7 @@ describe('parseArticleQuery', () => {
   });
 
   it('takes the words, a cursor this API issued and a limit', () => {
-    const cursor = encodeCursor({ key: '42', id: '42' });
+    const cursor = paging.encodeCursor({ key: '42', id: '42' });
     expect(parse(`q=+rust+&cursor=${cursor}&limit=5`)).toEqual({
       ok: true,
       query: { q: 'rust', before: 42, limit: 5 },
@@ -156,7 +156,7 @@ describe('parseArticleQuery ranked', () => {
   });
 
   it('reads the place and id from a ranked cursor', () => {
-    const cursor = encodeCursor({ key: '3', id: '12' });
+    const cursor = paging.encodeCursor({ key: '3', id: '12' });
     const input = parse(`order=reads&cursor=${cursor}`);
     expect(input.ok && input.trending?.after).toEqual({ position: 3, id: 12 });
   });
@@ -179,7 +179,7 @@ describe('parseArticleQuery ranked', () => {
     ['window=day', 'window: only with a trending order.'],
     ['order=saves&q=rust', 'q: not with a trending order.'],
     [
-      `order=reads&cursor=${encodeCursor({ key: 'x', id: '3' })}`,
+      `order=reads&cursor=${paging.encodeCursor({ key: 'x', id: '3' })}`,
       'cursor: not a cursor of this list.',
     ],
   ])('refuses %s', (query, error) => {

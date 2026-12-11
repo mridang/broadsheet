@@ -1,4 +1,4 @@
-import { isObject } from '@/lib/core/api';
+import { isObject } from '@/domain/json';
 import { isMember } from '@/domain/members';
 
 const PARSE_ICON_PATTERN = /^[a-z0-9-]{1,64}$/u;

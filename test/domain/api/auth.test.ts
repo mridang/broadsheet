@@ -2,11 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { requireLiveUid, requireUid, requireUser } from '@/domain/api/auth';
 import { SESSION_COOKIE } from '@/domain/auth/app';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import {
-  installCloudflareContext,
-  sqliteD1,
-} from '../../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { installCloudflareContext, sqliteD1 } from '../../helpers/db/sqlite-d1';
 import { SESSION_SECRET, tokenFor } from '../auth/auth-test-kit';
 import type { Auth } from '@/domain/api/auth';
 import type { DatabaseSync } from 'node:sqlite';
@@ -27,7 +24,7 @@ beforeEach(async () => {
       "INSERT INTO users (id, google_sub, email, session_epoch) VALUES (1, 'g1', 'a@b.com', 0)",
     )
     .run();
-  cookie = `${SESSION_COOKIE}=${await tokenFor({ id: 1 }, { ep: 0 })}`;
+  cookie = `${SESSION_COOKIE}=${await tokenFor({ id: 1 })}`;
 });
 
 afterEach(() => restore());
@@ -134,11 +131,11 @@ describe('what each gate returns', () => {
 
 describe('a session that has been ended', () => {
   beforeEach(() => {
-    raw.prepare('UPDATE users SET session_epoch = 1 WHERE id = 1').run();
+    raw.prepare("DELETE FROM session WHERE user_id = 'app-user-1'").run();
   });
 
-  it('is still accepted by requireUid, which reads nothing from the database', async () => {
-    expect(await statusOf(await requireUid(request('GET')))).toBe('ok');
+  it('is refused by requireUid, which checks the session in the database', async () => {
+    expect(await statusOf(await requireUid(request('GET')))).toBe(401);
   });
 
   it('is refused by requireLiveUid', async () => {

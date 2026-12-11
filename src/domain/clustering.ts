@@ -20,7 +20,7 @@ import {
   relatedMatch,
   significantWords,
 } from '@/domain/titles';
-import { logInfo } from '@/utils/logging';
+import { logInfo } from '@/utils/log';
 import type { Clusterable } from '@/domain/repository';
 import type { Database } from '@/domain/db/client';
 

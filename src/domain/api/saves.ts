@@ -5,49 +5,26 @@
  * is keyed by the article it keeps. Each runs as the signed-in person.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { Api, ApiError } from '@/lib/api';
+import { jsonObjectOf } from '@/lib/endpoint';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { MAX_QUERY_LENGTH } from '@/domain/api/article-resource';
-import { newestPage, pageRequest } from '@/domain/api/paging';
+import { newestPage } from '@/domain/api/paging';
 import {
   parseSaveInput,
   parseSaveTagInput,
   saveResource,
 } from '@/domain/api/save-resource';
-import {
-  readJsonObject,
-  problems,
-  ApiController,
-  ok,
-  created,
-  noContent,
-  page,
-} from '@/lib/core/api';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';
 import { fireWebhooks } from '@/domain/notify';
 import type { SavedStory } from '@/domain/repository';
-import type { Slice } from '@/lib/core/api';
-import type { SaveBody } from '@/domain/api/save-resource';
-import type { PageRequest } from '@/domain/api/paging';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
-/** The signed-in caller's id and the request, for a save endpoint. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
-
-/** What a save keeps: its tags, and its notes and highlights when sent. */
-type SaveContent = Omit<Extract<SaveBody, { ok: true }>, 'ok'>;
-
-/** A page request narrowed to one tag or one feed's source. */
-interface SaveQuery extends PageRequest {
-  readonly tag: string | undefined;
-  readonly sourceId: number | undefined;
-  readonly q: string;
-}
+/** The `Cache-Control` of a personal list or record. */
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
  * The source of the feed a `feed_id` parameter names; a feed the person does
@@ -66,7 +43,7 @@ async function feedSource(
       ? undefined
       : await new Repository(getDatabase()).getFeed(uid, id);
   if (!feed) {
-    throw problems.badRequest('The feed is not one you follow.', [
+    throw ApiError.badRequest('The feed is not one you follow.', [
       'feed_id: no such feed.',
     ]);
   }
@@ -83,11 +60,15 @@ async function optionalObject(
   if (!request.headers.has('content-type') && !(await request.clone().text())) {
     return {};
   }
-  const body = await readJsonObject(request, 'The save must be a JSON object.');
-  if (!body.ok) {
-    throw body.response;
-  }
-  return body.value;
+  return jsonObjectOf(request, {
+    notObject: 'The save must be a JSON object.',
+  });
+}
+
+/** The result of keeping a story: the saved story, and whether it was new. */
+interface Kept {
+  readonly story: SavedStory;
+  readonly created: boolean;
 }
 
 /**
@@ -97,42 +78,38 @@ async function optionalObject(
  * does not follow, 401 when not signed in.
  */
 export function createSavesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<SaveQuery, Slice<SavedStory>>({
-    method: 'GET',
-    decode: async (request, { uid }) => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
+  }).on('GET', {
+    list: true,
+    headers: NO_STORE,
+    view: (item: SavedStory) => saveResource(item),
+    handle: async ({ request, caller, page }) => {
       const query = new URL(request.url).searchParams;
       const q = (query.get('q') ?? '').trim();
       if (q.length > MAX_QUERY_LENGTH) {
-        throw problems.badRequest('The search is too long.', ['q: too long.']);
+        throw ApiError.badRequest('The search is too long.', ['q: too long.']);
       }
-      return {
-        ...pageRequest(request),
-        tag: query.get('tag') || undefined,
-        sourceId: await feedSource(query.get('feed_id'), uid),
+      const tag = query.get('tag') || undefined;
+      const sourceId = await feedSource(query.get('feed_id'), caller.uid);
+      const saves = await new Repository(getDatabase()).listSaves(
+        caller.uid,
+        tag,
+        sourceId,
         q,
-      };
-    },
-    handle: async ({ tag, sourceId, q, ...paging }, { uid }) =>
-      newestPage(
-        await new Repository(getDatabase()).listSaves(uid, tag, sourceId, q),
+      );
+      return newestPage(
+        saves,
         (s) => ({ key: s.saved_at ?? '', id: String(s.article.id) }),
-        paging,
-      ),
-    encode: (slice) =>
-      page(
-        slice.items.map((item) => saveResource(item)),
-        slice.next,
-        {
-          'Cache-Control': 'no-store',
-        },
-      ),
+        { after: page.after, limit: page.limit },
+      );
+    },
   });
 }
 
@@ -152,35 +129,36 @@ export const savesCollection = createSavesCollection();
  * signed in or cross-site.
  */
 export function createSaveItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
   })
-    .on<SaveContent, { story: SavedStory; created: boolean } | undefined>({
-      method: 'POST',
-      decode: async (request) => {
+    .on('POST', {
+      missing: 'article',
+      created: (out: Kept) => out.created,
+      location: (out: Kept) =>
+        `/api/users/self/saves/${saveResource(out.story).article_id}`,
+      view: (out: Kept) => saveResource(out.story),
+      handle: async ({ request, caller }): Promise<Kept | undefined> => {
         const input = parseSaveInput(await optionalObject(request));
         if (!input.ok) {
-          throw problems.badRequest('The save is not valid.', input.errors);
+          throw ApiError.badRequest('The save is not valid.', input.errors);
         }
-        return {
-          tags: input.tags,
-          notes: input.notes,
-          highlights: input.highlights,
-        };
-      },
-      handle: async ({ tags, notes, highlights }, { request, uid }) => {
+        const { tags, notes, highlights } = input;
         const id = parseFeedId(idOf(request));
         const repo = new Repository(getDatabase());
         const saved =
-          id === undefined ? undefined : await repo.saveArticle(uid, id, tags);
+          id === undefined
+            ? undefined
+            : await repo.saveArticle(caller.uid, id, tags);
         const annotated =
           saved && (notes !== undefined || highlights !== undefined)
-            ? await repo.annotateSave(uid, id!, {
+            ? await repo.annotateSave(caller.uid, id!, {
                 ...(notes === undefined ? {} : { notes }),
                 ...(highlights === undefined ? {} : { highlights }),
               })
@@ -190,28 +168,21 @@ export function createSaveItem(
           story: annotated ?? saved.story,
         };
         if (result) {
-          fireWebhooks(uid, 'save', saveResource(result.story));
+          fireWebhooks(caller.uid, 'save', saveResource(result.story));
         }
         return result;
       },
-      encode: (result) => {
-        if (!result) {
-          return problems.notFound('article');
-        }
-        const body = saveResource(result.story);
-        const at = `/api/users/self/saves/${body.article_id}`;
-        return result.created ? created(body, at) : ok(body, { location: at });
-      },
     })
-    .on<null, boolean>({
-      method: 'DELETE',
-      handle: async (_input, { request, uid }) => {
+    .on('DELETE', {
+      handle: async ({ request, caller }) => {
         const id = parseFeedId(idOf(request));
-        return id === undefined
-          ? false
-          : new Repository(getDatabase()).unsaveArticle(uid, id);
+        const removed =
+          id !== undefined &&
+          (await new Repository(getDatabase()).unsaveArticle(caller.uid, id));
+        if (!removed) {
+          throw ApiError.notFound('save');
+        }
       },
-      encode: (removed) => (removed ? noContent() : problems.notFound('save')),
     });
 }
 
@@ -229,24 +200,27 @@ interface SaveTagResource {
  * many saves carry it, by name. 401 when not signed in.
  */
 export function createSaveTagsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, readonly SaveTagResource[]>({
-    method: 'GET',
-    handle: async (_input, { uid }) => {
-      const counts = await new Repository(getDatabase()).savedTagCounts(uid);
-      return counts.map((t) => ({
-        name: t.tag,
-        count: t.count,
-      }));
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
     },
-    encode: (items) =>
-      ok({ items }, { headers: { 'Cache-Control': 'no-store' } }),
+  }).on('GET', {
+    headers: NO_STORE,
+    handle: async ({ caller }): Promise<{ items: SaveTagResource[] }> => {
+      const counts = await new Repository(getDatabase()).savedTagCounts(
+        caller.uid,
+      );
+      return {
+        items: counts.map((t) => ({
+          name: t.tag,
+          count: t.count,
+        })),
+      };
+    },
   });
 }
 
@@ -274,52 +248,49 @@ function tagOf(request: Request): string {
  * in or cross-site.
  */
 export function createSaveTagItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
   })
-    .on<string, SaveTagResource | undefined>({
-      method: 'PATCH',
-      decode: async (request) => {
-        const body = await readJsonObject(
-          request,
-          'The tag must be a JSON object.',
-        );
-        if (!body.ok) {
-          throw body.response;
-        }
-        const input = parseSaveTagInput(body.value);
+    .on('PATCH', {
+      missing: 'tag',
+      headers: NO_STORE,
+      handle: async ({
+        request,
+        caller,
+      }): Promise<SaveTagResource | undefined> => {
+        const body = await jsonObjectOf(request, {
+          notObject: 'The tag must be a JSON object.',
+        });
+        const input = parseSaveTagInput(body);
         if (!input.ok) {
-          throw problems.badRequest('The tag is not valid.', input.errors);
+          throw ApiError.badRequest('The tag is not valid.', input.errors);
         }
-        return input.name;
-      },
-      handle: async (
-        name,
-        { request, uid },
-      ): Promise<SaveTagResource | undefined> => {
+        const name = input.name;
         const repo = new Repository(getDatabase());
-        if (!(await repo.retagSaves(uid, tagOf(request), name))) {
+        if (!(await repo.retagSaves(caller.uid, tagOf(request), name))) {
           return undefined;
         }
-        const counts = await repo.savedTagCounts(uid);
+        const counts = await repo.savedTagCounts(caller.uid);
         const tag = counts.find((t) => t.tag === name);
         return tag ? { name, count: tag.count } : undefined;
       },
-      encode: (tag) =>
-        tag
-          ? ok(tag, { headers: { 'Cache-Control': 'no-store' } })
-          : problems.notFound('tag'),
     })
-    .on<null, number>({
-      method: 'DELETE',
-      handle: async (_input, { request, uid }) =>
-        new Repository(getDatabase()).retagSaves(uid, tagOf(request)),
-      encode: (changed) => (changed ? noContent() : problems.notFound('tag')),
+    .on('DELETE', {
+      handle: async ({ request, caller }) => {
+        const changed = await new Repository(getDatabase()).retagSaves(
+          caller.uid,
+          tagOf(request),
+        );
+        if (!changed) {
+          throw ApiError.notFound('tag');
+        }
+      },
     });
 }
 
@@ -337,28 +308,31 @@ interface SaveFeedResource {
  * each feed they follow. 401 when not signed in.
  */
 export function createSaveFeedsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, readonly SaveFeedResource[]>({
-    method: 'GET',
-    handle: async (_input, { uid }) => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
+  }).on('GET', {
+    headers: NO_STORE,
+    handle: async ({ caller }): Promise<{ items: SaveFeedResource[] }> => {
       const repo = new Repository(getDatabase());
       const [counts, feeds] = await Promise.all([
-        repo.savedSourceCounts(uid),
-        repo.listFeeds(uid),
+        repo.savedSourceCounts(caller.uid),
+        repo.listFeeds(caller.uid),
       ]);
-      return feeds.flatMap((feed) => {
-        const count = counts.find((c) => c.source_id === feed.source_id);
-        return count ? [{ feed_id: String(feed.id), count: count.count }] : [];
-      });
+      return {
+        items: feeds.flatMap((feed) => {
+          const count = counts.find((c) => c.source_id === feed.source_id);
+          return count
+            ? [{ feed_id: String(feed.id), count: count.count }]
+            : [];
+        }),
+      };
     },
-    encode: (items) =>
-      ok({ items }, { headers: { 'Cache-Control': 'no-store' } }),
   });
 }
 

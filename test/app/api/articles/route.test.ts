@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import { SESSION_COOKIE } from '@/domain/auth/app';
-import { APP_MIGRATIONS } from '../../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../lib/core/db/sqlite-d1';
+} from '../../../helpers/db/sqlite-d1';
 import { SESSION_SECRET, tokenFor } from '../../../domain/auth/auth-test-kit';
 
 const { GET } = await import('@/app/api/articles/route');
@@ -48,7 +48,7 @@ beforeEach(async () => {
     })),
   );
   auth = {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
 });
 
@@ -106,7 +106,7 @@ describe('GET /api/articles?order=reads', () => {
       new Request(`https://app.test/api/users/self/reads/${id}`, {
         method: 'POST',
         headers: {
-          cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid }, { ep: 0 })}`,
+          cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid })}`,
         },
       }),
       { params: Promise.resolve({ article_id: String(id) }) },

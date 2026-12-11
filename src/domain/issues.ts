@@ -20,7 +20,7 @@ import {
 } from '@/domain/briefing';
 import { toCandidates } from '@/domain/briefings';
 import { scorePrompts } from '@/domain/prompts';
-import { compareText } from '@/lib/intl';
+import { compareText } from '@/domain/intl';
 import { layOut, parseLayout, storyIds } from '@/domain/render/layout';
 import type { BriefedStory, Candidate } from '@/domain/briefing';
 import type { Article, CustomEdition, Preferences } from '@/domain/repository';

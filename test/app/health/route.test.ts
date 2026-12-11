@@ -7,12 +7,12 @@ const app = {
 };
 
 // eslint-disable-next-line tslop/no-module-mocking -- the route imports its runtime directly, so there is no seam to inject a fake through
-jest.unstable_mockModule('@/lib/core/runtime', () => ({
-  isDatabaseBound: () => app.bound,
+jest.unstable_mockModule('@/lib/cloudflare', () => ({
+  runtime: { isDatabaseBound: () => app.bound },
 }));
 
 // eslint-disable-next-line tslop/no-module-mocking -- the route imports its health report directly, so there is no seam to inject a fake through
-jest.unstable_mockModule('@/lib/core/health', () => ({
+jest.unstable_mockModule('@/domain/health', () => ({
   appHealth: async () => app.health,
 }));
 

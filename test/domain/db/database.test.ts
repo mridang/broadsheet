@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase, getDatabase } from '@/domain/db/client';
-import {
-  installCloudflareContext,
-  sqliteD1,
-} from '../../lib/core/db/sqlite-d1';
+import { installCloudflareContext, sqliteD1 } from '../../helpers/db/sqlite-d1';
 
 describe('createDatabase', () => {
   it('wraps a raw binding in the app-typed Drizzle client', () => {

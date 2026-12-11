@@ -13,7 +13,7 @@ import {
 } from '@/domain/briefing';
 import { clockMinutes, isTimeZone } from '@/domain/briefings';
 import { isMember } from '@/domain/members';
-import { isObject } from '@/lib/core/api';
+import { isObject } from '@/domain/json';
 import { INTELLIGENCE } from '@/domain/render/tiers';
 import type { Category } from '@/domain/briefing';
 import type { Preferences } from '@/domain/repository';

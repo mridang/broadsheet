@@ -10,12 +10,12 @@ import {
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { Repository } from '@/domain/repository';
 import { createDatabase } from '@/domain/db/client';
-import { APP_MIGRATIONS } from '../../../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   settleBackground,
   sqliteD1,
-} from '../../../../lib/core/db/sqlite-d1';
+} from '../../../../helpers/db/sqlite-d1';
 import {
   SESSION_SECRET,
   tokenFor,
@@ -30,6 +30,7 @@ const refreshSource = jest.fn<(...args: unknown[]) => Promise<object>>(
 jest.unstable_mockModule('@/domain/scraping/index', () => ({
   refreshSource,
   discoverFeed: async (url: string) => url,
+  todayEdition: () => new Date().toISOString().slice(0, 10),
 }));
 
 const route = await import('@/app/api/feeds/imports/route');
@@ -63,7 +64,7 @@ beforeEach(async () => {
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   repo = new Repository(createDatabase(made.d1));
   auth = {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
 });
 

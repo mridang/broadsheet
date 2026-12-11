@@ -9,10 +9,10 @@ import {
   scorePrompts,
 } from '@/domain/prompts';
 import { Repository } from '@/domain/repository';
-import { APP_MIGRATIONS } from '../lib/core/db/migrations';
-import { sqliteD1 } from '../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../helpers/db/migrations';
+import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import { fixtureEnv } from './fixtures';
-import type { ScrapedItem } from '@/lib/scraping';
+import type { ScrapedItem } from '@/domain/scraping/codec';
 
 const DAY = '2026-11-01';
 

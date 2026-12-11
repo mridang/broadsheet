@@ -8,11 +8,11 @@
 import { ToolInvoker } from '@/lib/mcp';
 import { TOOL_FAILURES, toolContext } from '@/domain/mcp/tool-context';
 import { TOOL_REGISTRY } from '@/domain/mcp/tools';
-import { errorMessage, logError } from '@/utils/logging';
-import type { ToolContext } from '@/domain/mcp/tool-context';
+import { errorMessage, logError } from '@/utils/log';
+import type { JsonContent, ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolName } from '@/domain/mcp/tools';
 import type { ToolServices } from '@/domain/mcp/tool-services';
-import type { JsonContent, ToolArgs, ToolResult } from '@/lib/mcp';
+import type { ToolArgs, ToolResult } from '@/lib/mcp';
 import type { User } from '@/domain/db/users';
 
 /**

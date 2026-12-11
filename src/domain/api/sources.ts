@@ -6,23 +6,31 @@
  * feeds. It shows only counts, never who.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { Api, ApiError } from '@/lib/api';
+import { MAX_LIMIT } from '@/lib/api/paging';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseSourceQuery, sourceResource } from '@/domain/api/source-resource';
-import { problems, ApiController, page, parseLimit } from '@/lib/core/api';
-import { getDatabase } from '@/domain/db/client';
 import { rankedSourceResource } from '@/domain/api/discover';
+import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type {
-  RankedSource,
-  SourceTrendingQuery,
-  TrendingSource,
-} from '@/domain/repository';
 
 /** A search of the sources anyone follows: its text and how many to list. */
 interface SourceSearch {
   readonly q: string;
   readonly limit: number;
+}
+
+/**
+ * The page size of a search: 10 when absent, otherwise a whole number from 1 to
+ * the page maximum; `undefined` when it is not one.
+ */
+function searchLimit(raw: string | null): number | undefined {
+  if (raw === null) {
+    return 10;
+  }
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= MAX_LIMIT ? n : undefined;
 }
 
 /**
@@ -34,16 +42,16 @@ export function parseSourceSearch(
   params: URLSearchParams,
 ): { ok: true; search: SourceSearch } | { ok: false; errors: string[] } {
   const q = (params.get('q') ?? '').trim();
-  const limit = parseLimit(params.get('limit'), 10);
+  const limit = searchLimit(params.get('limit'));
   const errors = [
     ...new Set(params.keys())
       .values()
       .filter((key) => key !== 'q' && key !== 'limit')
       .map((key) => `${key}: not a parameter of a search.`),
     ...(q.length < 2 || q.length > 200 ? ['q: from 2 to 200 characters.'] : []),
-    ...(limit instanceof Response ? ['limit: not a valid page size.'] : []),
+    ...(limit === undefined ? ['limit: not a valid page size.'] : []),
   ];
-  return errors.length > 0 || limit instanceof Response
+  return errors.length > 0 || limit === undefined
     ? { ok: false, errors }
     : { ok: true, search: { q, limit } };
 }
@@ -56,62 +64,46 @@ export function parseSourceSearch(
  * `{self, next?, items}`, 400 for a bad parameter, 401 when not signed in.
  */
 export function createSourcesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<{ readonly uid: number }> {
-  return new ApiController<{ readonly uid: number }>({
-    context: async (request) => ({ uid: await liveUid(request, resolver) }),
-  }).on<
-    SourceTrendingQuery | SourceSearch,
-    | { query: SourceTrendingQuery; rows: TrendingSource[] }
-    | { found: RankedSource[] }
-  >({
-    method: 'GET',
-    decode: (request) => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
+  }).on('GET', {
+    list: true,
+    headers: { 'Cache-Control': 'private, no-cache' },
+    handle: async ({ request, caller }) => {
       const params = new URL(request.url).searchParams;
+      const repo = new Repository(getDatabase());
       if (params.has('q')) {
         const search = parseSourceSearch(params);
         if (!search.ok) {
-          throw problems.badRequest('The search is not valid.', search.errors);
+          throw ApiError.badRequest('The search is not valid.', search.errors);
         }
-        return search.search;
+        const found = await repo.searchSources(
+          caller.uid,
+          search.search.q,
+          search.search.limit,
+        );
+        return { items: found.map((source) => rankedSourceResource(source)) };
       }
       const input = parseSourceQuery(params);
       if (!input.ok) {
-        throw problems.badRequest('The list is not valid.', input.errors);
+        throw ApiError.badRequest('The list is not valid.', input.errors);
       }
-      return input.query;
-    },
-    handle: async (query, { uid }) =>
-      'q' in query
-        ? {
-            found: await new Repository(getDatabase()).searchSources(
-              uid,
-              query.q,
-              query.limit,
-            ),
-          }
-        : {
-            query,
-            rows: await new Repository(getDatabase()).trendingSources(query),
-          },
-    encode: (result) => {
-      if ('found' in result) {
-        return page(
-          result.found.map((source) => rankedSourceResource(source)),
-          undefined,
-          {
-            'Cache-Control': 'private, no-cache',
-          },
-        );
-      }
-      const { query, rows } = result;
+      const { query } = input;
+      const rows = await repo.trendingSources(query);
       const items = rows.slice(0, query.limit);
       const last = rows.length > query.limit ? items.at(-1) : undefined;
-      return page(
-        items.map((s) => sourceResource(s, query.order)),
-        last ? { key: String(last.count), id: String(last.id) } : undefined,
-        { 'Cache-Control': 'private, no-cache' },
-      );
+      return {
+        items: items.map((s) => sourceResource(s, query.order)),
+        next: last
+          ? { key: String(last.count), id: String(last.id) }
+          : undefined,
+      };
     },
   });
 }

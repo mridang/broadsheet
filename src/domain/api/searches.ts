@@ -1,41 +1,31 @@
 /**
  * @packageDocumentation
  *
- * Saved searches as controllers over the `core/api` framework: the archive
+ * Saved searches as operations over the `lib/api` framework: the archive
  * searches a person keeps (NewsBlur's saved searches), each optionally within
  * one of their feeds, listed, kept and forgotten. Each runs as the signed-in
  * person.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { Api, ApiError } from '@/lib/api';
+import { jsonObjectOf } from '@/lib/endpoint';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
-import { newestPage, pageRequest } from '@/domain/api/paging';
+import { newestPage } from '@/domain/api/paging';
 import { parseSearchInput, searchResource } from '@/domain/api/search-resource';
-import {
-  readJsonObject,
-  problems,
-  ApiController,
-  ok,
-  created,
-  noContent,
-  page,
-} from '@/lib/core/api';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';
-import type { PageRequest } from '@/domain/api/paging';
-import type { SearchInput } from '@/domain/api/search-resource';
-import type { Slice } from '@/lib/core/api';
 import type { SavedSearch } from '@/domain/repository';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
-/** The signed-in caller's id and the request, for a saved-search endpoint. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
-
 const location = (s: SavedSearch) => `/api/users/self/searches/${s.id}`;
+
+/** The result of keeping a search: the search and whether it was new. */
+interface Kept {
+  readonly search: SavedSearch;
+  readonly created: boolean;
+}
 
 /**
  * `GET /api/users/self/searches`: the person's saved searches, newest first,
@@ -49,64 +39,54 @@ const location = (s: SavedSearch) => `/api/users/self/searches/${s.id}`;
  * Both answer 401/403 when not signed in or cross-site.
  */
 export function createSearchesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
   })
-    .on<PageRequest, Slice<SavedSearch>>({
-      method: 'GET',
-      decode: (request) => pageRequest(request),
-      handle: async (paging, { uid }) =>
-        newestPage(
-          await new Repository(getDatabase()).listSearches(uid),
-          (s) => ({ key: s.created_at ?? '', id: String(s.id) }),
-          paging,
-        ),
-      encode: (slice) =>
-        page(
-          slice.items.map((search) => searchResource(search)),
-          slice.next,
-          {
-            'Cache-Control': 'no-store',
-          },
-        ),
-    })
-    .on<SearchInput, { search: SavedSearch; created: boolean }>({
-      method: 'POST',
-      decode: async (request) => {
-        const body = await readJsonObject(
-          request,
-          'The saved search must be a JSON object.',
+    .on('GET', {
+      list: true,
+      headers: { 'Cache-Control': 'no-store' },
+      view: (search: SavedSearch) => searchResource(search),
+      handle: async ({ caller, page }) => {
+        const searches = await new Repository(getDatabase()).listSearches(
+          caller.uid,
         );
-        if (!body.ok) {
-          throw body.response;
-        }
-        const input = parseSearchInput(body.value);
+        return newestPage(
+          searches,
+          (s) => ({ key: s.created_at ?? '', id: String(s.id) }),
+          { after: page.after, limit: page.limit },
+        );
+      },
+    })
+    .on('POST', {
+      created: (out: Kept) => out.created,
+      location: (out: Kept) => location(out.search),
+      view: (out: Kept) => searchResource(out.search),
+      handle: async ({ request, caller }): Promise<Kept> => {
+        const body = await jsonObjectOf(request, {
+          notObject: 'The saved search must be a JSON object.',
+        });
+        const input = parseSearchInput(body);
         if (!input.ok) {
-          throw problems.badRequest(
+          throw ApiError.badRequest(
             'The saved search is not valid.',
             input.errors,
           );
         }
-        return input.input;
-      },
-      handle: async ({ query, feed_id }, { uid }) => {
+        const { query, feed_id } = input.input;
         const repo = new Repository(getDatabase());
-        if (feed_id !== null && !(await repo.getFeed(uid, feed_id))) {
-          throw problems.badRequest('The saved search is not valid.', [
+        if (feed_id !== null && !(await repo.getFeed(caller.uid, feed_id))) {
+          throw ApiError.badRequest('The saved search is not valid.', [
             'feed_id: no such feed.',
           ]);
         }
-        return repo.addSearch(uid, query, feed_id);
+        return repo.addSearch(caller.uid, query, feed_id);
       },
-      encode: ({ search, created: isNew }) =>
-        isNew
-          ? created(searchResource(search), location(search))
-          : ok(searchResource(search), { location: location(search) }),
     });
 }
 
@@ -119,23 +99,24 @@ export const searchesCollection = createSearchesCollection();
  * signed in or cross-site.
  */
 export function createSearchItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, boolean>({
-    method: 'DELETE',
-    handle: async (_input, { request, uid }) => {
-      const id = parseFeedId(idOf(request));
-      return id === undefined
-        ? false
-        : new Repository(getDatabase()).removeSearch(uid, id);
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
     },
-    encode: (removed) =>
-      removed ? noContent() : problems.notFound('saved search'),
+  }).on('DELETE', {
+    handle: async ({ request, caller }) => {
+      const id = parseFeedId(idOf(request));
+      const removed =
+        id !== undefined &&
+        (await new Repository(getDatabase()).removeSearch(caller.uid, id));
+      if (!removed) {
+        throw ApiError.notFound('saved search');
+      }
+    },
   });
 }
 

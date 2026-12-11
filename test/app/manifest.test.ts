@@ -4,7 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { BACKGROUND_COLOR, THEME_COLOR } from '@/app/_brand';
 import manifest from '@/app/manifest';
-import { pngSize } from '../png';
+import { pngSize } from '../helpers/png';
 
 const WRITES_THE_APP_S_NAME_PATTERN = /^\p{Lu}/u;
 const MEETS_WHAT_CHROME_NEEDS_PATTERN = /^\//u;

@@ -7,7 +7,7 @@ import { parseFeedId } from '@/domain/api/feed-resource';
 import { getDatabase } from '@/domain/db/client';
 import { hostOf } from '@/domain/render/tiers';
 import { Repository } from '@/domain/repository';
-import { getCurrentUser } from '@/lib/core/auth';
+import { getCurrentUser } from '@/domain/session';
 import { withText } from '@/domain/scraping/index';
 import { mailtoLink } from '@/domain/api/emails';
 import { EmailStoryForm } from '@/app/(site)/article/[id]/_components/email-story-form';
@@ -18,7 +18,7 @@ import { hasChanges } from '@/domain/render/changes';
 import { TextLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icons';
 import { SectionHeader } from '@/components/ui/page-header';
-import { formatDay } from '@/lib/intl';
+import { formatDay } from '@/domain/intl';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

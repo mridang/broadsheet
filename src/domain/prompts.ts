@@ -1,4 +1,4 @@
-import { isObject } from '@/lib/core/api';
+import { isObject } from '@/domain/json';
 
 /**
  * @packageDocumentation
@@ -10,7 +10,7 @@ import { isObject } from '@/lib/core/api';
  */
 
 import { budget } from '@/domain/api/usage';
-import { logWarn } from '@/utils/logging';
+import { logWarn } from '@/utils/log';
 import type { Feed, Repository } from '@/domain/repository';
 
 const READ_ANSWER_PATTERN = /^\W*yes\b/iu;

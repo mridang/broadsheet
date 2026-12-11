@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import { SESSION_COOKIE } from '@/domain/auth/app';
-import { APP_MIGRATIONS } from '../../../../../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../../../../lib/core/db/sqlite-d1';
+} from '../../../../../../helpers/db/sqlite-d1';
 import {
   SESSION_SECRET,
   tokenFor,
@@ -42,7 +42,7 @@ const remove = async (path: string, uid?: number) =>
       method: 'DELETE',
       headers: uid
         ? {
-            cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid }, { ep: 0 })}`,
+            cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid })}`,
           }
         : {},
     }),

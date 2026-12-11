@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 
-import { getCurrentUser } from '@/lib/core/auth';
+import { getCurrentUser } from '@/domain/session';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import { parseBriefedStories } from '@/domain/briefing';
@@ -10,7 +10,7 @@ import { WriteBriefing } from '@/app/(site)/briefings/_components/write-briefing
 import { buttonClass } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import type { Metadata } from 'next';
 
 const BEFORE_OF_PATTERN = /^[1-9]\d{0,14}$/u;

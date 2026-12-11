@@ -2,8 +2,8 @@ import { ensurePublicUser } from '@/domain/account';
 import { parseArticleQuery } from '@/domain/api/article-resource';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
-import { getCurrentUser } from '@/lib/core/auth';
-import { encodeCursor } from '@/lib/core/api';
+import { getCurrentUser } from '@/domain/session';
+import { paging } from '@/lib/api/paging';
 import { hostOf } from '@/domain/render/tiers';
 import { StoryRow } from '@/components/stories/story-row';
 import { buttonClass } from '@/components/ui/button';
@@ -70,7 +70,10 @@ export default async function TrendingPage({
   if (last) {
     more.set(
       'cursor',
-      encodeCursor({ key: String(last.position), id: String(last.article.id) }),
+      paging.encodeCursor({
+        key: String(last.position),
+        id: String(last.article.id),
+      }),
     );
   }
 

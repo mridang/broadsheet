@@ -1,52 +1,36 @@
 /**
  * @packageDocumentation
  *
- * The section API as controllers over the `core/api` framework: adding,
+ * The section API as operations over the `lib/api` framework: adding,
  * changing and removing the headings a person groups their feeds under. Each
  * runs as the signed-in person, as the feed controllers do.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { Api, ApiError } from '@/lib/api';
+import { jsonObjectOf } from '@/lib/endpoint';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {
   parseSectionInput,
   sectionResource,
 } from '@/domain/api/section-resource';
-import {
-  readJsonObject,
-  problems,
-  ApiController,
-  ok,
-  created,
-  noContent,
-} from '@/lib/core/api';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';
 import type { Section, SectionChanges } from '@/domain/repository';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
-/** The signed-in caller's id and the request, for a section endpoint. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
-
-/** Read and check a section body; a bad one is thrown as its problem. */
+/** Read and check a section body; a bad one is refused as its 400. */
 async function decodeSection(
   request: Request,
   required: boolean,
 ): Promise<SectionChanges> {
-  const body = await readJsonObject(
-    request,
-    'The section must be a JSON object.',
-  );
-  if (!body.ok) {
-    throw body.response;
-  }
-  const input = parseSectionInput(body.value, required);
+  const body = await jsonObjectOf(request, {
+    notObject: 'The section must be a JSON object.',
+  });
+  const input = parseSectionInput(body, required);
   if (!input.ok) {
-    throw problems.badRequest('The section is not valid.', input.errors);
+    throw ApiError.badRequest('The section is not valid.', input.errors);
   }
   return input.changes;
 }
@@ -64,14 +48,14 @@ function unfollowsFeeds(request: Request): boolean {
   if (feeds === 'unfollow') {
     return true;
   }
-  throw problems.badRequest('The removal is not valid.', [
+  throw ApiError.badRequest('The removal is not valid.', [
     'feeds: must be keep or unfollow.',
   ]);
 }
 
 /** The refusal of a parent that is not the person's, or would make a loop. */
-function noSuchParent(): Response {
-  return problems.badRequest('The section is not valid.', [
+function noSuchParent(): ApiError {
+  return ApiError.badRequest('The section is not valid.', [
     'parent_id: not one of your sections, or the section itself or one inside it.',
   ]);
 }
@@ -83,40 +67,44 @@ function noSuchParent(): Response {
  * signed in or cross-site, 415 for a non-JSON body.
  */
 export function createSectionsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<SectionChanges, Section>({
-    method: 'POST',
-    decode: async (request) => decodeSection(request, true),
-    handle: async (
-      { name, position, parent_id: parent, ...settings },
-      { uid },
-    ) => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
+  }).on('POST', {
+    created: true,
+    location: (out: Section) => `/api/sections/${out.id}`,
+    view: (out: Section) => sectionResource(out),
+    handle: async ({ request, caller }): Promise<Section> => {
+      const {
+        name,
+        position,
+        parent_id: parent,
+        ...settings
+      } = await decodeSection(request, true);
       const repo = new Repository(getDatabase());
       if (
         parent !== null &&
         parent !== undefined &&
-        !(await repo.canNestUnder(uid, undefined, parent))
+        !(await repo.canNestUnder(caller.uid, undefined, parent))
       ) {
         throw noSuchParent();
       }
       const section = await repo.addSection(
-        uid,
+        caller.uid,
         name!,
         position,
         parent ?? null,
       );
       return Object.keys(settings).length > 0
-        ? ((await repo.updateSection(uid, section.id, settings)) ?? section)
+        ? ((await repo.updateSection(caller.uid, section.id, settings)) ??
+            section)
         : section;
     },
-    encode: (section) =>
-      created(sectionResource(section), `/api/sections/${section.id}`),
   });
 }
 
@@ -139,55 +127,49 @@ export const sectionsCollection = createSectionsCollection();
  * and 401/403 when not signed in or cross-site.
  */
 export function createSectionItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
   })
-    .on<SectionChanges, Section | undefined>({
-      method: 'PATCH',
-      decode: async (request) => decodeSection(request, false),
-      handle: async (
-        changes,
-        { request, uid },
-      ): Promise<Section | undefined> => {
+    .on('PATCH', {
+      missing: 'section',
+      headers: { 'Cache-Control': 'no-store' },
+      view: (out: Section) => sectionResource(out),
+      handle: async ({ request, caller }): Promise<Section | undefined> => {
+        const changes = await decodeSection(request, false);
         const id = parseFeedId(idOf(request));
         const repo = new Repository(getDatabase());
-        if (id === undefined || !(await repo.getSection(uid, id))) {
+        if (id === undefined || !(await repo.getSection(caller.uid, id))) {
           return undefined;
         }
         if (
           typeof changes.parent_id === 'number' &&
-          !(await repo.canNestUnder(uid, id, changes.parent_id))
+          !(await repo.canNestUnder(caller.uid, id, changes.parent_id))
         ) {
           throw noSuchParent();
         }
-        return repo.updateSection(uid, id, changes);
+        return repo.updateSection(caller.uid, id, changes);
       },
-      encode: (section) =>
-        section
-          ? ok(sectionResource(section), {
-              headers: { 'Cache-Control': 'no-store' },
-            })
-          : problems.notFound('section'),
     })
-    .on<null, boolean>({
-      method: 'DELETE',
-      handle: async (_input, { request, uid }) => {
+    .on('DELETE', {
+      handle: async ({ request, caller }) => {
         const id = parseFeedId(idOf(request));
-        return id === undefined
-          ? false
-          : new Repository(getDatabase()).removeSection(
-              uid,
-              id,
-              unfollowsFeeds(request),
-            );
+        const removed =
+          id !== undefined &&
+          (await new Repository(getDatabase()).removeSection(
+            caller.uid,
+            id,
+            unfollowsFeeds(request),
+          ));
+        if (!removed) {
+          throw ApiError.notFound('section');
+        }
       },
-      encode: (removed) =>
-        removed ? noContent() : problems.notFound('section'),
     });
 }
 

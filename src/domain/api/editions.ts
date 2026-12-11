@@ -1,13 +1,13 @@
 /**
  * @packageDocumentation
  *
- * The custom-edition API as controllers over the `core/api` framework:
+ * The custom-edition API as controllers over the `lib/api` framework:
  * adding, changing and removing the named papers a person keeps beside their
  * default one, and reading one day's issue of one. Each runs as the signed-in
  * person and answers 404 for an edition that is not theirs.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import {
   editionResource,
   parseEditionInput,
@@ -15,45 +15,23 @@ import {
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { issueResource } from '@/domain/api/issue-resource';
-import {
-  readJsonObject,
-  problems,
-  ApiController,
-  ok,
-  created,
-  noContent,
-} from '@/lib/core/api';
+import { Api, ApiError } from '@/lib/api';
+import { appOrigins } from '@/lib/cloudflare';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';
 import { isIssueDate, storedEditionIssue } from '@/domain/issues';
+import type { Parse } from '@/lib/endpoint';
 import type { CustomEdition, EditionChanges } from '@/domain/repository';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { Issue } from '@/domain/issues';
 
-/** The signed-in caller's id and the request, for an edition endpoint. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
-
-/** Read and check an edition body; a bad one is thrown as its problem. */
-async function decodeEdition(
-  request: Request,
-  required: boolean,
-): Promise<EditionChanges> {
-  const body = await readJsonObject(
-    request,
-    'The edition must be a JSON object.',
-  );
-  if (!body.ok) {
-    throw body.response;
-  }
-  const input = parseEditionInput(body.value, required);
-  if (!input.ok) {
-    throw problems.badRequest('The edition is not valid.', input.errors);
-  }
-  return input.changes;
-}
+/** The changes an edition body names, checked as the body is read. */
+const editionBody =
+  (required: boolean): Parse<EditionChanges> =>
+  (body) => {
+    const input = parseEditionInput(body, required);
+    return input.ok ? { ok: true, value: input.changes } : input;
+  };
 
 /** Refuse sections that are not the caller's, as a 400 naming them. */
 async function checkSections(
@@ -68,7 +46,7 @@ async function checkSections(
   const own = new Set(sections.map((s) => s.id));
   const foreign = changes.section_ids.filter((id) => !own.has(id));
   if (foreign.length > 0) {
-    throw problems.badRequest(
+    throw ApiError.badRequest(
       'The edition is not valid.',
       foreign.map((id) => `section_ids: no section ${id}.`),
     );
@@ -81,6 +59,12 @@ export function editionIdOf(request: Request): number | undefined {
   return parseFeedId(segments[3] ?? '');
 }
 
+/** The body fields every edition write reads, with their wording. */
+const EDITION_BODY = {
+  notObject: 'The edition must be a JSON object.',
+  invalid: 'The edition is not valid.',
+} as const;
+
 /**
  * `POST /api/editions` {name, section_ids?, query?, tag?}: add a custom
  * edition. 201 with it and its `Location`, 400 for a body that is not a valid
@@ -88,23 +72,22 @@ export function editionIdOf(request: Request): number | undefined {
  * signed in or cross-site, 415 for a non-JSON body.
  */
 export function createEditionsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<EditionChanges, CustomEdition>({
-    method: 'POST',
-    decode: async (request) => decodeEdition(request, true),
-    handle: async (changes, { uid }) => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
+    origin: (request) => appOrigins.of(request),
+  }).on('POST', {
+    input: editionBody(true),
+    body: EDITION_BODY,
+    created: true,
+    location: (edition) => `/api/editions/${edition.id}`,
+    view: editionResource,
+    handle: async ({ input: changes, caller: uid }) => {
       const repo = new Repository(getDatabase());
       await checkSections(repo, uid, changes);
       return repo.addCustomEdition(uid, { ...changes, name: changes.name! });
     },
-    encode: (edition) =>
-      created(editionResource(edition), `/api/editions/${edition.id}`),
   });
 }
 
@@ -122,21 +105,22 @@ export const editionsCollection = createEditionsCollection();
  * one, as `self` cannot), and 401/403 when not signed in or cross-site.
  */
 export function createEditionItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
   })
-    .on<EditionChanges, CustomEdition | undefined>({
-      method: 'PATCH',
-      decode: async (request) => decodeEdition(request, false),
-      handle: async (
-        changes,
-        { request, uid },
-      ): Promise<CustomEdition | undefined> => {
+    .on('PATCH', {
+      input: editionBody(false),
+      body: EDITION_BODY,
+      missing: 'edition',
+      headers: { 'Cache-Control': 'no-store' },
+      view: editionResource,
+      handle: async ({
+        input: changes,
+        caller: uid,
+        request,
+      }): Promise<CustomEdition | undefined> => {
         const id = parseFeedId(idOf(request));
         if (id === undefined) {
           return undefined;
@@ -148,23 +132,17 @@ export function createEditionItem(
         await checkSections(repo, uid, changes);
         return repo.updateCustomEdition(uid, id, changes);
       },
-      encode: (edition) =>
-        edition
-          ? ok(editionResource(edition), {
-              headers: { 'Cache-Control': 'no-store' },
-            })
-          : problems.notFound('edition'),
     })
-    .on<null, boolean>({
-      method: 'DELETE',
-      handle: async (_input, { request, uid }) => {
+    .on('DELETE', {
+      handle: async ({ caller: uid, request }) => {
         const id = parseFeedId(idOf(request));
-        return id === undefined
-          ? false
-          : new Repository(getDatabase()).removeCustomEdition(uid, id);
+        if (
+          id === undefined ||
+          !(await new Repository(getDatabase()).removeCustomEdition(uid, id))
+        ) {
+          throw ApiError.notFound('edition');
+        }
       },
-      encode: (removed) =>
-        removed ? noContent() : problems.notFound('edition'),
     });
 }
 
@@ -178,16 +156,15 @@ export const editionItem = createEditionItem();
  * date; 401 when not signed in.
  */
 export function createEditionIssueItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, Issue | undefined>({
-    method: 'GET',
-    handle: async (_input, { request, uid }): Promise<Issue | undefined> => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
+  }).on('GET', {
+    missing: 'issue',
+    headers: { 'Cache-Control': 'private, no-cache' },
+    view: (issue: Issue) => issueResource(issue),
+    handle: async ({ caller: uid, request }): Promise<Issue | undefined> => {
       const id = editionIdOf(request);
       const date = idOf(request);
       if (id === undefined || !isIssueDate(date)) {
@@ -198,12 +175,6 @@ export function createEditionIssueItem(
         ? storedEditionIssue(repo, id, date)
         : undefined;
     },
-    encode: (issue) =>
-      issue
-        ? ok(issueResource(issue), {
-            headers: { 'Cache-Control': 'private, no-cache' },
-          })
-        : problems.notFound('issue'),
   });
 }
 

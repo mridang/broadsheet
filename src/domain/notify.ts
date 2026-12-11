@@ -22,13 +22,21 @@ import { askPrompt, PROMPT_BATCH } from '@/domain/prompts';
 import { inScope, matchesRule } from '@/domain/rules';
 import { budget } from '@/domain/api/usage';
 import { Repository } from '@/domain/repository';
-import { runInBackground } from '@/lib/core/runtime';
-import { signatureHeaders } from '@/lib/outbound/signature';
-import { WebPushSender } from '@/lib/push';
-import { fetchCapped } from '@/lib/safe-fetch';
-import { errorMessage, logError } from '@/utils/logging';
-import type { PushPayload } from '@/lib/push';
-import type { SafeFetcher } from '@/lib/safe-fetch';
+import { runtime } from '@/lib/cloudflare';
+import { signatureHeaders } from '@/domain/outbound/signature';
+import {
+  Aes128GcmEncryptor,
+  Es256VapidSigner,
+  Hkdf,
+  WebCryptoKeyPairSource,
+  WebCryptoRandomSource,
+  WebPushSender,
+} from '@/lib/push';
+import { fetchCapped } from '@/domain/outbound/safe-fetch';
+import { errorMessage, logError } from '@/utils/log';
+import { systemClock } from '@/utils/clock';
+import type { PushPayload, PushTransport } from '@/lib/push';
+import type { SafeFetcher } from '@/domain/outbound/safe-fetch';
 import type { User } from '@/domain/repository';
 import type { Verdict } from '@/domain/render/tiers';
 import type { WebhookEvent } from '@/domain/outbound';
@@ -52,18 +60,6 @@ const TIMEOUT_MS = 10_000;
 
 /** The most of a receiver's answer we read (we only want its status). */
 const MAX_ANSWER_BYTES = 4096;
-
-/**
- * The headers of a request as a record: the names as they were written when
- * they came as one, lower-cased when they came as a `Headers` or a list of pairs.
- */
-function headerRecord(
-  headers: HeadersInit | undefined,
-): Record<string, string> {
-  return headers === undefined || Symbol.iterator in headers
-    ? Object.fromEntries(new Headers(headers))
-    : headers;
-}
 
 /** POST `body` to `url`, following no redirect; the status, or undefined when unreachable. */
 async function post(
@@ -136,19 +132,21 @@ async function pushToBrowsers(
   if (!vapid) {
     return outcome;
   }
-  const sender = new WebPushSender(vapid, {
-    // Through safe-fetch, so a stored endpoint can only reach the public web.
-    fetcher: async (url, init) => {
-      const answer = await post(
-        url instanceof Request ? url.url : String(url),
-        headerRecord(init?.headers),
-        init?.body ?? '',
-        fetcher,
-      );
-      return new Response(null, {
-        status: answer.ok ? 200 : (answer.status ?? 599),
-      });
+  // Through safe-fetch, so a stored endpoint can only reach the public web.
+  const transport: PushTransport = {
+    post: async (url, headers, body) => {
+      const answer = await post(url, headers, body, fetcher);
+      return { status: answer.ok ? 200 : (answer.status ?? 599) };
     },
+  };
+  const sender = new WebPushSender({
+    signer: new Es256VapidSigner(vapid, systemClock),
+    encryptor: new Aes128GcmEncryptor(
+      new WebCryptoRandomSource(),
+      new WebCryptoKeyPairSource(),
+      new Hkdf(),
+    ),
+    transport,
   });
   const targets = await repo.pushSubscriptions(userId);
   return targets.reduce<Promise<PushOutcome>>(async (previous, target) => {
@@ -279,7 +277,7 @@ export function fireWebhooks(
   event: WebhookEvent,
   data: unknown,
 ): void {
-  runInBackground(deliverWebhooks(getDatabase(), userId, event, data));
+  runtime.runInBackground(deliverWebhooks(getDatabase(), userId, event, data));
 }
 
 /** Most stories one feed notifies about in one run, as NewsBlur caps it. */

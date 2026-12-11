@@ -1,7 +1,7 @@
 /**
  * @packageDocumentation
  *
- * The briefing API as controllers over the `core/api` framework: listing the
+ * The briefing API as controllers over the `lib/api` framework: listing the
  * signed-in person's briefings, reading one, and asking for one now (for the
  * slot of their day they are in), all from their default edition (`self`).
  */
@@ -10,7 +10,7 @@ import {
   briefingResource,
   parseBriefingQuery,
 } from '@/domain/api/briefing-resource';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { parseBriefedStories } from '@/domain/briefing';
@@ -21,18 +21,12 @@ import {
 } from '@/domain/briefings';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
-import { ApiController, created, ok, page, problems } from '@/lib/core/api';
-import { getEnv } from '@/lib/core/runtime';
+import { Api, ApiError } from '@/lib/api';
+import { appOrigins, runtime } from '@/lib/cloudflare';
 import type { Article, StoredBriefing } from '@/domain/repository';
 import type { Written } from '@/domain/briefings';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { BriefingQuery } from '@/domain/api/briefing-resource';
-
-/** The signed-in caller's id and the request. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
 
 /** Writes a person's briefing for the slot they are in now. */
 export type BriefingWriter = (userId: number) => Promise<Written>;
@@ -44,7 +38,7 @@ const writeNow: BriefingWriter = async (userId) => {
   const { timezone } = await new Repository(db).getPreferences(userId);
   return writeScheduledBriefing(
     db,
-    getEnv(),
+    runtime.env(),
     userId,
     currentSlot(now, timezone),
     localTime(now, timezone).date,
@@ -76,10 +70,16 @@ async function show(
   return list.map((briefing) => ({ briefing, articles, read: reads.ids }));
 }
 
-/** One page of briefings, and the last of them when more follow. */
+/** What a POST answers with: the briefing written, and whether it replaced one. */
+interface Posted {
+  readonly shown: Shown;
+  readonly replaced: boolean;
+}
+
+/** One page of briefings, and the position the next one starts after. */
 interface BriefingPage {
   readonly items: readonly Shown[];
-  readonly last?: StoredBriefing;
+  readonly next?: { readonly key: string; readonly id: string };
 }
 
 /** Ask the repository for one more than a page, to know if more follow. */
@@ -97,7 +97,7 @@ async function pageOf(
 const decodeQuery = (request: Request): BriefingQuery => {
   const input = parseBriefingQuery(new URL(request.url).searchParams);
   if (!input.ok) {
-    throw problems.badRequest('The list is not valid.', input.errors);
+    throw ApiError.badRequest('The list is not valid.', input.errors);
   }
   return input.query;
 };
@@ -105,6 +105,10 @@ const decodeQuery = (request: Request): BriefingQuery => {
 /** The cursor for the page after `last`. */
 const after = (last?: StoredBriefing) =>
   last ? { key: String(last.id), id: String(last.id) } : undefined;
+
+/** The path of one of the person's briefings. */
+const briefingPath = (shown: Shown) =>
+  `/api/editions/self/briefings/${shown.briefing.id}`;
 
 /**
  * `GET /api/editions/self/briefings?cursor=&limit=`: the person's briefings,
@@ -117,53 +121,43 @@ const after = (last?: StoredBriefing) =>
  * Both answer 401 when not signed in; a cross-site POST is 403.
  */
 export function createBriefingsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
   write: BriefingWriter = writeNow,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
+    origin: (request) => appOrigins.of(request),
   })
-    .on<BriefingQuery, BriefingPage>({
-      method: 'GET',
-      decode: decodeQuery,
-      handle: async (query, { uid }) => {
+    .on('GET', {
+      list: true,
+      headers: { 'Cache-Control': 'private, no-cache' },
+      view: (shown: Shown) =>
+        briefingResource(shown.briefing, shown.articles, shown.read),
+      handle: async ({ caller: uid, request }): Promise<BriefingPage> => {
         const repo = new Repository(getDatabase());
-        const { items, last } = await pageOf(repo, uid, query);
-        return { items: await show(repo, uid, items), last };
+        const { items, last } = await pageOf(repo, uid, decodeQuery(request));
+        return { items: await show(repo, uid, items), next: after(last) };
       },
-      encode: ({ items, last }) =>
-        page(
-          items.map((s) => briefingResource(s.briefing, s.articles, s.read)),
-          after(last),
-          { 'Cache-Control': 'private, no-cache' },
-        ),
     })
-    .on<null, { shown?: Shown; replaced: boolean }>({
-      method: 'POST',
-      handle: async (_input, { uid }) => {
+    .on('POST', {
+      created: (out: Posted) => !out.replaced,
+      location: (out: Posted) => briefingPath(out.shown),
+      view: (out: Posted) =>
+        briefingResource(
+          out.shown.briefing,
+          out.shown.articles,
+          out.shown.read,
+        ),
+      handle: async ({ caller: uid }) => {
         const { briefing, replaced } = await write(uid);
-        if (!briefing) {
-          return { replaced };
-        }
-        const [shown] = await show(new Repository(getDatabase()), uid, [
-          briefing,
-        ]);
-        return { shown, replaced };
-      },
-      encode: ({ shown, replaced }) => {
+        const shows = briefing
+          ? await show(new Repository(getDatabase()), uid, [briefing])
+          : [];
+        const [shown] = shows;
         if (!shown) {
-          return problems.notFound('stories for a briefing');
+          throw ApiError.notFound('stories for a briefing');
         }
-        const body = briefingResource(
-          shown.briefing,
-          shown.articles,
-          shown.read,
-        );
-        const at = `/api/editions/self/briefings/${shown.briefing.id}`;
-        return replaced ? ok(body, { location: at }) : created(body, at);
+        return { shown, replaced };
       },
     });
 }
@@ -176,16 +170,16 @@ export const briefingsCollection = createBriefingsCollection();
  * 404 when there is no such briefing of theirs, 401 when not signed in.
  */
 export function createBriefingItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, Shown | undefined>({
-    method: 'GET',
-    handle: async (_input, { request, uid }): Promise<Shown | undefined> => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
+  }).on('GET', {
+    missing: 'briefing',
+    headers: { 'Cache-Control': 'private, no-cache' },
+    view: (shown: Shown) =>
+      briefingResource(shown.briefing, shown.articles, shown.read),
+    handle: async ({ caller: uid, request }): Promise<Shown | undefined> => {
       const id = parseFeedId(idOf(request));
       if (id === undefined) {
         return undefined;
@@ -198,12 +192,6 @@ export function createBriefingItem(
       const [shown] = await show(repo, uid, [briefing]);
       return shown;
     },
-    encode: (shown) =>
-      shown
-        ? ok(briefingResource(shown.briefing, shown.articles, shown.read), {
-            headers: { 'Cache-Control': 'private, no-cache' },
-          })
-        : problems.notFound('briefing'),
   });
 }
 

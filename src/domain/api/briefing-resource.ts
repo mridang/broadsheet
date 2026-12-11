@@ -9,7 +9,7 @@
 import { CATEGORIES, parseBriefedStories } from '@/domain/briefing';
 import { isMember } from '@/domain/members';
 import { hostOf } from '@/domain/render/tiers';
-import { DEFAULT_LIMIT, MAX_LIMIT, decodeCursor } from '@/lib/core/api';
+import { paging, DEFAULT_LIMIT, MAX_LIMIT } from '@/lib/api/paging';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import type { Category } from '@/domain/briefing';
 import type { Article, StoredBriefing } from '@/domain/repository';
@@ -46,7 +46,7 @@ export interface BriefingResource {
 /** A stored SQLite time as RFC 3339, or undefined when it does not parse. */
 function timestamp(stored: string | null): string | undefined {
   if (!stored) {
-    return undefined;
+    return;
   }
   const ms = Date.parse(`${stored.replace(' ', 'T')}Z`);
   return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
@@ -124,7 +124,9 @@ export function parseBriefingQuery(
 ): BriefingQueryInput {
   const cursor = params.get('cursor');
   const before =
-    cursor === null ? undefined : parseFeedId(decodeCursor(cursor)?.id ?? '');
+    cursor === null
+      ? undefined
+      : parseFeedId(paging.decodeCursor(cursor)?.id ?? '');
   const rawLimit = params.get('limit');
   const limit = rawLimit === null ? DEFAULT_LIMIT : Number(rawLimit);
   const limitOk = Number.isInteger(limit) && limit >= 1 && limit <= MAX_LIMIT;

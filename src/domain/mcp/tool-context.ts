@@ -13,6 +13,9 @@ import type { ToolServices } from '@/domain/mcp/tool-services';
 import type { FailureExplainer } from '@/lib/mcp';
 import type { User } from '@/domain/db/users';
 
+/** The structured content every tool in this app returns: a plain object. */
+export type JsonContent = Readonly<Record<string, unknown>>;
+
 /**
  * What every tool in this app is given: who is calling, and the outside things
  * the tools reach for.

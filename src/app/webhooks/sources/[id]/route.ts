@@ -12,7 +12,7 @@
 import { getDatabase } from '@/domain/db/client';
 import { acceptPush } from '@/domain/scraping/index';
 import { verifyIntent } from '@/domain/websub';
-import { getEnv } from '@/lib/core/runtime';
+import { runtime } from '@/lib/cloudflare';
 
 const SOURCE_ID_PATTERN = /^[1-9]\d{0,15}$/u;
 
@@ -63,7 +63,7 @@ export async function POST(request: Request, context: Context) {
   }
   const result = await acceptPush(
     getDatabase(),
-    getEnv(),
+    runtime.env(),
     id,
     body,
     request.headers.get('x-hub-signature'),

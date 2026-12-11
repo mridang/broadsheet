@@ -7,7 +7,9 @@
  * here lists, since the settings page reads the rows itself.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { Api, ApiError } from '@/lib/api';
+import { appOrigins, runtime } from '@/lib/cloudflare';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {
@@ -21,60 +23,17 @@ import {
 import { getDatabase } from '@/domain/db/client';
 import { OutboundRepository } from '@/domain/outbound';
 import { Repository } from '@/domain/repository';
-import {
-  ApiController,
-  created,
-  noContent,
-  ok,
-  problem,
-  problems,
-  readJsonObject,
-} from '@/lib/core/api';
-import { appOrigin } from '@/lib/core/origin';
-import { getEnv } from '@/lib/core/runtime';
-import { randomToken, sha256Hex } from '@/lib/outbound/tokens';
-import type {
-  FeedToken,
-  FeedTokenInput,
-  PushSubscription,
-  PushSubscriptionInput,
-  Webhook,
-} from '@/domain/outbound';
-import type { Checked } from '@/domain/api/outbound-resource';
+import { randomToken, sha256Hex } from '@/domain/outbound/tokens';
+import type { Auth } from '@/lib/endpoint';
+import type { PushSubscription } from '@/domain/outbound';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
-/** The signed-in caller's id and the request. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
+/** The public origin a request's absolute links are built on. */
+const origin = (request: Request) => appOrigins.of(request);
 
-/** The context every personal endpoint here builds. */
-function personal(resolver: CurrentUserResolver) {
-  return async (request: Request): Promise<UidContext> => ({
-    request,
-    uid: await liveUid(request, resolver),
-  });
-}
-
-/** Read a JSON object body and check it, throwing a 400 or 415 problem. */
-async function decodeWith<T>(
-  request: Request,
-  what: string,
-  check: (body: Readonly<Record<string, unknown>>) => Checked<T>,
-): Promise<T> {
-  const body = await readJsonObject(
-    request,
-    `The ${what} must be a JSON object.`,
-  );
-  if (!body.ok) {
-    throw body.response;
-  }
-  const input = check(body.value);
-  if (!input.ok) {
-    throw problems.badRequest(`The ${what} is not valid.`, input.errors);
-  }
-  return input.value;
+/** The signed-in person is the caller, whose id is a number. */
+function personal(resolver: CurrentUserResolver): Auth<number> {
+  return { authenticate: async (request) => liveUid(request, resolver) };
 }
 
 /** A DELETE of one of the person's rows by the id at the end of the path. */
@@ -86,31 +45,18 @@ function removal(
     id: number,
   ) => Promise<boolean>,
   resolver: CurrentUserResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: personal(resolver) }).on<
-    null,
-    boolean
-  >({
-    method: 'DELETE',
-    handle: async (_input, { request, uid }) => {
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('DELETE', {
+    handle: async ({ request, caller }) => {
       const id = parseFeedId(idOf(request));
-      return id === undefined
-        ? false
-        : remove(new OutboundRepository(getDatabase()), uid, id);
+      if (
+        id === undefined ||
+        !(await remove(new OutboundRepository(getDatabase()), caller, id))
+      ) {
+        throw ApiError.notFound(what);
+      }
     },
-    encode: (removed) => (removed ? noContent() : problems.notFound(what)),
   });
-}
-
-/** The answer when the server has no VAPID keys. */
-function pushUnavailable(): Response {
-  return problem(
-    503,
-    '/problems/unavailable',
-    'Service unavailable',
-    'Push notifications are not set up on this server.',
-    { headers: { 'Retry-After': '86400' } },
-  );
 }
 
 /**
@@ -118,19 +64,30 @@ function pushUnavailable(): Response {
  * with. Public. 503 when the server has none.
  */
 export function createPushConfiguration(
-  environment: () => { readonly VAPID_PUBLIC_KEY?: string } = getEnv,
-): ApiController {
-  return new ApiController().on<null, string | undefined>({
-    method: 'GET',
-    handle: () => environment().VAPID_PUBLIC_KEY || undefined,
-    encode: (key) =>
-      key
-        ? {
-            body: { vapid_public_key: key },
-            headers: { 'Cache-Control': 'public, max-age=3600' },
-          }
-        : pushUnavailable(),
-  });
+  environment: () => {
+    readonly VAPID_PUBLIC_KEY?: string;
+  } = () => runtime.env(),
+) {
+  return new Api<undefined>({ auth: { authenticate: () => undefined } }).on(
+    'GET',
+    {
+      handle: () => {
+        const key = environment().VAPID_PUBLIC_KEY;
+        if (!key) {
+          throw new ApiError(
+            503,
+            '/problems/unavailable',
+            'Service unavailable',
+            'Push notifications are not set up on this server.',
+            { headers: { 'Retry-After': '86400' } },
+          );
+        }
+        return key;
+      },
+      view: (key) => ({ vapid_public_key: key }),
+      headers: { 'Cache-Control': 'public, max-age=3600' },
+    },
+  );
 }
 
 /** The push-configuration controller bound to the runtime environment. */
@@ -147,23 +104,19 @@ const pushLocation = (s: PushSubscription) =>
  * not signed in or cross-site.
  */
 export function createPushSubscriptionsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: personal(resolver) }).on<
-    PushSubscriptionInput,
-    { subscription: PushSubscription; created: boolean }
-  >({
-    method: 'POST',
-    decode: async (request) =>
-      decodeWith(request, 'push subscription', parsePushSubscriptionInput),
-    handle: async (input, { uid }) =>
-      new OutboundRepository(getDatabase()).addPushSubscription(uid, input),
-    encode: ({ subscription, created: isNew }) => {
-      const body = pushSubscriptionResource(subscription);
-      return isNew
-        ? created(body, pushLocation(subscription))
-        : ok(body, { location: pushLocation(subscription) });
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
+    input: parsePushSubscriptionInput,
+    body: {
+      notObject: 'The push subscription must be a JSON object.',
+      invalid: 'The push subscription is not valid.',
     },
+    handle: async ({ input, caller }) =>
+      new OutboundRepository(getDatabase()).addPushSubscription(caller, input),
+    created: ({ created: isNew }) => isNew,
+    location: ({ subscription }) => pushLocation(subscription),
+    view: ({ subscription }) => pushSubscriptionResource(subscription),
   });
 }
 
@@ -175,7 +128,7 @@ export const pushSubscriptionsCollection = createPushSubscriptionsCollection();
  * 204, 404 when the person has no such subscription.
  */
 export const createPushSubscriptionItem = (
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) =>
   removal(
     'push subscription',
@@ -192,27 +145,24 @@ export const pushSubscriptionItem = createPushSubscriptionItem();
  * `secret` deliveries are signed with; 400 or 415 for a bad body.
  */
 export function createWebhooksCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: personal(resolver) }).on<
-    { url: string; events: Webhook['events'] },
-    Webhook
-  >({
-    method: 'POST',
-    decode: async (request) =>
-      decodeWith(request, 'webhook', parseWebhookInput),
-    handle: async ({ url, events }, { uid }) =>
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
+    input: parseWebhookInput,
+    body: {
+      notObject: 'The webhook must be a JSON object.',
+      invalid: 'The webhook is not valid.',
+    },
+    handle: async ({ input, caller }) =>
       new OutboundRepository(getDatabase()).addWebhook(
-        uid,
-        url,
-        events,
+        caller,
+        input.url,
+        input.events,
         randomToken(),
       ),
-    encode: (hook) =>
-      created(
-        webhookResource(hook, true),
-        `/api/users/self/webhooks/${hook.id}`,
-      ),
+    created: true,
+    location: (hook) => `/api/users/self/webhooks/${hook.id}`,
+    view: (hook) => webhookResource(hook, true),
   });
 }
 
@@ -221,7 +171,7 @@ export const webhooksCollection = createWebhooksCollection();
 
 /** `DELETE /api/users/self/webhooks/:id`: stop the deliveries. 204 or 404. */
 export const createWebhookItem = (
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) =>
   removal(
     'webhook',
@@ -239,46 +189,44 @@ export const webhookItem = createWebhookItem();
  * that is not the person's, 415 for a non-JSON body.
  */
 export function createTokensCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: personal(resolver) }).on<
-    FeedTokenInput,
-    { row: FeedToken; token: string }
-  >({
-    method: 'POST',
-    decode: async (request) =>
-      decodeWith(request, 'token', parseFeedTokenInput),
-    handle: async (input, { uid }) => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
+    input: parseFeedTokenInput,
+    body: {
+      notObject: 'The token must be a JSON object.',
+      invalid: 'The token is not valid.',
+    },
+    handle: async ({ input, caller, request }) => {
       const db = getDatabase();
       if (
         input.section_id !== undefined &&
-        !(await new Repository(db).getSection(uid, input.section_id))
+        !(await new Repository(db).getSection(caller, input.section_id))
       ) {
-        throw problems.badRequest('The token is not valid.', [
+        throw ApiError.badRequest('The token is not valid.', [
           'section_id: must name one of your sections.',
         ]);
       }
       if (
         input.search_id !== undefined &&
-        !(await new Repository(db).getSearch(uid, input.search_id))
+        !(await new Repository(db).getSearch(caller, input.search_id))
       ) {
-        throw problems.badRequest('The token is not valid.', [
+        throw ApiError.badRequest('The token is not valid.', [
           'search_id: must name one of your saved searches.',
         ]);
       }
       const token = randomToken();
       const row = await new OutboundRepository(db).addFeedToken(
-        uid,
+        caller,
         await sha256Hex(token),
         input,
       );
-      return { row, token };
+      return { row, token, origin: appOrigins.of(request) };
     },
-    encode: ({ row, token }, { request }) =>
-      created(
-        feedTokenResource(row, { token, origin: appOrigin(request) }),
-        `/api/users/self/tokens/${row.id}`,
-      ),
+    created: true,
+    location: ({ row }) => `/api/users/self/tokens/${row.id}`,
+    view: ({ row, token, origin: base }) =>
+      feedTokenResource(row, { token, origin: base }),
   });
 }
 
@@ -287,7 +235,7 @@ export const tokensCollection = createTokensCollection();
 
 /** `DELETE /api/users/self/tokens/:id`: revoke a feed token. 204 or 404. */
 export const createTokenItem = (
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) =>
   removal(
     'token',

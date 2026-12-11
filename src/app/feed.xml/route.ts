@@ -8,10 +8,10 @@
 
 import { getDatabase } from '@/domain/db/client';
 import { serveFeed } from '@/domain/feed-out';
-import { appOrigin } from '@/lib/core/origin';
+import { appOrigins } from '@/lib/cloudflare';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request): Promise<Response> {
-  return serveFeed(request, getDatabase(), appOrigin(request));
+  return serveFeed(request, getDatabase(), appOrigins.of(request));
 }

@@ -4,12 +4,12 @@ import { createDatabase } from '@/domain/db/client';
 import { highlightsText, keeps, serveFeed } from '@/domain/feed-out';
 import { OutboundRepository } from '@/domain/outbound';
 import { Repository } from '@/domain/repository';
-import { sha256Hex } from '@/lib/outbound/tokens';
-import { APP_MIGRATIONS } from '../lib/core/db/migrations';
-import { sqliteD1 } from '../lib/core/db/sqlite-d1';
+import { sha256Hex } from '@/domain/outbound/tokens';
+import { APP_MIGRATIONS } from '../helpers/db/migrations';
+import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import type { FeedTokenInput } from '@/domain/outbound';
 import type { Database } from '@/domain/db/client';
-import type { ScrapedItem } from '@/lib/scraping';
+import type { ScrapedItem } from '@/domain/scraping/codec';
 
 let db: Database;
 const ORIGIN = 'https://paper.test';

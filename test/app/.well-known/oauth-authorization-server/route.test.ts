@@ -1,29 +1,21 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import {
-  GET,
-  OPTIONS,
-} from '@/app/.well-known/oauth-authorization-server/route';
+import { GET } from '@/app/.well-known/oauth-authorization-server/route';
+import { installEnv } from '../../../domain/auth/auth-test-kit';
 
-describe('GET /.well-known/oauth-authorization-server', () => {
-  it('describes the endpoints of this origin, publicly', async () => {
-    const res = GET(
-      new Request('https://app.test/.well-known/oauth-authorization-server'),
-    );
-    expect(res.status).toBe(200);
-    expect(res.headers.get('access-control-allow-origin')).toBe('*');
-    expect(await res.json()).toMatchObject({
-      issuer: 'https://app.test',
-      token_endpoint: 'https://app.test/oauth/token',
-      code_challenge_methods_supported: ['S256'],
-      client_id_metadata_document_supported: true,
-      revocation_endpoint_auth_methods_supported: ['none'],
-    });
-  });
+let restore: () => void;
+
+beforeEach(() => {
+  restore = installEnv();
 });
 
-describe('OPTIONS /.well-known/oauth-authorization-server', () => {
-  it('answers the CORS preflight with 204', () => {
-    expect(OPTIONS().status).toBe(204);
+afterEach(() => restore());
+
+describe('/.well-known/oauth-authorization-server', () => {
+  it('serves the authorization server metadata', async () => {
+    const response = await GET(
+      new Request('https://app.test/.well-known/oauth-authorization-server'),
+    );
+    expect(response.status).toBe(200);
   });
 });

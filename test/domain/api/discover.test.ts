@@ -7,11 +7,8 @@ import {
   rankedSourceResource,
   recommendationResource,
 } from '@/domain/api/discover';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import {
-  installCloudflareContext,
-  sqliteD1,
-} from '../../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { installCloudflareContext, sqliteD1 } from '../../helpers/db/sqlite-d1';
 import insecure from '../../fixtures/insecure-urls.json';
 
 const PARSE_CONVERSION_PATTERN = /^google_news:/u;

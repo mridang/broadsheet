@@ -7,8 +7,8 @@
  * `img-src` at this site.
  */
 
-import { imageSrc, isProxyableUrl } from '@/lib/cloudflare/images';
-import type { ImageSigner } from '@/lib/cloudflare/images/signer';
+import { imageSrc, isProxyableUrl } from '@/domain/images';
+import type { ImageSigner } from '@/domain/images/signer';
 
 /**
  * The address to show the picture at `src` at, about `width` pixels wide, or

@@ -1,4 +1,4 @@
-import { isObject } from '@/lib/core/api';
+import { isObject } from '@/domain/json';
 
 const TITLED_PATTERN = /[-_]+/gu;
 const TITLED_PATTERN_2 = /\b\w/gu;

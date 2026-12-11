@@ -1,4 +1,4 @@
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import type { TrendingArticle } from '@/domain/repository';
 
 /**

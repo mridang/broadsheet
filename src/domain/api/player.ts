@@ -5,25 +5,12 @@
  * playback state, media queue and history in one document.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { Api, ApiError } from '@/lib/api';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parsePlayerInput, playerResource } from '@/domain/api/player-resource';
 import { getDatabase } from '@/domain/db/client';
 import { PlayerRepository } from '@/domain/player';
-import {
-  ApiController,
-  noContent,
-  ok,
-  problems,
-  readJsonObject,
-} from '@/lib/core/api';
-import type { PlayerState } from '@/domain/player';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-
-/** The signed-in caller's id and the request. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
 
 /**
  * `GET /api/users/self/player`: the person's rate, current story and
@@ -37,48 +24,34 @@ interface UidContext {
  * All answer 401/403 when not signed in or cross-site.
  */
 export function createPlayerItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
   })
-    .on<null, PlayerState>({
-      method: 'GET',
-      handle: async (_input, { uid }) =>
-        new PlayerRepository(getDatabase()).get(uid),
-      encode: (state) => ok(playerResource(state)),
+    .on('GET', {
+      handle: async ({ caller }) =>
+        new PlayerRepository(getDatabase()).get(caller),
+      view: playerResource,
     })
-    .on<PlayerState, PlayerState>({
-      method: 'PUT',
-      decode: async (request) => {
-        const body = await readJsonObject(
-          request,
-          'The player must be a JSON object.',
-        );
-        if (!body.ok) {
-          throw body.response;
-        }
-        const input = parsePlayerInput(body.value);
-        if (!input.ok) {
-          throw problems.badRequest('The player is not valid.', input.errors);
-        }
-        return input.value;
+    .on('PUT', {
+      input: parsePlayerInput,
+      body: {
+        notObject: 'The player must be a JSON object.',
+        invalid: 'The player is not valid.',
       },
-      handle: async (state, { uid }) => {
-        await new PlayerRepository(getDatabase()).put(uid, state);
-        return state;
+      handle: async ({ input, caller }) => {
+        await new PlayerRepository(getDatabase()).put(caller, input);
+        return input;
       },
-      encode: (state) => ok(playerResource(state)),
+      view: playerResource,
     })
-    .on<null, boolean>({
-      method: 'DELETE',
-      handle: async (_input, { uid }) =>
-        new PlayerRepository(getDatabase()).clear(uid),
-      encode: (removed) =>
-        removed ? noContent() : problems.notFound('player'),
+    .on('DELETE', {
+      handle: async ({ caller }) => {
+        if (!(await new PlayerRepository(getDatabase()).clear(caller))) {
+          throw ApiError.notFound('player');
+        }
+      },
     });
 }
 

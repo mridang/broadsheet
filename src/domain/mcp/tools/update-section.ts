@@ -14,7 +14,7 @@ import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { checked, dropUndefined, id } from '@/domain/mcp/tools/support';
 import { Repository } from '@/domain/repository';
-import { writes } from '@/lib/mcp';
+import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 
@@ -46,7 +46,7 @@ export class UpdateSectionTool extends JsonTool<
 
   readonly input = SCHEMA;
 
-  readonly annotations: ToolAnnotations = writes();
+  readonly annotations: ToolAnnotations = toolEffects.writes();
 
   protected override async runParsed(
     { section_id, parent_id, ...rest }: z.infer<typeof SCHEMA>,

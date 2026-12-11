@@ -17,9 +17,9 @@ import { createDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import { FeedImportRuns } from '@/domain/feed-import-runs';
 import { isMember } from '@/domain/members';
-import { isObject } from '@/lib/core/api';
-import { APP_MIGRATIONS } from './lib/core/db/migrations';
-import { installCloudflareContext, sqliteD1 } from './lib/core/db/sqlite-d1';
+import { isObject } from '@/domain/json';
+import { APP_MIGRATIONS } from './helpers/db/migrations';
+import { installCloudflareContext, sqliteD1 } from './helpers/db/sqlite-d1';
 import {
   SESSION_SECRET,
   fakeCookies,
@@ -130,6 +130,7 @@ const ALIASES = new Set([
 
 /** The prefixes of everything that is not REST and so is not in the spec. */
 const NOT_REST = [
+  '/api/auth',
   '/auth',
   '/oauth',
   '/.well-known',
@@ -179,6 +180,7 @@ const handlers = new Map<string, Handler>();
  */
 const ROUTES = new Map<string, () => Promise<Record<string, unknown>>>(
   Object.entries({
+    'auth/[...all]/route': async () => import('@/app/api/auth/[...all]/route'),
     'articles/[id]/answers/route': async () =>
       import('@/app/api/articles/[id]/answers/route'),
     'articles/[id]/emails/route': async () =>
@@ -561,7 +563,11 @@ describe('openapi.json', () => {
   });
 
   it('has an operation for every route under /api, and a route for every operation', () => {
-    const routes = [...handlers.keys()].filter((key) => !ALIASES.has(key));
+    const routes = [...handlers.keys()].filter(
+      (key) =>
+        !ALIASES.has(key) &&
+        !NOT_REST.some((prefix) => key.split(' ', 2)[1]!.startsWith(prefix)),
+    );
     expect(
       routes
         .filter((key) => !operations.has(key))
@@ -1192,7 +1198,7 @@ async function world(): Promise<World> {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@example.org', 'g8', 'b@example.org');
-  cookie = await tokenFor({ id: ME }, { ep: 0 });
+  cookie = await tokenFor({ id: ME });
   const repo = new Repository(createDatabase(made.d1));
   const feed = (await repo.addFeed(ME, 'https://a.example.org/feed'))!;
   await repo.writeEdition(feed.source_id, DAY, [
@@ -1418,7 +1424,7 @@ async function wrongAnswer(op: Operation, res: Response): Promise<string[]> {
 describe('the controllers agree with openapi.json', () => {
   it('keeps the curator capability to the people the operator named', async () => {
     await world();
-    const other = await tokenFor({ id: 8 }, { ep: 0 });
+    const other = await tokenFor({ id: 8 });
     const refusals = [
       await call(
         'PATCH /api/feeds/recommendations/{id}',

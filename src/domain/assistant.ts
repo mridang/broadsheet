@@ -11,7 +11,7 @@
  * database, so the browser can import the questions.
  */
 
-import { isObject } from '@/lib/core/api/json';
+import { isObject } from '@/domain/json';
 import type { Article, Message, Passage } from '@/domain/repository';
 
 /** The model a question about one article is answered by. */

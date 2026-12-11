@@ -16,7 +16,7 @@ import {
   SITE_TITLE,
   SITE_URL,
   TERMS_LAST_UPDATED,
-} from '@/utils/site';
+} from '@/domain/site';
 import type { MetadataRoute } from 'next';
 
 /** The name of the app, as the wordmark, the tab title suffix and the home-screen label. */

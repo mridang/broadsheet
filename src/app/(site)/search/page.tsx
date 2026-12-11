@@ -3,8 +3,8 @@ import { parseArticleQuery } from '@/domain/api/article-resource';
 import { getDatabase } from '@/domain/db/client';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { Repository } from '@/domain/repository';
-import { getCurrentUser } from '@/lib/core/auth';
-import { encodeCursor } from '@/lib/core/api';
+import { getCurrentUser } from '@/domain/session';
+import { paging } from '@/lib/api/paging';
 import { StoryRow, ROW_LINK } from '@/components/stories/story-row';
 import { buttonClass } from '@/components/ui/button';
 import { EmptyState, Notice } from '@/components/ui/notice';
@@ -58,7 +58,10 @@ export default async function SearchPage({
     ? `/search?${new URLSearchParams({
         q: query.q ?? '',
         ...(query.feed === undefined ? {} : { feed_id: String(query.feed) }),
-        cursor: encodeCursor({ key: String(last.id), id: String(last.id) }),
+        cursor: paging.encodeCursor({
+          key: String(last.id),
+          id: String(last.id),
+        }),
       })}`
     : undefined;
 

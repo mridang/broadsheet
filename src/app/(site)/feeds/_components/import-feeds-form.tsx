@@ -6,7 +6,7 @@ import { importOpml } from '@/app/(site)/feeds/_components/feed-requests';
 import { useApiAction } from '@/components/api/use-api-action';
 import { buttonClass } from '@/components/ui/button';
 import { ErrorText } from '@/components/ui/notice';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import type { ImportProgress } from '@/app/(site)/feeds/_components/feed-requests';
 import type { ReactElement, SubmitEvent } from 'react';
 

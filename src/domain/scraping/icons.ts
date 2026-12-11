@@ -1,4 +1,4 @@
-import { isObject } from '@/lib/core/api';
+import { isObject } from '@/domain/json';
 
 const LARGEST_PATTERN = /\bany\b/iu;
 const PAGE_ICONS_PATTERN = /<link\b[^>]*>/giu;

@@ -20,7 +20,7 @@ import {
 } from '@/app/(site)/_components/cluster-preview';
 import { hasChanges } from '@/domain/render/changes';
 import { spokenText } from '@/app/(site)/_components/read-aloud';
-import { imageSigner } from '@/lib/cloudflare/images/runtime';
+import { imageSigner } from '@/domain/images/runtime';
 import {
   IMG_WIDTH,
   TIER,

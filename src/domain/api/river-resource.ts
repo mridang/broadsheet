@@ -8,7 +8,7 @@
 
 import { rfc3339 } from '@/domain/api/feed-resource';
 import { isMember } from '@/domain/members';
-import { isObject } from '@/lib/core/api';
+import { isObject } from '@/domain/json';
 import { MAX_RIVERS, parseRiverId, RIVER_SIDES } from '@/domain/rivers';
 import type { River, RiverInput, RiverSide } from '@/domain/rivers';
 

@@ -12,11 +12,11 @@ import {
 import { createDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import { subscribeToHub } from '@/domain/websub';
-import { APP_MIGRATIONS } from '../../../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../../lib/core/db/sqlite-d1';
+} from '../../../../helpers/db/sqlite-d1';
 
 const { GET, POST } = await import('@/app/webhooks/sources/[id]/route');
 

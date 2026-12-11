@@ -1,7 +1,7 @@
 /**
  * @packageDocumentation
  *
- * The article API as controllers over the `core/api` framework: searching the
+ * The article API as controllers over the `lib/api` framework: searching the
  * archive of every edition, and reading one article with its text. Each runs
  * as the signed-in person and shows only articles from sources they follow.
  */
@@ -12,10 +12,11 @@ import {
   parseArticleQuery,
   trendingArticleResource,
 } from '@/domain/api/article-resource';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
-import { problems, ApiController, ok, page } from '@/lib/core/api';
+import { Api, ApiError } from '@/lib/api';
+import { appOrigins } from '@/lib/cloudflare';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';
 import { withText } from '@/domain/scraping/index';
@@ -32,11 +33,10 @@ import type {
   ArticleQueryInput,
 } from '@/domain/api/article-resource';
 
-/** The signed-in caller's id and the request, for an article endpoint. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
+/** Who is calling: the signed-in person's id, as the cookie's live session says. */
+const signedIn = (resolver: CurrentUserResolver) => ({
+  authenticate: async (request: Request) => liveUid(request, resolver),
+});
 
 /** One page of articles, and where the next starts when more follow. */
 interface ArticlePage {
@@ -46,6 +46,15 @@ interface ArticlePage {
 
 /** A checked query: what the list is ordered and filtered by. */
 type CheckedQuery = Extract<ArticleQueryInput, { ok: true }>;
+
+/** Check the query of a search, or refuse it with the 400 that lists what is wrong. */
+function decodeQuery(request: Request): CheckedQuery {
+  const input = parseArticleQuery(new URL(request.url).searchParams);
+  if (!input.ok) {
+    throw ApiError.badRequest('The search is not valid.', input.errors);
+  }
+  return input;
+}
 
 /** The newest-first page of a search. */
 async function searchPage(
@@ -91,30 +100,21 @@ async function trendingPage(
  * items}`, 400 for a bad parameter, 401 when not signed in.
  */
 export function createArticlesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<CheckedQuery, ArticlePage>({
-    method: 'GET',
-    decode: (request) => {
-      const input = parseArticleQuery(new URL(request.url).searchParams);
-      if (!input.ok) {
-        throw problems.badRequest('The search is not valid.', input.errors);
-      }
-      return input;
-    },
-    handle: async ({ query, trending }, { uid }) => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: signedIn(resolver),
+    origin: (request) => appOrigins.of(request),
+  }).on('GET', {
+    list: true,
+    headers: { 'Cache-Control': 'private, no-cache' },
+    handle: async ({ request, caller: uid }): Promise<ArticlePage> => {
+      const { query, trending } = decodeQuery(request);
       const repo = new Repository(getDatabase());
       return trending
         ? trendingPage(repo, uid, trending)
         : searchPage(repo, uid, query);
     },
-    encode: ({ items, next }) =>
-      page(items, next, { 'Cache-Control': 'private, no-cache' }),
   });
 }
 
@@ -127,16 +127,13 @@ export const articlesCollection = createArticlesCollection();
  * one), 401 when not signed in.
  */
 export function createArticleItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, Article | undefined>({
-    method: 'GET',
-    handle: async (_input, { request, uid }): Promise<Article | undefined> => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({ auth: signedIn(resolver) }).on('GET', {
+    missing: 'article',
+    headers: { 'Cache-Control': 'private, no-cache' },
+    view: (article: Article) => articleDetailResource(article),
+    handle: async ({ caller: uid, request }): Promise<Article | undefined> => {
       const id = parseFeedId(idOf(request));
       if (id === undefined) {
         return undefined;
@@ -145,12 +142,6 @@ export function createArticleItem(
       const article = await new Repository(db).getArticle(uid, id);
       return article && withText(db, article);
     },
-    encode: (article) =>
-      article
-        ? ok(articleDetailResource(article), {
-            headers: { 'Cache-Control': 'private, no-cache' },
-          })
-        : problems.notFound('article'),
   });
 }
 
@@ -165,6 +156,9 @@ function articleIdOf(request: Request): number | undefined {
 
 /** How many similar stories `/similar` lists. */
 const SIMILAR = 10;
+
+/** How many stories `/similar?scope=all` lists. */
+const MAX_DISCOVERED = 5;
 
 /** Where `/similar` looks: the person's own sources, or every source (discover). */
 type SimilarScope = 'followed' | 'all';
@@ -199,7 +193,7 @@ function similarScope(request: Request): SimilarScope {
     ...(named === undefined ? ['scope: followed or all.'] : []),
   ];
   if (errors.length > 0 || named === undefined) {
-    throw problems.badRequest('The request is not valid.', errors);
+    throw ApiError.badRequest('The request is not valid.', errors);
   }
   return named;
 }
@@ -214,46 +208,40 @@ function similarScope(request: Request): SimilarScope {
  * signed in.
  */
 export function createSimilarArticles(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: signedIn(resolver),
+    origin: (request) => appOrigins.of(request),
+  }).on('GET', {
+    list: true,
+    headers: { 'Cache-Control': 'private, no-cache' },
+    handle: async ({
       request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<SimilarScope, readonly unknown[] | undefined>({
-    method: 'GET',
-    decode: similarScope,
-    handle: async (
-      scope,
-      { request, uid },
-    ): Promise<readonly unknown[] | undefined> => {
+      caller: uid,
+    }): Promise<{
+      items: readonly unknown[];
+    }> => {
+      const scope = similarScope(request);
       const id = articleIdOf(request);
-      if (id === undefined) {
-        return undefined;
-      }
       const repo = new Repository(getDatabase());
-      const article = await repo.getArticle(uid, id);
+      const article =
+        id === undefined ? undefined : await repo.getArticle(uid, id);
       if (!article) {
-        return undefined;
+        throw ApiError.notFound('article');
       }
       if (scope === 'all') {
         const discovered =
           (await repo.discoverArticles(uid, article.id, MAX_DISCOVERED)) ?? [];
-        return discovered.map((item) => discoveredArticleResource(item));
+        return {
+          items: discovered.map((item) => discoveredArticleResource(item)),
+        };
       }
       const similar = await repo.similarArticles(uid, article, SIMILAR);
-      return similar.map((item) => articleResource(item));
+      return { items: similar.map((item) => articleResource(item)) };
     },
-    encode: (items) =>
-      items
-        ? page(items, undefined, { 'Cache-Control': 'private, no-cache' })
-        : problems.notFound('article'),
   });
 }
-
-/** How many stories `/similar?scope=all` lists. */
-const MAX_DISCOVERED = 5;
 
 /** The similar-articles controller bound to the production resolver. */
 export const similarArticles = createSimilarArticles();
@@ -266,16 +254,13 @@ export const similarArticles = createSimilarArticles();
  * not signed in or cross-site.
  */
 export function createArticleExtractions(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, Article | undefined>({
-    method: 'POST',
-    handle: async (_input, { request, uid }): Promise<Article | undefined> => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({ auth: signedIn(resolver) }).on('POST', {
+    missing: 'article',
+    headers: { 'Cache-Control': 'no-store' },
+    view: (article: Article) => articleDetailResource(article),
+    handle: async ({ caller: uid, request }): Promise<Article | undefined> => {
       const id = articleIdOf(request);
       if (id === undefined) {
         return undefined;
@@ -284,12 +269,6 @@ export function createArticleExtractions(
       const article = await new Repository(db).getArticle(uid, id);
       return article && withText(db, article, true);
     },
-    encode: (article) =>
-      article
-        ? ok(articleDetailResource(article), {
-            headers: { 'Cache-Control': 'no-store' },
-          })
-        : problems.notFound('article'),
   });
 }
 

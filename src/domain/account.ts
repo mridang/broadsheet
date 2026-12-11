@@ -8,7 +8,7 @@
  */
 import { Repository } from '@/domain/repository';
 import { refreshSource } from '@/domain/scraping/index';
-import { getEnv, runInBackground } from '@/lib/core/runtime';
+import { runtime } from '@/lib/cloudflare';
 import { getDatabase } from '@/domain/db/client';
 import type { Feed } from '@/domain/repository';
 
@@ -72,10 +72,10 @@ function warm(feeds: Feed[]): void {
   if (feeds.length === 0) {
     return;
   }
-  runInBackground(
+  runtime.runInBackground(
     Promise.all(
       feeds.map(async (f) =>
-        refreshSource(getDatabase(), getEnv(), {
+        refreshSource(getDatabase(), runtime.env(), {
           id: f.source_id,
           url: f.url,
         }).catch(() => undefined),

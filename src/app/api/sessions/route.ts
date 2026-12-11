@@ -12,8 +12,8 @@
 import { NextResponse } from 'next/server';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
-import { requireSignedIn } from '@/lib/core/auth';
-import { bumpSessionEpoch } from '@/domain/auth/store';
+import { requireSignedIn } from '@/domain/auth/guards/request-guard';
+import { services } from '@/domain/services';
 
 /**
  * `DELETE /api/sessions`: end every session of the signed-in person, on every
@@ -26,7 +26,7 @@ export async function DELETE(request: Request): Promise<NextResponse> {
   if (!caller.ok) {
     return caller.response;
   }
-  await bumpSessionEpoch(caller.user.id);
+  await services().auth.endAllSessions(caller.user.id);
   const response = new NextResponse(null, { status: 204 });
   response.cookies.delete(SESSION_COOKIE);
   return response;

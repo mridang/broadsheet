@@ -1,9 +1,9 @@
 import { Badge } from '@/components/ui/badge';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { pictureSrc } from '@/domain/render/pictures';
-import { imageSigner } from '@/lib/cloudflare/images/runtime';
+import { imageSigner } from '@/domain/images/runtime';
 import { cn } from '@/components/ui/cn';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import type { Sibling } from '@/domain/render/layout';
 
 /** The width an expanded preview's picture is asked for, in pixels. */

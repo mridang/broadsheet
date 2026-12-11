@@ -16,9 +16,9 @@ import {
   answerModel,
   assistantUnavailable,
   parentIdOf,
-  readQuestion,
+  questionBody,
 } from '@/domain/api/answers';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import {
   conversationResource,
   conversationSummaryResource,
@@ -26,43 +26,31 @@ import {
 } from '@/domain/api/conversation-resource';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
-import { newestPage, pageRequest } from '@/domain/api/paging';
+import { newestPage } from '@/domain/api/paging';
 import { overBudget } from '@/domain/api/usage';
-import {
-  ApiController,
-  created,
-  noContent,
-  ok,
-  page,
-  problems,
-} from '@/lib/core/api';
+import { Api, ApiError } from '@/lib/api';
+import { appOrigins } from '@/lib/cloudflare';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
-import type { Slice } from '@/lib/core/api';
-import type { PageRequest } from '@/domain/api/paging';
 import type {
   ConversationResource,
   MessageResource,
 } from '@/domain/api/conversation-resource';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type { ConversationSummary } from '@/domain/repository';
-
-/** The signed-in caller's id and the request. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
 
 /** No-store, for anything personal. */
 const PRIVATE = { 'Cache-Control': 'no-store' };
 
-/** Build the per-request context of a signed-in caller. */
-const signedIn =
-  (resolver: CurrentUserResolver) =>
-  async (request: Request): Promise<UidContext> => ({
-    request,
-    uid: await liveUid(request, resolver),
-  });
+/** What a question answers with: the conversation's id and the reply. */
+interface Posted {
+  readonly id: number;
+  readonly message: MessageResource;
+}
+
+/** Who is calling: the signed-in person's id, as the cookie's live session says. */
+const signedIn = (resolver: CurrentUserResolver) => ({
+  authenticate: async (request: Request) => liveUid(request, resolver),
+});
 
 /**
  * `GET /api/conversations?limit&cursor`: the person's conversations, last
@@ -74,36 +62,35 @@ const signedIn =
  * Both answer 401/403 when not signed in or cross-site.
  */
 export function createConversationsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: signedIn(resolver) })
-    .on<PageRequest, Slice<ConversationSummary>>({
-      method: 'GET',
-      decode: pageRequest,
-      handle: async (paging, { uid }) =>
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: signedIn(resolver),
+    origin: (request) => appOrigins.of(request),
+  })
+    .on('GET', {
+      list: true,
+      headers: PRIVATE,
+      view: conversationSummaryResource,
+      handle: async ({ caller: uid, page }) =>
         newestPage(
           await new Repository(getDatabase()).listConversations(uid),
           (c) => ({
             key: c.updated_at ?? c.created_at ?? '',
             id: String(c.id),
           }),
-          paging,
-        ),
-      encode: (slice) =>
-        page(
-          slice.items.map((item) => conversationSummaryResource(item)),
-          slice.next,
-          PRIVATE,
+          { after: page.after, limit: page.limit },
         ),
     })
-    .on<null, ConversationResource>({
-      method: 'POST',
-      handle: async (_input, { uid }) =>
+    .on('POST', {
+      created: true,
+      location: (body: ConversationResource) => `/api/conversations/${body.id}`,
+      headers: PRIVATE,
+      handle: async ({ caller: uid }) =>
         conversationResource(
           await new Repository(getDatabase()).addConversation(uid),
           [],
         ),
-      encode: (body) => created(body, `/api/conversations/${body.id}`, PRIVATE),
     });
 }
 
@@ -119,15 +106,16 @@ export const conversationsCollection = createConversationsCollection();
  * cross-site.
  */
 export function createConversationItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: signedIn(resolver) })
-    .on<null, ConversationResource | undefined>({
-      method: 'GET',
-      handle: async (
-        _input,
-        { request, uid },
-      ): Promise<ConversationResource | undefined> => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({ auth: signedIn(resolver) })
+    .on('GET', {
+      missing: 'conversation',
+      headers: PRIVATE,
+      handle: async ({
+        caller: uid,
+        request,
+      }): Promise<ConversationResource | undefined> => {
         const repo = new Repository(getDatabase());
         const id = parseFeedId(idOf(request));
         const conversation =
@@ -142,21 +130,17 @@ export function createConversationItem(
           await repo.articleTitles(turns.flatMap((t) => t.citations)),
         );
       },
-      encode: (body) =>
-        body
-          ? ok(body, { headers: PRIVATE })
-          : problems.notFound('conversation'),
     })
-    .on<null, boolean>({
-      method: 'DELETE',
-      handle: async (_input, { request, uid }) => {
+    .on('DELETE', {
+      handle: async ({ caller: uid, request }) => {
         const id = parseFeedId(idOf(request));
-        return id === undefined
-          ? false
-          : new Repository(getDatabase()).removeConversation(uid, id);
+        if (
+          id === undefined ||
+          !(await new Repository(getDatabase()).removeConversation(uid, id))
+        ) {
+          throw ApiError.notFound('conversation');
+        }
       },
-      encode: (removed) =>
-        removed ? noContent() : problems.notFound('conversation'),
     });
 }
 
@@ -173,25 +157,32 @@ export const conversationItem = createConversationItem();
  * (nothing is kept), 401/403 when not signed in or cross-site.
  */
 export function createMessagesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: signedIn(resolver) }).on<
-    string,
-    { id: number; message: MessageResource } | Response
-  >({
-    method: 'POST',
-    decode: async (request) => readQuestion(request, 'content'),
-    handle: async (question, { request, uid }) => {
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: signedIn(resolver),
+    origin: (request) => appOrigins.of(request),
+  }).on('POST', {
+    input: questionBody('content'),
+    body: {
+      notObject: 'The body must be a JSON object.',
+      invalid: 'The question is not valid.',
+    },
+    created: true,
+    headers: PRIVATE,
+    location: (result: Posted) => `/api/conversations/${result.id}`,
+    view: (result: Posted) => result.message,
+    handle: async ({ input: question, caller: uid, request }) => {
       const repo = new Repository(getDatabase());
       const id = parseFeedId(parentIdOf(request));
       const conversation =
         id === undefined ? undefined : await repo.getConversation(uid, id);
       if (!conversation) {
-        return problems.notFound('conversation');
+        throw ApiError.notFound('conversation');
       }
       const refusal = await overBudget(repo, uid, 'assistant');
       if (refusal) {
-        return refusal;
+        throw refusal;
       }
       try {
         const { reply, titles } = await answerTurn(
@@ -207,15 +198,11 @@ export function createMessagesCollection(
         };
       } catch (error) {
         if (error instanceof AnswerUnavailableError) {
-          return assistantUnavailable(error);
+          throw assistantUnavailable(error);
         }
         throw error;
       }
     },
-    encode: (result) =>
-      result instanceof Response
-        ? result
-        : created(result.message, `/api/conversations/${result.id}`, PRIVATE),
   });
 }
 
@@ -228,16 +215,23 @@ export const messagesCollection = createMessagesCollection();
  * with `{items}`, 401 when not signed in.
  */
 export function createConversationSuggestions(
-  resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({ context: signedIn(resolver) }).on<
-    null,
-    string[]
-  >({
-    method: 'GET',
-    handle: async (_input, { uid }) =>
-      starterQuestions(await new Repository(getDatabase()).archiveSummary(uid)),
-    encode: (items) => page(items, undefined, PRIVATE),
+  resolver: CurrentUserResolver = lazyCookieResolver(),
+) {
+  return new Api<number>({
+    auth: signedIn(resolver),
+    origin: (request) => appOrigins.of(request),
+  }).on('GET', {
+    headers: PRIVATE,
+    handle: async ({ request, caller: uid }) => {
+      const url = new URL(request.url);
+      const items = starterQuestions(
+        await new Repository(getDatabase()).archiveSummary(uid),
+      );
+      return {
+        self: `${appOrigins.of(request)}${url.pathname}${url.search}`,
+        items,
+      };
+    },
   });
 }
 

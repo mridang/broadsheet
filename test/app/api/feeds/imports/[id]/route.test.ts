@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { createDatabase } from '@/domain/db/client';
 import { FeedImportRuns } from '@/domain/feed-import-runs';
-import { APP_MIGRATIONS } from '../../../../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../../../lib/core/db/sqlite-d1';
+} from '../../../../../helpers/db/sqlite-d1';
 import {
   SESSION_SECRET,
   tokenFor,
@@ -34,7 +34,7 @@ beforeEach(async () => {
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   runs = new FeedImportRuns(createDatabase(made.d1));
   auth = {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
 });
 

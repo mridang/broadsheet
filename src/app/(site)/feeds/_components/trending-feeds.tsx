@@ -7,7 +7,7 @@ import { buttonClass } from '@/components/ui/button';
 import { List } from '@/components/ui/card';
 import { ErrorText } from '@/components/ui/notice';
 import { PageSection } from '@/components/ui/page-header';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import type { ReactElement } from 'react';
 
 /** A source trending across the app, as the feed manager lists it. */

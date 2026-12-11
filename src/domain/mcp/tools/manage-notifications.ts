@@ -18,7 +18,7 @@ import {
   NOTIFICATION_FILTERS,
   NotificationRepository,
 } from '@/domain/notifications';
-import { writes } from '@/lib/mcp';
+import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 
@@ -54,7 +54,9 @@ export class ManageNotificationsTool extends JsonTool<
 
   readonly input = SCHEMA;
 
-  readonly annotations: ToolAnnotations = writes({ destructive: true });
+  readonly annotations: ToolAnnotations = toolEffects.writes({
+    destructive: true,
+  });
 
   protected override async runParsed(
     { action, feed_id, channels, filter }: z.infer<typeof SCHEMA>,

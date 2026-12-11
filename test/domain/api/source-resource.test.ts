@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { parseSourceQuery, sourceResource } from '@/domain/api/source-resource';
-import { encodeCursor } from '@/lib/core/api';
+import { paging } from '@/lib/api/paging';
 
 const NOW = new Date('2026-11-01T12:00:00Z');
 const parse = (query: string) =>
@@ -48,7 +48,7 @@ describe('parseSourceQuery', () => {
   });
 
   it('reads the count and id from a cursor', () => {
-    const cursor = encodeCursor({ key: '5', id: '9' });
+    const cursor = paging.encodeCursor({ key: '5', id: '9' });
     const input = parse(`order=follows&window=month&cursor=${cursor}`);
     expect(input.ok && input.query.after).toEqual({ count: 5, id: 9 });
   });

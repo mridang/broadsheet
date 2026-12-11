@@ -69,7 +69,7 @@ import {
   titleKey,
   topicOf,
 } from '@/domain/trending';
-import { characterCount, compareText } from '@/lib/intl';
+import { characterCount, compareText } from '@/domain/intl';
 import type { SQL } from 'drizzle-orm';
 
 import type { Database } from '@/domain/db/client';
@@ -78,7 +78,7 @@ import type {
   FeedDetails,
   FeedElement,
   ScrapedItem,
-} from '@/lib/scraping';
+} from '@/domain/scraping/codec';
 import type { Intelligence } from '@/domain/render/tiers';
 
 const collator = new Intl.Collator();

@@ -9,7 +9,7 @@
 
 import { getDatabase } from '@/domain/db/client';
 import { NotificationRepository } from '@/domain/notifications';
-import { runInBackground } from '@/lib/core/runtime';
+import { runtime } from '@/lib/cloudflare';
 import type { Database } from '@/domain/db/client';
 
 /** The day each person was last noted in this isolate. */
@@ -39,7 +39,7 @@ export async function noteActivity(
 
 /** Note the person's activity after the response has gone. */
 export function noteActivityLater(userId: number): void {
-  runInBackground(
+  runtime.runInBackground(
     Promise.resolve().then(async () => noteActivity(getDatabase(), userId)),
   );
 }

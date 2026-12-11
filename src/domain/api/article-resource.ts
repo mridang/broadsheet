@@ -8,7 +8,7 @@
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { isMember } from '@/domain/members';
 import { TRENDING_ORDERS } from '@/domain/repository';
-import { decodeCursor, MAX_LIMIT, DEFAULT_LIMIT } from '@/lib/core/api';
+import { paging, MAX_LIMIT, DEFAULT_LIMIT } from '@/lib/api/paging';
 import type {
   Article,
   ArticleQuery,
@@ -53,7 +53,7 @@ export interface ArticleDetailResource extends ArticleResource {
 /** A stored timestamp as RFC 3339, or undefined when it does not parse. */
 function timestamp(stored: string | null): string | undefined {
   if (!stored) {
-    return undefined;
+    return;
   }
   const ms = Date.parse(stored);
   return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
@@ -187,7 +187,7 @@ export function parseArticleQuery(
   const rawFeed = params.get('feed_id');
   const feed = rawFeed === null ? undefined : parseFeedId(rawFeed);
   const cursor = params.get('cursor');
-  const position = cursor === null ? undefined : decodeCursor(cursor);
+  const position = cursor === null ? undefined : paging.decodeCursor(cursor);
   const before = cursor === null ? undefined : parseFeedId(position?.id ?? '');
   const place = Number(position?.key);
   const placeOk = Number.isInteger(place) && place >= 0;
