@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
 import { BRAND_NAME } from '@/app/_brand';
-import { pngIsOpaque, pngSize } from '../png';
+import { pngIsOpaque, pngSize } from '../helpers/png';
 
 const SVG_VIEW_BOX = /^<svg [^>]*viewBox=/u;
 
