@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { newestPage, pageRequest } from '@/domain/api/paging';
+import { ApiError } from '@/lib/api';
 import { paging } from '@/lib/api/paging';
 
 const request = (query: string) => new Request(`https://app.test/x${query}`);
@@ -25,7 +26,7 @@ describe('pageRequest', () => {
     } catch (error) {
       thrown = error;
     }
-    expect(thrown instanceof Response && thrown.status).toBe(400);
+    expect(thrown instanceof ApiError && thrown.toResponse().status).toBe(400);
   });
 });
 

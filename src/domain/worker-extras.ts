@@ -12,6 +12,7 @@ import { WorkflowEntrypoint } from 'cloudflare:workers';
 
 import { dueSlots, writeScheduledBriefing } from '@/domain/briefings';
 import { clusterEdition } from '@/domain/clustering';
+import { purgeAuthData } from '@/domain/auth/purge';
 import { createDatabase } from '@/domain/db/client';
 import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
 import { publishEditionIssue, publishIssue } from '@/domain/issues';
@@ -447,6 +448,7 @@ export async function purgeExpired(
 ): Promise<void> {
   try {
     const db = createDatabase(env.DB);
+    await purgeAuthData(db, Math.floor(at.getTime() / 1000));
     const imports = await new FeedImportRuns(db).purgeFinished(
       new Date(at.getTime() - IMPORT_KEPT_MS),
     );

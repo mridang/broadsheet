@@ -20,6 +20,7 @@ import { errorContext } from '@/utils/tracing';
 import { errorMessage, logError } from '@/utils/log';
 import type { Token } from '@/lib/mcp';
 import type { AuthService } from '@/domain/auth/service';
+import { services } from '@/domain/services';
 import type { User } from '@/domain/repository';
 
 /** Hosts of the assistants that connect to the endpoint, which may call it from a browser. */
@@ -119,4 +120,21 @@ async function callerOf(
     });
   }
   return caller;
+}
+
+let built: { readonly auth: AuthService; readonly service: McpService } | undefined;
+
+/**
+ * The MCP endpoint for the current services. Built here rather than in
+ * `services()`, because the tools it reaches load the same modules that
+ * `services()` does, and that cycle leaves the tool registry unreadable.
+ *
+ * @returns the endpoint
+ */
+export function mcpService(): McpService {
+  const { auth } = services();
+  if (built?.auth !== auth) {
+    built = { auth, service: new McpService({ auth }) };
+  }
+  return built.service;
 }

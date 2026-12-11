@@ -8,7 +8,6 @@
 
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { AuthService } from '@/domain/auth/service';
-import { McpService } from '@/domain/mcp/service';
 import { getDatabase } from '@/domain/db/client';
 import type { Database } from '@/domain/db/client';
 
@@ -48,7 +47,7 @@ function build(env: CloudflareEnv, db: Database): Services {
       origins: appOrigins,
       fetcher: (input, init) => fetch(input, init),
   });
-  return { auth, mcp: new McpService({ auth }) };
+  return { auth };
 }
 
 /**

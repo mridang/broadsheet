@@ -7,12 +7,12 @@
  *   POST /mcp  — JSON-RPC 2.0 (one message, or a batch for older clients).
  *
  * The routing lives in the shared `McpEndpoint` of `lib/mcp`; the service
- * (`services().mcp`) supplies this app's token check, people, limits and
+ * (`mcpService()`) supplies this app's token check, people, limits and
  * protocol server, and this file only gives each method its handler.
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { services } from '@/domain/services';
+import { mcpService } from '@/domain/mcp/service';
 
 /**
  * `POST /mcp`: handle a JSON-RPC message (or batch) from an assistant.
@@ -29,20 +29,20 @@ import { services } from '@/domain/services';
  * allowed origin, or 403 for one that is not.
  */
 export async function POST(request: Request): Promise<Response> {
-  return services().mcp.respond(request, appOrigins.of(request));
+  return mcpService().respond(request, appOrigins.of(request));
 }
 
 /** `GET /mcp`: refused with 405, see {@link POST}. */
 export async function GET(request: Request): Promise<Response> {
-  return services().mcp.respond(request, appOrigins.of(request));
+  return mcpService().respond(request, appOrigins.of(request));
 }
 
 /** `DELETE /mcp`: refused with 405, see {@link POST}. */
 export async function DELETE(request: Request): Promise<Response> {
-  return services().mcp.respond(request, appOrigins.of(request));
+  return mcpService().respond(request, appOrigins.of(request));
 }
 
 /** `OPTIONS /mcp`: the CORS preflight, see {@link POST}. */
 export async function OPTIONS(request: Request): Promise<Response> {
-  return services().mcp.respond(request, appOrigins.of(request));
+  return mcpService().respond(request, appOrigins.of(request));
 }

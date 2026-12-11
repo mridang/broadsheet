@@ -45,5 +45,7 @@
   "siteExampleMcp": "http://site.example/mcp",
   "sitePost": "http://site.com/post/a",
   "siteUkImage": "http://www.site.co.uk/a.png",
-  "toolExample": "http://tool.example"
+  "toolExample": "http://tool.example",
+  "ftp": "ftp://",
+  "http": "http://"
 }

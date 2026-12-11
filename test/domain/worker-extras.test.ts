@@ -217,10 +217,10 @@ jest.unstable_mockModule('@/domain/feed-import-runs', () => ({
   },
 }));
 
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/db/oauth is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/db/oauth', () => ({
-  purgeOAuthData: async (_db: unknown, now: number) => {
-    calls.push(`purgeOAuth:${now}`);
+// eslint-disable-next-line tslop/no-module-mocking -- @/domain/auth/purge is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
+jest.unstable_mockModule('@/domain/auth/purge', () => ({
+  purgeAuthData: async (_db: unknown, now: number) => {
+    calls.push(`purgeAuth:${now}`);
     if (purgeFails) {
       throw new Error('database down');
     }
@@ -488,7 +488,7 @@ describe('scheduled clean-up', () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
     await fire();
     expect(calls).toContain(
-      `purgeOAuth:${Date.parse('2026-11-08T13:35:00Z') / 1000}`,
+      `purgeAuth:${Date.parse('2026-11-08T13:35:00Z') / 1000}`,
     );
     expect(calls).toContain('purgeImports:2026-11-01T13:35:00.000Z');
   });
