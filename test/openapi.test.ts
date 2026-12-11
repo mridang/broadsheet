@@ -17,7 +17,7 @@ import { createDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import { FeedImportRuns } from '@/domain/feed-import-runs';
 import { isMember } from '@/domain/members';
-import { isObject } from '@/lib/core/api';
+import { isObject } from '@/domain/json';
 import { APP_MIGRATIONS } from './helpers/db/migrations';
 import { installCloudflareContext, sqliteD1 } from './helpers/db/sqlite-d1';
 import {

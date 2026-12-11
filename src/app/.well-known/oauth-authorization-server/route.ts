@@ -8,14 +8,14 @@ import {
   noStoreJson,
   preflight,
 } from '@/lib/oauth';
-import { appOrigin } from '@/lib/core/origin';
+import { appOrigins } from '@/lib/cloudflare';
 
 /**
  * `GET /.well-known/oauth-authorization-server`: the discovery document for
  * this site's authorization server. Public, never cached. Answers 200.
  */
 export function GET(request: Request) {
-  return noStoreJson(authorizationServerMetadata(appOrigin(request)));
+  return noStoreJson(authorizationServerMetadata(appOrigins.of(request)));
 }
 
 /** `OPTIONS /.well-known/oauth-authorization-server`: the CORS preflight. Answers 204. */

@@ -5,7 +5,7 @@ import { drizzle } from 'drizzle-orm/sqlite-proxy';
 import { double } from '../double';
 import { migrationSql } from './migrations';
 import type { SQLInputValue } from 'node:sqlite';
-import type { Database } from '@/domain/db';
+import type { Database } from '@/domain/db/client';
 
 const schema = await import('@/domain/db/schema');
 

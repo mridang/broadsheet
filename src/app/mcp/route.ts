@@ -11,13 +11,13 @@
 
 import { authenticateMcpRequest } from '@/domain/mcp/auth';
 import { respondToMcp } from '@/domain/mcp/http';
-import { appOrigin } from '@/lib/core/origin';
+import { appOrigins } from '@/lib/cloudflare';
 
 export const dynamic = 'force-dynamic';
 
 /** Answer any request to the endpoint with the real token check. */
 async function respond(request: Request): Promise<Response> {
-  return respondToMcp(request, appOrigin(request), authenticateMcpRequest);
+  return respondToMcp(request, appOrigins.of(request), authenticateMcpRequest);
 }
 
 /**

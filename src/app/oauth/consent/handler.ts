@@ -10,7 +10,7 @@ import { NextResponse } from 'next/server';
 
 import { requestCookieResolver } from '@/domain/api/auth';
 import { D1OAuthStore, resolveClient } from '@/domain/db/oauth';
-import { readFormBody } from '@/lib/core/api';
+import { readFormBody } from '@/domain/http/body';
 import {
   MAX_OAUTH_FORM_BYTES,
   authorizeParamsFrom,
@@ -23,7 +23,7 @@ import {
 } from '@/lib/oauth';
 import { isSameOriginPost } from '@/lib/web-security';
 import { getDatabase } from '@/domain/db/client';
-import { appOrigin } from '@/lib/core/origin';
+import { appOrigins } from '@/lib/cloudflare';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** A plain-text error page response, with a `Retry-After` when the caller should wait. */
@@ -55,7 +55,7 @@ export async function handleConsent(
   request: Request,
   resolver: CurrentUserResolver = requestCookieResolver,
 ): Promise<Response> {
-  const origin = appOrigin(request);
+  const origin = appOrigins.of(request);
   if (!isSameOriginPost(request.headers, origin)) {
     return refuse('Cross-site request refused.', 403);
   }

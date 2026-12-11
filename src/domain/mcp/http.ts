@@ -12,7 +12,7 @@
  * request it answers carries that request's id.
  */
 
-import { errorMessage, logError } from '@/utils/logging';
+import { errorMessage, logError } from '@/utils/log';
 import {
   CORS_HEADERS,
   SCOPE_READ,

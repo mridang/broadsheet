@@ -7,7 +7,7 @@
  */
 
 import { oauthSweeps, saveClient } from '@/domain/db/oauth';
-import { readBodyText } from '@/lib/core/api';
+import { readBodyText } from '@/domain/http/body';
 import {
   MAX_REGISTRATION_BYTES,
   clientAddress,
@@ -19,7 +19,7 @@ import {
   tooManyRequests,
 } from '@/lib/oauth';
 import { D1RateLimitStore } from '@/lib/rate-limit';
-import { runInBackground } from '@/lib/core/runtime';
+import { runtime } from '@/lib/cloudflare';
 import { getDatabase } from '@/domain/db/client';
 
 /**
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       now,
     },
   );
-  sweepSometimes(oauthSweeps(db), runInBackground);
+  sweepSometimes(oauthSweeps(db), (work) => runtime.runInBackground(work));
   if (result.ok) {
     return noStoreJson(result.body, 201);
   }

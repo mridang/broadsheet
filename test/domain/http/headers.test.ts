@@ -8,10 +8,12 @@ import {
   openerPolicyFor,
   replacingHeaders,
   resourcePolicyFor,
+} from '@/domain/http/headers';
+import {
   PAGE_CACHE_RULES,
   PUBLIC_PAGES,
   RARELY_CHANGING,
-} from '@/lib/core/http';
+} from '@/domain/http/site';
 
 const at = (pathname: string) => new Request(`https://app.test${pathname}`);
 

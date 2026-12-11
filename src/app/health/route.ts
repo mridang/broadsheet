@@ -4,8 +4,8 @@
  *   GET /health → 200 { ok, db, ts }, or 503 when the app's own check fails.
  */
 
-import { appHealth } from '@/lib/core/health';
-import { isDatabaseBound } from '@/lib/core/runtime';
+import { appHealth } from '@/domain/health';
+import { runtime } from '@/lib/cloudflare';
 
 /** Never prerender or cache this route: the answer must reflect right now. */
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export async function GET(): Promise<Response> {
   return Response.json(
     {
       ok: app.ok,
-      db: isDatabaseBound(),
+      db: runtime.isDatabaseBound(),
       ts: new Date().toISOString(),
       ...app.details,
     },

@@ -13,7 +13,7 @@ import {
   preflight,
   protectedResourceMetadata,
 } from '@/lib/oauth';
-import { appOrigin } from '@/lib/core/origin';
+import { appOrigins } from '@/lib/cloudflare';
 
 /** The route's dynamic segments: the optional rest of the path after the well-known prefix. */
 interface Context {
@@ -32,7 +32,7 @@ export async function GET(
 ): Promise<Response> {
   const { path } = await params;
   return isProtectedResourcePath(path)
-    ? noStoreJson(protectedResourceMetadata(appOrigin(request)))
+    ? noStoreJson(protectedResourceMetadata(appOrigins.of(request)))
     : noStoreJson(
         {
           error: 'not_found',

@@ -20,9 +20,9 @@ import {
   tooManyRequests,
 } from '@/lib/oauth';
 import { D1RateLimitStore } from '@/lib/rate-limit';
-import { runInBackground } from '@/lib/core/runtime';
+import { runtime } from '@/lib/cloudflare';
 import { getDatabase } from '@/domain/db/client';
-import { appOrigin } from '@/lib/core/origin';
+import { appOrigins } from '@/lib/cloudflare';
 
 const POST_PATTERN = /^basic\s/iu;
 
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   const result = await handleTokenRequest(
     body.form,
     new D1OAuthStore(db),
-    appOrigin(request),
+    appOrigins.of(request),
     now,
     {
       basicAuthAttempted: POST_PATTERN.test(
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       ),
     },
   );
-  sweepSometimes(oauthSweeps(db), runInBackground);
+  sweepSometimes(oauthSweeps(db), (work) => runtime.runInBackground(work));
   if (result.ok) {
     return noStoreJson(result.tokens);
   }

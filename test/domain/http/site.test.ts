@@ -9,7 +9,7 @@ import {
   OPEN_FILES,
   PUBLIC_PAGES,
   RARELY_CHANGING,
-} from '@/lib/core/http';
+} from '@/domain/http/site';
 
 const collator = new Intl.Collator();
 

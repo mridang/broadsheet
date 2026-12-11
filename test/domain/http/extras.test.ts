@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
-import { GENERIC_CLASSES, EDGE_LIMITS } from '@/lib/core/http';
+import { GENERIC_CLASSES } from '@/domain/http/edge-limits';
+import { EDGE_LIMITS } from '@/domain/http/extras';
 
 const cssOf = (pathname: string) =>
   EDGE_LIMITS.classify(new Request(`https://app.test${pathname}`));

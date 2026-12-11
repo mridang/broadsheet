@@ -17,8 +17,8 @@ import { SessionTokens, sessionIsCurrent } from '@/lib/session';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { getSessionEpoch, getUserById } from '@/domain/auth/store';
 import { isSameOriginPost } from '@/lib/web-security';
-import { appOrigin } from '@/lib/core/origin';
-import { getEnv } from '@/lib/core/runtime';
+import { appOrigins } from '@/lib/cloudflare';
+import { runtime } from '@/lib/cloudflare';
 import { problems } from '@/lib/core/api';
 import { noteActivityLater } from '@/domain/activity';
 import type { SessionPayload } from '@/lib/session';
@@ -31,7 +31,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 function crossSite(request: Request): boolean {
   return (
     !SAFE_METHODS.has(request.method) &&
-    !isSameOriginPost(request.headers, appOrigin(request))
+    !isSameOriginPost(request.headers, appOrigins.of(request))
   );
 }
 
@@ -65,7 +65,7 @@ function cookieValue(request: Request, name: string): string | undefined {
 /** The signed session claims on a request, or null when there is no trustworthy cookie. */
 async function sessionOf(request: Request): Promise<SessionPayload | null> {
   const token = cookieValue(request, SESSION_COOKIE);
-  const secret = getEnv().SESSION_SECRET;
+  const secret = runtime.env().SESSION_SECRET;
   if (!token || !secret) {
     return null;
   }

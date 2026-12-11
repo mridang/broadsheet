@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { newestPage, pageRequest } from '@/domain/api/paging';
-import { encodeCursor } from '@/lib/core/api';
+import { paging } from '@/lib/api/paging';
 
 const request = (query: string) => new Request(`https://app.test/x${query}`);
 
@@ -11,7 +11,7 @@ describe('pageRequest', () => {
   });
 
   it('reads the limit and the cursor', () => {
-    const cursor = encodeCursor({ key: 'k', id: '1' });
+    const cursor = paging.encodeCursor({ key: 'k', id: '1' });
     expect(pageRequest(request(`?limit=5&cursor=${cursor}`))).toEqual({
       after: { key: 'k', id: '1' },
       limit: 5,

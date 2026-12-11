@@ -9,8 +9,8 @@
 
 import { NextResponse } from 'next/server';
 
-import { readJsonBody } from '@/lib/core/api';
-import { summariseReports } from '@/lib/core/http';
+import { readJsonBody } from '@/domain/http/body';
+import { summariseReports } from '@/domain/http/csp-reports';
 
 /** The largest report body read: a few reports are a few hundred bytes each. */
 const MAX_REPORT_BYTES = 16_384;

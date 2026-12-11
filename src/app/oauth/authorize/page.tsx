@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { D1OAuthStore } from '@/domain/db/oauth';
 import { getDatabase } from '@/domain/db/client';
 import { getCurrentUser } from '@/lib/core/auth';
-import { appOriginFromHeaders } from '@/lib/core/origin';
+import { appOrigins } from '@/lib/cloudflare';
 import {
   AUTHORIZE_FIELDS,
   SCOPE_WRITE,
@@ -56,7 +56,7 @@ export default async function AuthorizePage({
   >;
 }>): Promise<ReactElement> {
   const params = flatten(await searchParams);
-  const origin = appOriginFromHeaders(await headers());
+  const origin = appOrigins.ofHeaders(await headers());
   const store = new D1OAuthStore(getDatabase());
   const check = await validateAuthorizeRequest(params, origin, async (id) =>
     store.findClient(id),
