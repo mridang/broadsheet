@@ -70,6 +70,7 @@ import {
   topicOf,
 } from '@/domain/trending';
 import { characterCount, compareText } from '@/domain/intl';
+import { notMuted } from '@/domain/muted';
 import type { SQL } from 'drizzle-orm';
 
 import type { Database } from '@/domain/db/client';
@@ -4452,12 +4453,6 @@ export function sectionPath(all: readonly Section[], id: number): string {
   return sectionNames(all, id).join(' · ');
 }
 
-/**
- * The SQL condition that a subscription is in the paper: not muted, or muted
- * for a time that has run out.
- */
-export const notMuted = sql`(${subscriptions.muted} = 0 or (${subscriptions.muted_until} is not null and ${subscriptions.muted_until} <= datetime('now')))`;
-
 /** A feed row as the repository selects it, before its sections are listed. */
 type FeedRow = Omit<Feed, 'section_ids'> & {
   readonly extra_sections: string | null;
@@ -4534,3 +4529,5 @@ function trimDots(text: string | undefined): string | undefined {
   const last = characters.findLastIndex((character) => character !== '.');
   return text.slice(start, last + 1);
 }
+
+export { notMuted } from '@/domain/muted';

@@ -1,4 +1,4 @@
-import { SidebarLink } from '@/domain/site/views';
+import { SidebarLink } from '@/domain/site/views/sidebar-link';
 import { pictureSrc } from '@/domain/render/pictures';
 import { hostOf } from '@/domain/render/tiers';
 import { imageSigner } from '@/domain/images/runtime';
