@@ -42,7 +42,11 @@ import {
 import { needsSubscription, subscribeToHub } from '@/domain/websub';
 import type { IconFetcher } from '@/domain/scraping/icons';
 import type { Source } from '@/domain/repository';
-import type { FeedDetails, ScrapedItem, WebSubLinks } from '@/domain/scraping/codec';
+import type {
+  FeedDetails,
+  ScrapedItem,
+  WebSubLinks,
+} from '@/domain/scraping/codec';
 import type { Database } from '@/domain/db/client';
 
 export type { ScrapedItem } from '@/domain/scraping/codec';

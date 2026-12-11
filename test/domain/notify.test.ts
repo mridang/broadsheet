@@ -20,7 +20,10 @@ import { base64Url } from '@/domain/outbound/tokens';
 import { APP_MIGRATIONS } from '../lib/core/db/migrations';
 import { sqliteD1 } from '../lib/core/db/sqlite-d1';
 import { fixtureAi } from './fixtures';
-import type { SafeFetcher, SafeRequestInit } from '@/domain/outbound/safe-fetch';
+import type {
+  SafeFetcher,
+  SafeRequestInit,
+} from '@/domain/outbound/safe-fetch';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 
