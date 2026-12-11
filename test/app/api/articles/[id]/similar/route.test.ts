@@ -62,7 +62,7 @@ const get = async (path: string, uid?: number, query = '') =>
     new Request(`https://app.test/api/articles/${path}/similar${query}`, {
       headers: uid
         ? {
-            cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid }, { ep: 0 })}`,
+            cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid })}`,
           }
         : {},
     }),

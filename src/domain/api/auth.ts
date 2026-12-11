@@ -36,6 +36,19 @@ export const requestCookieResolver: CurrentUserResolver = {
   },
 };
 
+/**
+ * The production cookie resolver, read when it is called rather than when the
+ * module loads: API modules call this in a default parameter at load time, and
+ * the services they reach can load those same modules again.
+ */
+export function lazyCookieResolver(): CurrentUserResolver {
+  return {
+    currentUid: (request) => requestCookieResolver.currentUid(request),
+    currentLiveUid: (request) => requestCookieResolver.currentLiveUid(request),
+    currentUser: (request) => requestCookieResolver.currentUser(request),
+  };
+}
+
 /** The outcome of checking a caller: who they are, or the response to send back. */
 export type Auth<T> =
   | { readonly ok: true; readonly value: T }
@@ -69,7 +82,7 @@ async function authenticate<T>(
 /** The caller's id, or the 401 or 403 to answer with. */
 export async function requireUid(
   request: Request,
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ): Promise<Auth<number>> {
   return authenticate(request, async () => resolver.currentUid(request));
 }
@@ -77,7 +90,7 @@ export async function requireUid(
 /** The caller's id with the session checked live, or the 401 or 403 to answer with. */
 export async function requireLiveUid(
   request: Request,
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ): Promise<Auth<number>> {
   return authenticate(request, async () => resolver.currentLiveUid(request));
 }
@@ -85,7 +98,7 @@ export async function requireLiveUid(
 /** The caller, or the 401 or 403 to answer with. */
 export async function requireUser(
   request: Request,
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ): Promise<Auth<User>> {
   return authenticate(request, async () => resolver.currentUser(request));
 }
@@ -101,7 +114,7 @@ function orThrow<T>(auth: Auth<T>): T {
 /** The caller's live id, noting their activity; throws the refusal response otherwise. */
 export async function liveUid(
   request: Request,
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ): Promise<number> {
   const uid = orThrow(await requireLiveUid(request, resolver));
   noteActivityLater(uid);
@@ -111,7 +124,7 @@ export async function liveUid(
 /** The caller as a person; throws the refusal response otherwise. */
 export async function sessionUser(
   request: Request,
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ): Promise<User> {
   return orThrow(await requireUser(request, resolver));
 }

@@ -6,7 +6,7 @@
  */
 
 import { Api, ApiError } from '@/lib/api';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parsePlayerInput, playerResource } from '@/domain/api/player-resource';
 import { getDatabase } from '@/domain/db/client';
 import { PlayerRepository } from '@/domain/player';
@@ -24,7 +24,7 @@ import type { CurrentUserResolver } from '@/domain/api/auth';
  * All answer 401/403 when not signed in or cross-site.
  */
 export function createPlayerItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },

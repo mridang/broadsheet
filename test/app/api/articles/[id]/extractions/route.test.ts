@@ -69,7 +69,7 @@ const post = async (path: string, uid?: number) =>
       method: 'POST',
       headers: uid
         ? {
-            cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid }, { ep: 0 })}`,
+            cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid })}`,
           }
         : {},
     }),

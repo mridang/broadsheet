@@ -33,7 +33,7 @@ beforeEach(async () => {
     .run('g7', 'a@b.com');
   db = createDatabase(made.d1);
   auth = {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
 });
 

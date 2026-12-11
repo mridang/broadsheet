@@ -7,7 +7,7 @@
  * person and answers 404 for an edition that is not theirs.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import {
   editionResource,
   parseEditionInput,
@@ -72,7 +72,7 @@ const EDITION_BODY = {
  * signed in or cross-site, 415 for a non-JSON body.
  */
 export function createEditionsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },
@@ -105,7 +105,7 @@ export const editionsCollection = createEditionsCollection();
  * one, as `self` cannot), and 401/403 when not signed in or cross-site.
  */
 export function createEditionItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },
@@ -156,7 +156,7 @@ export const editionItem = createEditionItem();
  * date; 401 when not signed in.
  */
 export function createEditionIssueItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },

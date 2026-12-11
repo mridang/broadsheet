@@ -41,6 +41,7 @@ const refreshSource = jest.fn(
 jest.unstable_mockModule('@/domain/scraping/index', () => ({
   refreshSource,
   discoverFeed: async (url: string) => url,
+  todayEdition: () => new Date().toISOString().slice(0, 10),
 }));
 
 const { POST } = await import('@/app/api/feeds/refreshes/route');
@@ -56,7 +57,7 @@ let auth: CallerCookie;
 /** A Cookie header carrying a signed session for `uid`. */
 async function cookieFor(uid: number): Promise<Record<string, string>> {
   return {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid })}`,
   };
 }
 

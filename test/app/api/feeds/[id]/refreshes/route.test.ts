@@ -34,6 +34,7 @@ const refreshSource = jest.fn(
 jest.unstable_mockModule('@/domain/scraping/index', () => ({
   refreshSource,
   discoverFeed: async (url: string) => url,
+  todayEdition: () => new Date().toISOString().slice(0, 10),
 }));
 
 const { POST } = await import('@/app/api/feeds/[id]/refreshes/route');
@@ -66,7 +67,7 @@ beforeEach(async () => {
     await repo.recordFetch(sourceId, 'timeout');
   }
   auth = {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
 });
 
@@ -104,7 +105,7 @@ describe('POST /api/feeds/:id/refreshes', () => {
 
   it('answers 404, fetching nothing, for another person’s feed, a missing one or a bad id', async () => {
     const other = {
-      cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 8 }, { ep: 0 })}`,
+      cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 8 })}`,
     };
     for (const [id, headers] of [
       [mine, other],

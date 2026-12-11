@@ -5,7 +5,7 @@
  * Each runs as the signed-in person, as the feed controllers do.
  */
 
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import {
   classifierResource,
   parseClassifierInput,
@@ -51,7 +51,7 @@ const classifierPath = (c: Classifier) => `/api/users/self/classifiers/${c.id}`;
  * Both answer 401/403 when not signed in or cross-site.
  */
 export function createClassifiersCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },
@@ -114,7 +114,7 @@ export const classifiersCollection = createClassifiersCollection();
  * not signed in or cross-site.
  */
 export function createClassifierItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },

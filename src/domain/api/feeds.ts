@@ -18,7 +18,7 @@ import {
   parseFeedInput,
 } from '@/domain/api/feed-resource';
 import { Api, ApiError } from '@/lib/api';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { jsonObjectOf } from '@/lib/endpoint';
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { bodies } from '@/utils/body';
@@ -108,7 +108,7 @@ function personal(resolver: CurrentUserResolver) {
  * valid feed, 401/403 when not signed in or cross-site, 415 for a non-JSON body.
  */
 export function createFeedsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin })
     .on('GET', {
@@ -210,7 +210,7 @@ function checkChanges(
  * 401/403 when not signed in or cross-site.
  */
 export function createFeedItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin })
     .on('PATCH', {
@@ -340,7 +340,7 @@ function sourceOf(feed: Feed) {
  * result is the response (hence 200, not 201).
  */
 export function createFeedRefreshes(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     handle: async ({ caller }) => {
@@ -380,7 +380,7 @@ function statisticsId(request: Request): number | undefined {
  * feed, 401/403 when not signed in or cross-site.
  */
 export function createFeedStatistics(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('GET', {
     handle: async ({ request, caller }) => {
@@ -552,7 +552,7 @@ const importPath = (id: string): string => `/api/feeds/imports/${id}`;
  * input that is not valid, 413 for an oversized file, 415 for another type.
  */
 export function createFeedImports(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     handle: async ({ request, caller }): Promise<Response | ImportSummary> => {
@@ -614,7 +614,7 @@ export function createFeedImports(
  * 404 when there is no such import, 401/403 when not signed in or cross-site.
  */
 export function createFeedImportItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('GET', {
     handle: async ({ request, caller }) => {
@@ -639,7 +639,7 @@ export const feedImports = createFeedImports();
  * 404 when there is no such feed.
  */
 export function createFeedRetries(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     handle: async ({
@@ -730,7 +730,7 @@ function checkMove(body: Readonly<Record<string, unknown>>): Parsed<FeedMove> {
  * in or cross-site. A move is not stored, so the result is the response.
  */
 export function createFeedMoves(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     input: checkMove,
@@ -776,7 +776,7 @@ function checkRemoval(
  * 401/403 when not signed in or cross-site.
  */
 export function createFeedRemovals(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     input: checkRemoval,

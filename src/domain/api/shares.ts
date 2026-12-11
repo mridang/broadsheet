@@ -8,7 +8,7 @@
 
 import { Api, ApiError } from '@/lib/api';
 import { jsonObjectOf } from '@/lib/endpoint';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {
@@ -55,7 +55,7 @@ interface Shared {
  * parameter, 401 when not signed in.
  */
 export function createSharesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -104,7 +104,7 @@ export const sharesCollection = createSharesCollection();
  * not signed in or cross-site.
  */
 export function createShareItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {

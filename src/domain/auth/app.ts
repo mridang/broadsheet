@@ -20,4 +20,4 @@ export const LANDING_PATH = '/feeds';
 export const SIGN_IN_FAILED_PATH = '/login?error=auth';
 
 /** Name of the session cookie Better Auth sets. */
-export const SESSION_COOKIE = 'better-auth.session_token';
+export const SESSION_COOKIE = '__Secure-better-auth.session_token';

@@ -48,7 +48,7 @@ beforeEach(async () => {
     })),
   );
   auth = {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
 });
 
@@ -106,7 +106,7 @@ describe('GET /api/articles?order=reads', () => {
       new Request(`https://app.test/api/users/self/reads/${id}`, {
         method: 'POST',
         headers: {
-          cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid }, { ep: 0 })}`,
+          cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid })}`,
         },
       }),
       { params: Promise.resolve({ article_id: String(id) }) },

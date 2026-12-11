@@ -10,7 +10,7 @@
 
 import { Api, ApiError } from '@/lib/api';
 import { jsonObjectOf } from '@/lib/endpoint';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {
@@ -72,7 +72,7 @@ async function checkOwned(
  * body.
  */
 export function createRiversCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -133,7 +133,7 @@ export const riversCollection = createRiversCollection();
  * when not signed in or cross-site.
  */
 export function createRiverItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {

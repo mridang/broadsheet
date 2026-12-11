@@ -18,7 +18,7 @@ import {
   parentIdOf,
   questionBody,
 } from '@/domain/api/answers';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import {
   conversationResource,
   conversationSummaryResource,
@@ -62,7 +62,7 @@ const signedIn = (resolver: CurrentUserResolver) => ({
  * Both answer 401/403 when not signed in or cross-site.
  */
 export function createConversationsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: signedIn(resolver),
@@ -106,7 +106,7 @@ export const conversationsCollection = createConversationsCollection();
  * cross-site.
  */
 export function createConversationItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: signedIn(resolver) })
     .on('GET', {
@@ -157,7 +157,7 @@ export const conversationItem = createConversationItem();
  * (nothing is kept), 401/403 when not signed in or cross-site.
  */
 export function createMessagesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: signedIn(resolver),
@@ -215,7 +215,7 @@ export const messagesCollection = createMessagesCollection();
  * with `{items}`, 401 when not signed in.
  */
 export function createConversationSuggestions(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: signedIn(resolver),

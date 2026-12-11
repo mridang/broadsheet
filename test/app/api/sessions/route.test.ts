@@ -59,7 +59,7 @@ afterEach(() => restore());
 /** Sign this browser in as person `id`, whose account exists. */
 async function signIn(id = 1): Promise<void> {
   epochs.set(id, 0);
-  jar.set(SESSION_COOKIE, await tokenFor({ id }, { ep: 0 }));
+  jar.set(SESSION_COOKIE, await tokenFor({ id }));
 }
 
 describe('DELETE /api/sessions', () => {

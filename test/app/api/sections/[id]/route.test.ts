@@ -29,7 +29,7 @@ let auth: CallerCookie;
 
 async function cookieFor(uid: number): Promise<Record<string, string>> {
   return {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid })}`,
   };
 }
 

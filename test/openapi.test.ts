@@ -1192,7 +1192,7 @@ async function world(): Promise<World> {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@example.org', 'g8', 'b@example.org');
-  cookie = await tokenFor({ id: ME }, { ep: 0 });
+  cookie = await tokenFor({ id: ME });
   const repo = new Repository(createDatabase(made.d1));
   const feed = (await repo.addFeed(ME, 'https://a.example.org/feed'))!;
   await repo.writeEdition(feed.source_id, DAY, [
@@ -1418,7 +1418,7 @@ async function wrongAnswer(op: Operation, res: Response): Promise<string[]> {
 describe('the controllers agree with openapi.json', () => {
   it('keeps the curator capability to the people the operator named', async () => {
     await world();
-    const other = await tokenFor({ id: 8 }, { ep: 0 });
+    const other = await tokenFor({ id: 8 });
     const refusals = [
       await call(
         'PATCH /api/feeds/recommendations/{id}',

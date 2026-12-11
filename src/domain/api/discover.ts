@@ -19,7 +19,7 @@
  */
 
 import { z } from 'zod';
-import { liveUid, requestCookieResolver, sessionUser } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver, sessionUser } from '@/domain/api/auth';
 import { rfc3339, parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {
@@ -125,7 +125,7 @@ function trendingQuery(request: Request) {
  * as one page. 400 for a bad parameter, 401 when not signed in.
  */
 export function createTrendingFeeds(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: signedIn(resolver), origin }).on('GET', {
     list: true,
@@ -201,7 +201,7 @@ function searchText(p: ReturnType<typeof params>): string {
  * iTunes does not answer.
  */
 export function createPodcastsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
   get: typeof fetchJson = fetchJson,
 ) {
   return new Api<number>({ auth: signedIn(resolver), origin }).on('GET', {
@@ -279,7 +279,7 @@ export function parseConversion(
  * cross-site.
  */
 export function createFeedConversions(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: signedIn(resolver) }).on('POST', {
     input: parseConversion,
@@ -297,7 +297,7 @@ export const feedConversions = createFeedConversions();
 
 /** `GET /api/news/topics`: the Google News topics, as one page. 401 when not signed in. */
 export function createNewsTopics(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: signedIn(resolver), origin }).on('GET', {
     list: true,
@@ -441,7 +441,7 @@ const parseDecision: Parse<'approved' | 'declined'> = (body) => {
  * Both answer 401/403 when not signed in or cross-site.
  */
 export function createRecommendationsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<User>({
     auth: { authenticate: async (request) => sessionUser(request, resolver) },
@@ -494,7 +494,7 @@ export const recommendationsCollection = createRecommendationsCollection();
  * 415 for a body that is not JSON, 401 when not signed in.
  */
 export function createRecommendationItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<User>({
     // A curator is checked before the body is read, as it always was.

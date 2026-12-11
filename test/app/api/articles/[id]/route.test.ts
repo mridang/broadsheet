@@ -19,7 +19,7 @@ let restore: () => void;
 let id: number;
 
 const cookieFor = async (uid: number) => ({
-  cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid }, { ep: 0 })}`,
+  cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid })}`,
 });
 
 beforeEach(async () => {

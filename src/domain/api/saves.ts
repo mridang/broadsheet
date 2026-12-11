@@ -7,7 +7,7 @@
 
 import { Api, ApiError } from '@/lib/api';
 import { jsonObjectOf } from '@/lib/endpoint';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { MAX_QUERY_LENGTH } from '@/domain/api/article-resource';
@@ -78,7 +78,7 @@ interface Kept {
  * does not follow, 401 when not signed in.
  */
 export function createSavesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -89,6 +89,7 @@ export function createSavesCollection(
   }).on('GET', {
     list: true,
     headers: NO_STORE,
+    view: (item: SavedStory) => saveResource(item),
     handle: async ({ request, caller, page }) => {
       const query = new URL(request.url).searchParams;
       const q = (query.get('q') ?? '').trim();
@@ -128,7 +129,7 @@ export const savesCollection = createSavesCollection();
  * signed in or cross-site.
  */
 export function createSaveItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -199,7 +200,7 @@ interface SaveTagResource {
  * many saves carry it, by name. 401 when not signed in.
  */
 export function createSaveTagsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -247,7 +248,7 @@ function tagOf(request: Request): string {
  * in or cross-site.
  */
 export function createSaveTagItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -307,7 +308,7 @@ interface SaveFeedResource {
  * each feed they follow. 401 when not signed in.
  */
 export function createSaveFeedsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {

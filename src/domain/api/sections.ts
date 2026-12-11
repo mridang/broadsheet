@@ -8,7 +8,7 @@
 
 import { Api, ApiError } from '@/lib/api';
 import { jsonObjectOf } from '@/lib/endpoint';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {
@@ -67,7 +67,7 @@ function noSuchParent(): ApiError {
  * signed in or cross-site, 415 for a non-JSON body.
  */
 export function createSectionsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -127,7 +127,7 @@ export const sectionsCollection = createSectionsCollection();
  * and 401/403 when not signed in or cross-site.
  */
 export function createSectionItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -139,6 +139,7 @@ export function createSectionItem(
     .on('PATCH', {
       missing: 'section',
       headers: { 'Cache-Control': 'no-store' },
+      view: (out: Section) => sectionResource(out),
       handle: async ({ request, caller }): Promise<Section | undefined> => {
         const changes = await decodeSection(request, false);
         const id = parseFeedId(idOf(request));

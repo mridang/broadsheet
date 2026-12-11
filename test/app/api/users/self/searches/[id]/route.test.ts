@@ -42,7 +42,7 @@ const remove = async (path: string, uid?: number) =>
       method: 'DELETE',
       headers: uid
         ? {
-            cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid }, { ep: 0 })}`,
+            cookie: `${SESSION_COOKIE}=${await tokenFor({ id: uid })}`,
           }
         : {},
     }),

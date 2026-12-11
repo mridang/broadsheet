@@ -14,7 +14,7 @@ import {
   parseIssueRequest,
 } from '@/domain/api/issue-resource';
 import { Api, ApiError } from '@/lib/api';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { idOf } from '@/domain/api/feeds';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';
@@ -69,7 +69,7 @@ function checkIssueRequest(
  * (or the date is not a calendar date), 401 when not signed in.
  */
 export function createIssueItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },
@@ -109,7 +109,7 @@ interface Published extends Found {
  * Both answer 401 when not signed in; a cross-site POST is 403.
  */
 export function createIssuesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
   publish: Publisher = publishWithEnv,
 ) {
   return new Api<number>({

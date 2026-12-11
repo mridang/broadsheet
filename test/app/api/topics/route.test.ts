@@ -22,6 +22,7 @@ const refreshSource = jest.fn<(...args: unknown[]) => Promise<object>>(
 jest.unstable_mockModule('@/domain/scraping/index', () => ({
   refreshSource,
   discoverFeed: async (url: string) => url,
+  todayEdition: () => new Date().toISOString().slice(0, 10),
 }));
 
 const route = await import('@/app/api/topics/route');
@@ -44,7 +45,7 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   auth = {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
 });
 

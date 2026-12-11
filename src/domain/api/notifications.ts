@@ -6,7 +6,7 @@
  */
 
 import { Api, ApiError } from '@/lib/api';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {
@@ -42,7 +42,7 @@ interface Stored {
  * Both answer 401/403 when not signed in or cross-site.
  */
 export function createNotificationItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },
@@ -103,7 +103,7 @@ export const notificationItem = createNotificationItem();
  * cross-site.
  */
 export function createNotificationRules(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },
@@ -142,7 +142,7 @@ export const notificationRules = createNotificationRules();
  * when the person has no such rule, 401/403 when not signed in or cross-site.
  */
 export function createNotificationRuleItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },

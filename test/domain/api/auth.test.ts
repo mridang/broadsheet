@@ -27,7 +27,7 @@ beforeEach(async () => {
       "INSERT INTO users (id, google_sub, email, session_epoch) VALUES (1, 'g1', 'a@b.com', 0)",
     )
     .run();
-  cookie = `${SESSION_COOKIE}=${await tokenFor({ id: 1 }, { ep: 0 })}`;
+  cookie = `${SESSION_COOKIE}=${await tokenFor({ id: 1 })}`;
 });
 
 afterEach(() => restore());

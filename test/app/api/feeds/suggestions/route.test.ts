@@ -38,7 +38,7 @@ beforeEach(async () => {
   await repo.addFeed(8, 'https://shared.test/f');
   await repo.addFeed(8, 'https://other.test/f');
   auth = {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
 });
 

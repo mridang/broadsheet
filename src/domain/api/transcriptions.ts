@@ -14,7 +14,7 @@ import {
   transcribe,
 } from '@/domain/assistant';
 import { answerModel, assistantUnavailable } from '@/domain/api/answers';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { overBudget } from '@/domain/api/usage';
 import { Api, ApiError } from '@/lib/api';
 import { getDatabase } from '@/domain/db/client';
@@ -63,7 +63,7 @@ export async function readAudio(request: Request): Promise<Uint8Array> {
  * or the model fails, 401/403 when not signed in or cross-site.
  */
 export function createTranscriptionsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {

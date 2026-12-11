@@ -41,7 +41,7 @@ beforeEach(async () => {
   const section = await repo.addSection(8, 'Theirs');
   theirs = section.id;
   auth = {
-    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 }, { ep: 0 })}`,
+    cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
 });
 

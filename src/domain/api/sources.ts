@@ -8,7 +8,7 @@
 
 import { Api, ApiError } from '@/lib/api';
 import { MAX_LIMIT } from '@/lib/api/paging';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseSourceQuery, sourceResource } from '@/domain/api/source-resource';
 import { rankedSourceResource } from '@/domain/api/discover';
 import { getDatabase } from '@/domain/db/client';
@@ -64,7 +64,7 @@ export function parseSourceSearch(
  * `{self, next?, items}`, 400 for a bad parameter, 401 when not signed in.
  */
 export function createSourcesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {

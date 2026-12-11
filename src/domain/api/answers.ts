@@ -19,7 +19,7 @@ import {
   parseQuestion,
 } from '@/domain/assistant';
 import { budget, overBudget } from '@/domain/api/usage';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { Api, ApiError } from '@/lib/api';
 import { problemResponse } from '@/lib/endpoint';
@@ -151,7 +151,7 @@ function streamed(
  * signed in or cross-site.
  */
 export function createAnswersCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
   stream = false,
 ) {
   return new Api<number>({
@@ -255,6 +255,6 @@ export const answersCollection = createAnswersCollection();
  * `/api`. Its errors are still problems, thrown before the stream starts.
  */
 export const answersStream = createAnswersCollection(
-  requestCookieResolver,
+  lazyCookieResolver(),
   true,
 );

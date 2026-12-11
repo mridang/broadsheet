@@ -11,7 +11,7 @@
  */
 
 import { Api, ApiError } from '@/lib/api';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parentIdOf } from '@/domain/api/answers';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { getDatabase } from '@/domain/db/client';
@@ -46,7 +46,7 @@ export function suggestionResource(
  * shared first, as a single page. 401 when not signed in.
  */
 export function createSuggestionsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -109,7 +109,7 @@ const PERSONAL = { 'Cache-Control': 'private, no-cache' };
  * caller's, 401 when not signed in.
  */
 export function createSimilarFeeds(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {

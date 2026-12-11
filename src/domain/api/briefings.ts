@@ -10,7 +10,7 @@ import {
   briefingResource,
   parseBriefingQuery,
 } from '@/domain/api/briefing-resource';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { parseBriefedStories } from '@/domain/briefing';
@@ -121,7 +121,7 @@ const briefingPath = (shown: Shown) =>
  * Both answer 401 when not signed in; a cross-site POST is 403.
  */
 export function createBriefingsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
   write: BriefingWriter = writeNow,
 ) {
   return new Api<number>({
@@ -170,7 +170,7 @@ export const briefingsCollection = createBriefingsCollection();
  * 404 when there is no such briefing of theirs, 401 when not signed in.
  */
 export function createBriefingItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },

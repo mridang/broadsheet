@@ -1,17 +1,16 @@
 -- Better Auth owns sign-in, sessions and the OAuth server for the MCP endpoint,
--- as in plumbline's 0022. The hand-written OAuth tables go: their clients,
--- grants and tokens have no home in the new schema, so each assistant
--- connects once more. `users` keeps every row, id and Google identity it had;
--- each person gets a Better Auth `user` (linked back by `app_user_id`) and a
--- Google `account` whose `account_id` is their `google_sub`, so signing in
+-- as in plumbline's 0022. `users` keeps every row, id and Google identity it
+-- had; each person gets a Better Auth `user` (linked back by `app_user_id`) and
+-- a Google `account` whose `account_id` is their `google_sub`, so signing in
 -- again finds the same person. The public feed owner (`__public__`) is not a
 -- person and gets neither row.
-
-DROP TABLE IF EXISTS oauth_tokens;
-DROP TABLE IF EXISTS oauth_codes;
-DROP TABLE IF EXISTS oauth_grants;
-DROP TABLE IF EXISTS oauth_assertions;
-DROP TABLE IF EXISTS oauth_clients;
+--
+-- The assistants' registrations and approvals are carried over: each client
+-- moves to `oauth_client` under its own client_id, and each live grant becomes
+-- an `oauth_consent` row, so nobody approves an assistant again. Revoked grants
+-- are not carried. Access tokens, refresh tokens, authorization codes and
+-- client assertions are not carried: those are short-lived, and an assistant
+-- that holds one signs in again to get a new one.
 
 CREATE TABLE user (
   id TEXT PRIMARY KEY,
@@ -229,3 +228,41 @@ INSERT INTO account (id, account_id, provider_id, user_id, created_at, updated_a
          CAST(strftime('%s', COALESCE(u.created_at, 'now')) AS INTEGER) * 1000
     FROM users u
    WHERE u.google_sub <> '__public__';
+
+-- Registrations: every client the old server knew, under its own client_id.
+INSERT INTO oauth_client (id, client_id, client_secret, token_endpoint_auth_method,
+                          name, redirect_uris, jwks_uri, icon, metadata,
+                          created_at, updated_at)
+  SELECT c.client_id,
+         c.client_id,
+         NULL,
+         c.auth_method,
+         c.client_name,
+         c.redirect_uris,
+         c.jwks_uri,
+         c.logo_uri,
+         json_object('kind', c.kind, 'fetched_at', c.fetched_at, 'expires_at', c.expires_at),
+         CAST(strftime('%s', c.created_at) AS INTEGER) * 1000,
+         CAST(strftime('%s', c.created_at) AS INTEGER) * 1000
+    FROM oauth_clients c;
+
+-- Approvals: each live grant of a person who is carried over and of a client
+-- that is carried over.
+INSERT INTO oauth_consent (id, client_id, user_id, scopes, created_at, updated_at)
+  SELECT g.id,
+         g.client_id,
+         'app-user-' || g.user_id,
+         g.scope,
+         CAST(strftime('%s', g.created_at) AS INTEGER) * 1000,
+         CAST(strftime('%s', g.created_at) AS INTEGER) * 1000
+    FROM oauth_grants g
+    JOIN oauth_clients c ON c.client_id = g.client_id
+    JOIN users u ON u.id = g.user_id
+   WHERE g.revoked_at IS NULL
+     AND u.google_sub <> '__public__';
+
+DROP TABLE IF EXISTS oauth_tokens;
+DROP TABLE IF EXISTS oauth_codes;
+DROP TABLE IF EXISTS oauth_grants;
+DROP TABLE IF EXISTS oauth_assertions;
+DROP TABLE IF EXISTS oauth_clients;

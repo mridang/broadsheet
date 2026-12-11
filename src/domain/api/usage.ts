@@ -9,7 +9,7 @@
  */
 
 import { DAILY_LIMITS, usageDay } from '@/domain/assistant';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { Api, ApiError } from '@/lib/api';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
@@ -84,7 +84,7 @@ export async function overBudget(
 
 /** `GET /api/users/self/usage`: today's Ask AI, assistant, AI classifier and spoken-question budgets. 401 when not signed in. */
 export function createUsageItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {

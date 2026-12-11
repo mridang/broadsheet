@@ -9,7 +9,7 @@
 
 import { Api, ApiError } from '@/lib/api';
 import { jsonObjectOf } from '@/lib/endpoint';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { newestPage } from '@/domain/api/paging';
@@ -39,7 +39,7 @@ interface Kept {
  * Both answer 401/403 when not signed in or cross-site.
  */
 export function createSearchesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {
@@ -98,7 +98,7 @@ export const searchesCollection = createSearchesCollection();
  * signed in or cross-site.
  */
 export function createSearchItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<{ readonly uid: number }>({
     auth: {

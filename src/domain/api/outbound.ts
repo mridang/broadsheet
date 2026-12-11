@@ -9,7 +9,7 @@
 
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins, runtime } from '@/lib/cloudflare';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {
@@ -104,7 +104,7 @@ const pushLocation = (s: PushSubscription) =>
  * not signed in or cross-site.
  */
 export function createPushSubscriptionsCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     input: parsePushSubscriptionInput,
@@ -128,7 +128,7 @@ export const pushSubscriptionsCollection = createPushSubscriptionsCollection();
  * 204, 404 when the person has no such subscription.
  */
 export const createPushSubscriptionItem = (
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) =>
   removal(
     'push subscription',
@@ -145,7 +145,7 @@ export const pushSubscriptionItem = createPushSubscriptionItem();
  * `secret` deliveries are signed with; 400 or 415 for a bad body.
  */
 export function createWebhooksCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     input: parseWebhookInput,
@@ -171,7 +171,7 @@ export const webhooksCollection = createWebhooksCollection();
 
 /** `DELETE /api/users/self/webhooks/:id`: stop the deliveries. 204 or 404. */
 export const createWebhookItem = (
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) =>
   removal(
     'webhook',
@@ -189,7 +189,7 @@ export const webhookItem = createWebhookItem();
  * that is not the person's, 415 for a non-JSON body.
  */
 export function createTokensCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     input: parseFeedTokenInput,
@@ -235,7 +235,7 @@ export const tokensCollection = createTokensCollection();
 
 /** `DELETE /api/users/self/tokens/:id`: revoke a feed token. 204 or 404. */
 export const createTokenItem = (
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) =>
   removal(
     'token',

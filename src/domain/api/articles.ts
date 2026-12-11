@@ -12,7 +12,7 @@ import {
   parseArticleQuery,
   trendingArticleResource,
 } from '@/domain/api/article-resource';
-import { liveUid, requestCookieResolver } from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { Api, ApiError } from '@/lib/api';
@@ -100,7 +100,7 @@ async function trendingPage(
  * items}`, 400 for a bad parameter, 401 when not signed in.
  */
 export function createArticlesCollection(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: signedIn(resolver),
@@ -127,7 +127,7 @@ export const articlesCollection = createArticlesCollection();
  * one), 401 when not signed in.
  */
 export function createArticleItem(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: signedIn(resolver) }).on('GET', {
     missing: 'article',
@@ -208,7 +208,7 @@ function similarScope(request: Request): SimilarScope {
  * signed in.
  */
 export function createSimilarArticles(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({
     auth: signedIn(resolver),
@@ -254,7 +254,7 @@ export const similarArticles = createSimilarArticles();
  * not signed in or cross-site.
  */
 export function createArticleExtractions(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
 ) {
   return new Api<number>({ auth: signedIn(resolver) }).on('POST', {
     missing: 'article',

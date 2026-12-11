@@ -9,7 +9,7 @@
  * `mailto:` link instead.
  */
 
-import { requestCookieResolver, sessionUser } from '@/domain/api/auth';
+import { lazyCookieResolver, requestCookieResolver, sessionUser } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { parseEmailInput } from '@/domain/api/outbound-resource';
 import { escapeXml } from '@/domain/atom';
@@ -117,7 +117,7 @@ export function mailtoLink(article: EmailedStory): string {
  * not signed in or cross-site.
  */
 export function createArticleEmails(
-  resolver: CurrentUserResolver = requestCookieResolver,
+  resolver: CurrentUserResolver = lazyCookieResolver(),
   environment: () => EmailEnvironment = () => runtime.env(),
 ) {
   return new Api<User>({
