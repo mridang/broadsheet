@@ -86,9 +86,6 @@
     "@jest/reporters": {
       "glob": "^14.0.4"
     },
-    "@mridang/eslint-defaults": {
-      "eslint-plugin-sonarjs": "4.2.2"
-    },
     "@node-minify/core": {
       "glob": "^14.0.4"
     },
@@ -106,7 +103,8 @@
       "minimatch": "^11.0.5"
     },
     "eslint-plugin-sonarjs": {
-      "minimatch": "^11.0.5"
+      ".": "4.2.2",
+      "minimatch": "^11.0.8"
     },
     "jest-config": {
       "glob": "^14.0.4"
@@ -114,6 +112,7 @@
     "jest-runtime": {
       "glob": "^14.0.4"
     },
+    "terser": "5.51.4",
     "test-exclude": {
       "glob": "^7.2.3"
     },
