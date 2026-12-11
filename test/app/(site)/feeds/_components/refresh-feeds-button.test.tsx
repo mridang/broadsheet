@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { RefreshFeedsButton } from '@/app/(site)/feeds/_components/refresh-feeds-button';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const REFRESHES_WITH_A_PLAIN_PATTERN =
   /^<button type="button" class="[^"]*">Refresh now<\/button>$/u;

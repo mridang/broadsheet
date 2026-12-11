@@ -2,15 +2,14 @@
 
 import { useEffect, useState } from 'react';
 
-import { useApiAction } from '@/components/api/use-api-action';
+import { useApiAction } from '@/domain/http/views';
 import {
   subscribeToPush,
   unsubscribeFromPush,
-} from '@/components/site/service-worker';
-import { buttonClass } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ErrorText, Notice } from '@/components/ui/notice';
-import type { PushEnvironment } from '@/components/site/service-worker';
+} from '@/domain/site/views/service-worker';
+import { buttonClass } from '@/lib/ui';
+import { Card, ErrorText, Notice } from '@/domain/site/views/look';
+import type { PushEnvironment } from '@/domain/site/views/service-worker';
 import type { ReactElement } from 'react';
 
 /** Where this browser stands with pushes. */

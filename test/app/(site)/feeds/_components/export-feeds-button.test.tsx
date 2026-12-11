@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ExportFeedsButton } from '@/app/(site)/feeds/_components/export-feeds-button';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const EXPORTS_WITH_A_PLAIN_PATTERN =
   /^<button type="button" class="[^"]*">Export OPML<\/button>$/u;

@@ -21,6 +21,22 @@
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  /* The status colours of the interface primitives (lib/ui): a failed, passed,
+   * warned or skipped result. Each is a role above or a role of its own below. */
+  --color-failed: var(--danger);
+  --color-passed: var(--success);
+  --color-warned: var(--warning);
+  --color-skipped: var(--skipped);
+  /* The inverse band (a dark strip on paper, and its text), for the primitives. */
+  --color-night: var(--ink);
+  --color-on-night: var(--on-ink);
+  /* A message box: the tinted box and the ink of an error message, and the
+   * neutral box that sits behind a quiet note. */
+  --color-error-tint: var(--error-tint);
+  --color-error-ink: var(--error-ink);
+  --color-sand: var(--sand);
+  --color-marigold: var(--warning);
+  --color-flame: var(--danger);
 }
 
 @theme inline {
@@ -304,6 +320,10 @@ body {
   --danger: #b3261e;
   --warning: #8a5300;
   --success: #1f6b3a;
+  --skipped: #57534e;
+  --error-tint: oklch(97.1% 0.013 17.38);
+  --error-ink: oklch(44.4% 0.177 26.899);
+  --sand: #f1ece0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -318,6 +338,10 @@ body {
     --danger: #f97066;
     --warning: #f2b54a;
     --success: #57c785;
+    --skipped: #a8a091;
+    --error-tint: #3b1d1b;
+    --error-ink: #ffb4ab;
+    --sand: #2a2622;
     color-scheme: dark;
   }
 }

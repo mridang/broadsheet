@@ -1,5 +1,4 @@
-import { TextLink } from '@/components/ui/button';
-import { List, ListItem } from '@/components/ui/card';
+import { TextLink, List, ListItem } from '@/domain/site/views/look';
 import { RemoveSearchButton } from '@/app/(site)/search/_components/remove-search-button';
 import type { SavedSearch } from '@/domain/repository';
 

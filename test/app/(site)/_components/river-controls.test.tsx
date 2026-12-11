@@ -4,7 +4,7 @@ import {
   RiverPicker,
   UnpinRiverButton,
 } from '@/app/(site)/_components/river-controls';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 const UNPINS_WITH_A_PLAIN_PATTERN =
   /^<button type="button" class="[^"]*">Unpin<\/button>$/u;

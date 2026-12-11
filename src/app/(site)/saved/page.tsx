@@ -1,6 +1,14 @@
 import { redirect } from 'next/navigation';
-import { Badge, CHIP } from '@/components/ui/badge';
-import { TextLink } from '@/components/ui/button';
+import {
+  Badge,
+  CHIP,
+  TextLink,
+  Icon,
+  MENU_TRIGGER,
+  Menu,
+  EmptyState,
+  PageHeader,
+} from '@/domain/site/views/look';
 
 import { getCurrentUser } from '@/domain/session';
 import { getDatabase } from '@/domain/db/client';
@@ -11,11 +19,7 @@ import {
   SaveButton,
   StoryActions,
 } from '@/app/(site)/_components/story-actions';
-import { Icon } from '@/components/ui/icons';
-import { MENU_TRIGGER, Menu } from '@/components/ui/menu';
-import { StoryRow } from '@/components/stories/story-row';
-import { EmptyState } from '@/components/ui/notice';
-import { PageHeader } from '@/components/ui/page-header';
+import { StoryRow } from '@/domain/stories/views';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';

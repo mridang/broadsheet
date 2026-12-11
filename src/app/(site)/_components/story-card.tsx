@@ -3,13 +3,13 @@ import {
   SaveButton,
   StoryActions,
 } from '@/app/(site)/_components/story-actions';
-import { Icon } from '@/components/ui/icons';
 import {
+  Icon,
   MENU_ITEM,
   MENU_TRIGGER,
   Menu,
   MenuDivider,
-} from '@/components/ui/menu';
+} from '@/domain/site/views/look';
 import { ListenButton } from '@/app/(site)/_components/listen-button';
 import { ShareButton } from '@/app/(site)/_components/share-button';
 import { StoryChanges } from '@/app/(site)/_components/story-changes';
@@ -29,7 +29,7 @@ import {
   hostOf,
   tagsOf,
 } from '@/domain/render/tiers';
-import { cn } from '@/components/ui/cn';
+import { cn } from '@/lib/ui';
 import type { Tier } from '@/domain/render/tiers';
 import type { Sibling } from '@/domain/render/layout';
 import type { Article } from '@/domain/repository';

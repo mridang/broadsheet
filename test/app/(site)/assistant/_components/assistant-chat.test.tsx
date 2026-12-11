@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { AssistantChat } from '@/app/(site)/assistant/_components/assistant-chat';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 describe('AssistantChat', () => {
   it('starts with a question box that posts nowhere by itself', () => {

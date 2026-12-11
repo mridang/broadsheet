@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import { BRAND_URL, COLOR_SCHEME, INDEX_BY_DEFAULT } from '@/app/_brand';
 import manifest from '@/app/manifest';
-import { html } from '../components/render';
+import { html } from '../helpers/render';
 
 /** Matches title template format. */
 const TITLE_TEMPLATE_FORMAT = /^%s · .+/u;
@@ -21,12 +21,9 @@ jest.unstable_mockModule('@/app/_fonts', () => ({
   BODY_CLASS: 'classes-on-body',
   HTML_ATTRIBUTES: { 'data-test': 'yes' },
 }));
-// eslint-disable-next-line tslop/no-module-mocking -- @/components/site/service-worker is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/components/site/service-worker', () => ({
+// eslint-disable-next-line tslop/no-module-mocking -- @/domain/site/views is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
+jest.unstable_mockModule('@/domain/site/views', () => ({
   ServiceWorker: () => <i id="service-worker" />,
-}));
-// eslint-disable-next-line tslop/no-module-mocking -- @/components/site/theme-script is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/components/site/theme-script', () => ({
   ThemeScript: () => <i id="theme-script" />,
 }));
 

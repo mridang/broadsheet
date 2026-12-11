@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { BriefBlock } from '@/app/(site)/_components/brief-block';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 import { fixtureArticle } from '../../../domain/fixtures';
 
 describe('BriefBlock', () => {

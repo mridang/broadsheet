@@ -5,7 +5,7 @@ import {
   EditionForm,
   editionOf,
 } from '@/app/(site)/editions/_components/edition-form';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 describe('EditionForm', () => {
   it('asks for a required name and offers to add the edition', () => {

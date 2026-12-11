@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ImportFeedsForm } from '@/app/(site)/feeds/_components/import-feeds-form';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 describe('ImportFeedsForm', () => {
   it('takes one OPML file', () => {

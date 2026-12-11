@@ -1,5 +1,11 @@
 import { notFound, redirect } from 'next/navigation';
-import { TextLink } from '@/components/ui/button';
+import {
+  TextLink,
+  CARD,
+  ErrorText,
+  PageHeader,
+  PageSection,
+} from '@/domain/site/views/look';
 
 import { getCurrentUser } from '@/domain/session';
 import { getDatabase } from '@/domain/db/client';
@@ -12,10 +18,7 @@ import {
   sectionHeading,
   writtenWith,
 } from '@/app/(site)/briefings/_components/briefing-view';
-import { StoryRow } from '@/components/stories/story-row';
-import { CARD } from '@/components/ui/field';
-import { ErrorText } from '@/components/ui/notice';
-import { PageHeader, PageSection } from '@/components/ui/page-header';
+import { StoryRow } from '@/domain/stories/views';
 import type { Metadata } from 'next';
 
 const BRIEFING_PAGE_PATTERN = /^[1-9]\d{0,14}$/u;

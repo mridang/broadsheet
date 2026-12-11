@@ -4,7 +4,7 @@ import {
   askArticle,
   transcribeAudio,
 } from '@/app/(site)/article/[id]/_components/answer-requests';
-import { ProblemError } from '@/components/api/problem-message';
+import { ProblemError } from '@/domain/http/problem';
 
 afterEach(() => {
   jest.restoreAllMocks();

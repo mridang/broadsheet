@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { TopicPicker } from '@/app/(site)/_components/topic-picker';
 import { TOPICS } from '@/domain/topics';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 describe('TopicPicker', () => {
   it('offers a checkbox per topic with its starter feeds', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ListenButton } from '@/app/(site)/_components/listen-button';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 describe('ListenButton', () => {
   it('renders nothing on the server, where speech support is unknown', () => {

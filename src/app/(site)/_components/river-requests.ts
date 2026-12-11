@@ -6,7 +6,7 @@
  * when it refused.
  */
 
-import { ensureOk } from '@/components/api/problem-message';
+import { ensureOk } from '@/domain/http/problem';
 
 /** Pin a river at the end of a column (`POST /api/users/self/rivers`). */
 export async function pinRiver(

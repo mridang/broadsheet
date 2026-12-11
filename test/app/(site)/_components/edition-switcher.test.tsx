@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { EditionSwitcher } from '@/app/(site)/_components/edition-switcher';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 const MARKS_THE_DAILY_PAPER_PATTERN =
   /<a class="[^"]*" href="\/" aria-current="page">Daily<\/a>/u;

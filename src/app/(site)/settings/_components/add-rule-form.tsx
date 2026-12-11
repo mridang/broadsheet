@@ -1,11 +1,10 @@
 'use client';
 
 import { z } from 'zod';
-import { useApiAction } from '@/components/api/use-api-action';
+import { useApiAction } from '@/domain/http/views';
 
-import { buttonClass } from '@/components/ui/button';
-import { CHECK_LABEL } from '@/components/ui/field';
-import { ErrorText } from '@/components/ui/notice';
+import { buttonClass } from '@/lib/ui';
+import { CHECK_LABEL, ErrorText } from '@/domain/site/views/look';
 import { addRule } from '@/app/(site)/settings/_components/settings-requests';
 import type { ReactElement, SubmitEvent } from 'react';
 import type { RuleRequest } from '@/app/(site)/settings/_components/settings-requests';

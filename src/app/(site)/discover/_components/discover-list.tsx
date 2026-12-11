@@ -1,6 +1,6 @@
 import { FollowButton } from '@/app/(site)/discover/_components/follow-button';
 import { hostOf } from '@/domain/render/tiers';
-import { List } from '@/components/ui/card';
+import { List } from '@/domain/site/views/look';
 import type { ReactElement } from 'react';
 
 /** A feed Discover found, ready to show: its picture is already a served address. */

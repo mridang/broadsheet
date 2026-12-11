@@ -6,7 +6,7 @@
  * refused (see `problemText`).
  */
 
-import { ensureOk, ProblemError } from '@/components/api/problem-message';
+import { ensureOk, ProblemError } from '@/domain/http/problem';
 import { countOf } from '@/domain/intl';
 
 /** Follow the feed at `url` (`POST /api/feeds`). */

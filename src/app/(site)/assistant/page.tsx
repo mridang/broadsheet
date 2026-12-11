@@ -1,6 +1,12 @@
 import { redirect } from 'next/navigation';
-import { List, ListItem } from '@/components/ui/card';
-import { ButtonLink, TextLink } from '@/components/ui/button';
+import {
+  List,
+  ListItem,
+  TextLink,
+  PageHeader,
+  PageSection,
+} from '@/domain/site/views/look';
+import { ButtonLink } from '@/lib/ui';
 
 import { AssistantChat } from '@/app/(site)/assistant/_components/assistant-chat';
 import { DeleteConversationButton } from '@/app/(site)/assistant/_components/delete-conversation-button';
@@ -10,7 +16,6 @@ import { starterQuestions } from '@/domain/assistant';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import { getCurrentUser } from '@/domain/session';
-import { PageHeader, PageSection } from '@/components/ui/page-header';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

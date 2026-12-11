@@ -1,7 +1,7 @@
 import { LegalLinks } from '@/app/(site)/_components/legal-links';
-import { BrandMark } from '@/components/site/logo';
-import { ButtonLink } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { BrandMark } from '@/domain/site/views';
+import { ButtonLink } from '@/lib/ui';
+import { Card } from '@/domain/site/views/look';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';

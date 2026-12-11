@@ -21,7 +21,7 @@ import {
   markRead,
   markUnread,
 } from '@/app/(site)/_components/story-requests';
-import { buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/lib/ui';
 import type { ReactElement } from 'react';
 
 /** The link that covers each story; focusing it is focusing the story. */

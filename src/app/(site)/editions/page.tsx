@@ -8,9 +8,12 @@ import {
   EditionForm,
 } from '@/app/(site)/editions/_components/edition-form';
 import { RemoveEditionButton } from '@/app/(site)/editions/_components/remove-edition-button';
-import { PageHeader, PageSection } from '@/components/ui/page-header';
-import { CARD } from '@/components/ui/field';
-import { EmptyState } from '@/components/ui/notice';
+import {
+  PageHeader,
+  PageSection,
+  CARD,
+  EmptyState,
+} from '@/domain/site/views/look';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';

@@ -4,7 +4,7 @@ import {
   SavedSearches,
   searchHref,
 } from '@/app/(site)/search/_components/saved-searches';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const LINKS_EACH_SEARCH_WITH_PATTERN =
   /<a [^>]*href="\/search\?q=rust">rust<\/a>/u;

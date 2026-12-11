@@ -1,4 +1,4 @@
-import { CHIP } from '@/components/ui/badge';
+import { CHIP } from '@/domain/site/views/look';
 
 /** A custom edition the switcher links to. */
 export interface EditionLink {

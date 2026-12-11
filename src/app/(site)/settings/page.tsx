@@ -16,8 +16,12 @@ import { ReadingPreferences } from '@/app/(site)/settings/_components/reading-pr
 import { PushSettings } from '@/app/(site)/settings/_components/push-settings';
 import { RemoveWebhookButton } from '@/app/(site)/settings/_components/remove-webhook-button';
 import { RevokeTokenButton } from '@/app/(site)/settings/_components/revoke-token-button';
-import { List, ListItem } from '@/components/ui/card';
-import { PageHeader, PageSection } from '@/components/ui/page-header';
+import {
+  List,
+  ListItem,
+  PageHeader,
+  PageSection,
+} from '@/domain/site/views/look';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';

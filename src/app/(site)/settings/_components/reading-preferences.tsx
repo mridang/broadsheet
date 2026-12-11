@@ -2,11 +2,9 @@
 
 import { useState } from 'react';
 
-import { ensureOk } from '@/components/api/problem-message';
-import { useApiAction } from '@/components/api/use-api-action';
-import { Card } from '@/components/ui/card';
-import { Toggle } from '@/components/ui/input';
-import { ErrorText } from '@/components/ui/notice';
+import { ensureOk } from '@/domain/http/problem';
+import { useApiAction } from '@/domain/http/views';
+import { Card, Toggle, ErrorText } from '@/domain/site/views/look';
 import type { ReactElement, ReactNode } from 'react';
 
 /** The intelligence levels, as the reader picks them. */

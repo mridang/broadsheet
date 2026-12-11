@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { PhraseTrainer } from '@/app/(site)/_components/phrase-trainer';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 describe('PhraseTrainer', () => {
   const out = html(<PhraseTrainer title="Why Rust" />);

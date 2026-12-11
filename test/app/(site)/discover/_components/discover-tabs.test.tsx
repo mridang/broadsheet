@@ -5,7 +5,7 @@ import {
   TABS,
   tabOf,
 } from '@/app/(site)/discover/_components/discover-tabs';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const MARKS_ONLY_THE_CURRENT_PATTERN = /aria-current="page"/gu;
 const MARKS_ONLY_THE_CURRENT_PATTERN_2 =

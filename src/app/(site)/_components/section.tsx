@@ -1,5 +1,4 @@
-import { EmptyState } from '@/components/ui/notice';
-import { SectionHeader } from '@/components/ui/page-header';
+import { EmptyState, SectionHeader } from '@/domain/site/views/look';
 import { hostOf, shows, verdict } from '@/domain/render/tiers';
 import { MarkFeedReadButton } from '@/app/(site)/_components/mark-feed-read-button';
 import { StoryCard } from '@/app/(site)/_components/story-card';

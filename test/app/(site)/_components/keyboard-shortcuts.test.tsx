@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { KeyboardShortcuts } from '@/app/(site)/_components/keyboard-shortcuts';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 const KEEPS_THE_HELP_IN_PATTERN =
   /<dialog[^>]*aria-labelledby="keyhelp-title"/u;

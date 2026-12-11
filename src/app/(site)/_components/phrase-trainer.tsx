@@ -2,10 +2,9 @@
 
 import { useState } from 'react';
 
-import { useApiAction } from '@/components/api/use-api-action';
-import { CHIP } from '@/components/ui/badge';
+import { useApiAction } from '@/domain/http/views';
+import { CHIP, CHECK_LABEL, SMALL_FIELD } from '@/domain/site/views/look';
 import { train } from '@/app/(site)/_components/story-requests';
-import { CHECK_LABEL, SMALL_FIELD } from '@/components/ui/field';
 import type {
   TrainKind,
   TrainScore,

@@ -1,16 +1,14 @@
 import { notFound, redirect } from 'next/navigation';
 
-import { FeedMetadata } from '@/components/feeds/feed-metadata';
-import { FeedSummary } from '@/components/feeds/feed-summary';
+import { FeedMetadata, FeedSummary } from '@/domain/feeds/views';
 import { feedResource, parseFeedId } from '@/domain/api/feed-resource';
 import { getDatabase } from '@/domain/db/client';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { Repository } from '@/domain/repository';
 import { getCurrentUser } from '@/domain/session';
-import { StoryRow, ROW_LINK } from '@/components/stories/story-row';
-import { buttonClass } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/notice';
-import { PageSection } from '@/components/ui/page-header';
+import { StoryRow, ROW_LINK } from '@/domain/stories/views';
+import { buttonClass } from '@/lib/ui';
+import { EmptyState, PageSection } from '@/domain/site/views/look';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

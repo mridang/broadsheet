@@ -1,8 +1,6 @@
 import { formatEdition } from '@/domain/render/tiers';
-import { buttonClass } from '@/components/ui/button';
-import { cn } from '@/components/ui/cn';
-import { Icon } from '@/components/ui/icons';
-import { MENU_ITEM, Menu } from '@/components/ui/menu';
+import { buttonClass, cn } from '@/lib/ui';
+import { Icon, MENU_ITEM, Menu } from '@/domain/site/views/look';
 
 /** The look of the previous- and next-day arrows. */
 const ARROW = buttonClass({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ShareButton } from '@/app/(site)/_components/share-button';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 const OFFERS_TO_SHARE_A_PATTERN = /^<details class="[^"]*print:hidden/u;
 const OFFERS_TO_SHARE_A_PATTERN_2 =

@@ -1,8 +1,8 @@
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/domain/site/views/look';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { pictureSrc } from '@/domain/render/pictures';
 import { imageSigner } from '@/domain/images/runtime';
-import { cn } from '@/components/ui/cn';
+import { cn } from '@/lib/ui';
 import { countOf } from '@/domain/intl';
 import type { Sibling } from '@/domain/render/layout';
 

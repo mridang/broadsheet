@@ -1,8 +1,8 @@
 'use client';
 
-import { useApiAction } from '@/components/api/use-api-action';
-import { buttonClass } from '@/components/ui/button';
-import { ErrorText } from '@/components/ui/notice';
+import { useApiAction } from '@/domain/http/views';
+import { buttonClass } from '@/lib/ui';
+import { ErrorText } from '@/domain/site/views/look';
 import { saveSearch } from '@/app/(site)/search/_components/search-requests';
 import type { ReactElement } from 'react';
 

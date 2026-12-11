@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import LoginPage, { metadata } from '@/app/(site)/login/page';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 const OFFERS_ONE_WAY_IN_PATTERN =
   /<a href="\/auth\/login"[^>]*>[\s\S]*Sign in with Google<\/a>/u;

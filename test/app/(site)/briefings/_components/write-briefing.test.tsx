@@ -5,7 +5,7 @@ import {
   briefingPage,
   failureOf,
 } from '@/app/(site)/briefings/_components/write-briefing';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const IS_A_PLAIN_BUTTON_PATTERN =
   /<button type="button"[^>]*>Write a briefing now<\/button>/u;

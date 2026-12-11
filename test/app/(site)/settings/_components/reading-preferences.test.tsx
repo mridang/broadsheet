@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ReadingPreferences } from '@/app/(site)/settings/_components/reading-preferences';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const SELECTS_THE_READER_S_LEVEL_PATTERN =
   /<option value="focus" selected="">/u;

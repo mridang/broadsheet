@@ -2,8 +2,8 @@
 
 import { unfollowFeed } from '@/app/(site)/feeds/_components/feed-requests';
 import { useFeedAction } from '@/app/(site)/feeds/_components/use-feed-action';
-import { buttonClass } from '@/components/ui/button';
-import { ErrorText } from '@/components/ui/notice';
+import { buttonClass } from '@/lib/ui';
+import { ErrorText } from '@/domain/site/views/look';
 import type { ReactElement } from 'react';
 
 /** "Remove" on a row of the feed manager. */

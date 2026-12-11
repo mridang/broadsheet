@@ -6,7 +6,7 @@
  * words when it refused.
  */
 
-import { ensureOk } from '@/components/api/problem-message';
+import { ensureOk } from '@/domain/http/problem';
 
 /** Post `body` as JSON to `path` and read the JSON answer. */
 async function postJson<T>(path: string, body: unknown): Promise<T> {

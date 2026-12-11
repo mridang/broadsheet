@@ -90,4 +90,33 @@ export default [
     ],
     rules: { 'sonarjs/max-lines': 'off' },
   },
+  {
+    // The interface primitives (lib/ui) are copied byte for byte from plumbline,
+    // so they reach nothing of this app: no domain, page or component. They
+    // import only lib/core, utils and their own folder.
+    files: ['src/lib/**/*.ts', 'src/lib/**/*.tsx'],
+    rules: {
+      'import/no-restricted-paths': [
+        'error',
+        {
+          basePath: import.meta.dirname,
+          zones: [
+            {
+              target: './src/lib/ui',
+              from: './src/lib',
+              except: ['./ui'],
+              message:
+                'lib/ui imports only itself and utils, never another library or the app.',
+            },
+            {
+              target: './src/lib/ui',
+              from: ['./src/domain', './src/app'],
+              message:
+                'lib/ui must not import the app, its domain or its views.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];

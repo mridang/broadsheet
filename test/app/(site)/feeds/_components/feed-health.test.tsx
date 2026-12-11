@@ -4,7 +4,7 @@ import {
   FeedHealth,
   isBroken,
 } from '@/app/(site)/feeds/_components/feed-health';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const stats = (over = {}) => ({
   last_fetched_at: '2026-10-20 06:00:00',

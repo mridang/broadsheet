@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import SiteNotFound, { metadata } from '@/app/(site)/not-found';
-import { html } from '../../components/render';
+import { html } from '../../helpers/render';
 
 const IS_A_LEVEL_ONE_HEADING_PATTERN =
   /<h1[^>]*>We couldn&#x27;t find that page<\/h1>/u;

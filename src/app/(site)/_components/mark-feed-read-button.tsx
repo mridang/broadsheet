@@ -1,7 +1,7 @@
 'use client';
 
-import { useApiAction } from '@/components/api/use-api-action';
-import { Button } from '@/components/ui/button';
+import { useApiAction } from '@/domain/http/views';
+import { Button } from '@/lib/ui';
 import { markFeedRead } from '@/app/(site)/_components/story-requests';
 import type { ReactElement } from 'react';
 

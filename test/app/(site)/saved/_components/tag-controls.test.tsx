@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { TagControls } from '@/app/(site)/saved/_components/tag-controls';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const RENAMES_WITH_A_SUBMIT_PATTERN =
   /<button type="submit"[^>]*>Rename<\/button>/u;

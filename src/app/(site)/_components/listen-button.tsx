@@ -14,8 +14,8 @@ import {
   updatePlayer,
 } from '@/app/(site)/_components/player';
 import { webSpeech } from '@/app/(site)/_components/read-aloud';
-import { CHIP } from '@/components/ui/badge';
-import { cn } from '@/components/ui/cn';
+import { CHIP } from '@/domain/site/views/look';
+import { cn } from '@/lib/ui';
 import type { ReadAloud } from '@/app/(site)/_components/read-aloud';
 import type { ReactElement } from 'react';
 

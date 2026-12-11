@@ -1,13 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { cn } from '@/components/ui/cn';
-import { SMALL_FIELD } from '@/components/ui/field';
+import { cn, Button } from '@/lib/ui';
+import { SMALL_FIELD, ErrorText } from '@/domain/site/views/look';
 
-import { ensureOk } from '@/components/api/problem-message';
-import { useApiAction } from '@/components/api/use-api-action';
-import { Button } from '@/components/ui/button';
-import { ErrorText } from '@/components/ui/notice';
+import { ensureOk } from '@/domain/http/problem';
+import { useApiAction } from '@/domain/http/views';
 import type { ReactElement } from 'react';
 
 const path = (tag: string) =>

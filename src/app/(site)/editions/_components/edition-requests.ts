@@ -6,7 +6,7 @@
  * own words when it refused (see `problemText`).
  */
 
-import { ensureOk } from '@/components/api/problem-message';
+import { ensureOk } from '@/domain/http/problem';
 
 /** A custom edition's name and rules; null clears the search or tag. */
 export interface EditionEdit {

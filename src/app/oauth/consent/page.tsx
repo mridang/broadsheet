@@ -14,9 +14,9 @@ import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import { SCOPE_WRITE } from '@/domain/mcp/app';
-import { BrandMark } from '@/components/site/logo';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { BrandMark } from '@/domain/site/views';
+import { Button } from '@/lib/ui';
+import { Card } from '@/domain/site/views/look';
 import type { Metadata } from 'next';
 import type { ReactElement } from 'react';
 

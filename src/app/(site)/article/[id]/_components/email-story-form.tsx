@@ -2,13 +2,17 @@
 
 import { useState } from 'react';
 import { z } from 'zod';
-import { ROW_LINK } from '@/components/stories/story-row';
+import { ROW_LINK } from '@/domain/stories/views';
 
-import { problemError } from '@/components/api/problem-message';
-import { useApiAction } from '@/components/api/use-api-action';
-import { Button, TextLink } from '@/components/ui/button';
-import { CARD, CHECK_LABEL } from '@/components/ui/field';
-import { ErrorText } from '@/components/ui/notice';
+import { problemError } from '@/domain/http/problem';
+import { useApiAction } from '@/domain/http/views';
+import { Button } from '@/lib/ui';
+import {
+  TextLink,
+  CARD,
+  CHECK_LABEL,
+  ErrorText,
+} from '@/domain/site/views/look';
 import type { SubmitEvent, ReactElement } from 'react';
 
 /** The fields the email form posts. */

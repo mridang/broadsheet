@@ -1,10 +1,10 @@
 'use client';
 
 import { z } from 'zod';
-import { useApiAction } from '@/components/api/use-api-action';
+import { useApiAction } from '@/domain/http/views';
 
-import { buttonClass } from '@/components/ui/button';
-import { ErrorText } from '@/components/ui/notice';
+import { buttonClass } from '@/lib/ui';
+import { ErrorText } from '@/domain/site/views/look';
 import { pinRiver, unpinRiver } from '@/app/(site)/_components/river-requests';
 import type { ReactElement, SubmitEvent } from 'react';
 

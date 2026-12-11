@@ -4,7 +4,7 @@ import {
   ReadTimer,
   readClock,
 } from '@/app/(site)/article/[id]/_components/read-timer';
-import { html } from '../../../../../components/render';
+import { html } from '../../../../../helpers/render';
 
 describe('ReadTimer', () => {
   it('renders nothing', () => {

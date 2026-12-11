@@ -5,7 +5,7 @@
  * carrying the server's own words when it refused.
  */
 
-import { ensureOk } from '@/components/api/problem-message';
+import { ensureOk } from '@/domain/http/problem';
 
 /** An article an answer drew on. */
 export interface Citation {
