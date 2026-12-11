@@ -11,55 +11,56 @@ import { SESSION_COOKIE } from '@/domain/auth/app';
 import {
   appRequest,
   fakeCookies,
-  installEnv,
   jar,
-  tokenFor,
+  sessionCookieFor,
+  SESSION_SECRET,
 } from '../../../domain/auth/auth-test-kit';
-import { fixtureUser } from '../../../domain/fixtures';
+import { installCloudflareContext, sqliteD1 } from '../../../helpers/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import type { DatabaseSync } from 'node:sqlite';
 
-// eslint-disable-next-line tslop/no-module-mocking -- the route reads the request cookies and the user store through these modules, so the test replaces them; injecting them would change the route's public API
-jest.unstable_mockModule('next/headers', () => ({ cookies: fakeCookies }));
-
-/** The epoch each account's sessions must carry. */
-const epochs = new Map<number, number>();
-const getUserById = jest.fn(async (id: number) =>
-  epochs.has(id)
-    ? fixtureUser({
-        id,
-        email: 'a@b.com',
-        session_epoch: epochs.get(id),
-      })
-    : undefined,
-);
-const bumpSessionEpoch = jest.fn(async (id: number) => {
-  epochs.set(id, (epochs.get(id) ?? 0) + 1);
-});
-
-// eslint-disable-next-line tslop/no-module-mocking -- the route reads the request cookies and the user store through these modules, so the test replaces them; injecting them would change the route's public API
-jest.unstable_mockModule('@/domain/auth/store', () => ({
-  getUserById,
-  getSessionEpoch: async (id: number) => epochs.get(id),
-  bumpSessionEpoch,
+// eslint-disable-next-line tslop/no-module-mocking -- the route reads the request cookies through next/headers, so the test replaces it; injecting them would change the route's public API
+jest.unstable_mockModule('next/headers', () => ({
+  cookies: fakeCookies,
+  headers: async () => {
+    const cookie = Array.from(jar, ([name, value]) => `${name}=${value}`).join('; ');
+    return new Headers(cookie ? { cookie } : {});
+  },
 }));
 
 const { DELETE } = await import('@/app/api/sessions/route');
 const { getCurrentUser } = await import('@/domain/session');
 
 let restore: () => void;
+let raw: DatabaseSync;
 
 beforeEach(() => {
   jar.clear();
-  epochs.clear();
-  bumpSessionEpoch.mockClear();
-  restore = installEnv();
+  const made = sqliteD1(...APP_MIGRATIONS);
+  raw = made.raw;
+  raw
+    .prepare(
+      "INSERT INTO users (id, google_sub, email, session_epoch) VALUES (1, 'g1', 'a@b.com', 0), (2, 'g2', 'b@b.com', 0)",
+    )
+    .run();
+  restore = installCloudflareContext(made.d1, {
+    SESSION_SECRET,
+    GOOGLE_OAUTH_CLIENT_ID: 'client-id',
+    GOOGLE_OAUTH_CLIENT_SECRET: 'client-secret',
+  });
 });
 
 afterEach(() => restore());
 
-/** Sign this browser in as person `id`, whose account exists. */
+/** The session rows of an account, by its app id. */
+const sessionsOf = (id: number) =>
+  raw
+    .prepare("SELECT id FROM session WHERE user_id = ?")
+    .all(`app-user-${id}`);
+
+/** Sign this browser in as person `id`. */
 async function signIn(id = 1): Promise<void> {
-  epochs.set(id, 0);
-  jar.set(SESSION_COOKIE, await tokenFor({ id }));
+  jar.set(SESSION_COOKIE, (await sessionCookieFor({ id })).slice(`${SESSION_COOKIE}=`.length));
 }
 
 describe('DELETE /api/sessions', () => {
@@ -67,7 +68,6 @@ describe('DELETE /api/sessions', () => {
     const res = await DELETE(appRequest('DELETE', '/api/sessions'));
     expect(res.status).toBe(401);
     expect(res.headers.get('content-type')).toBe('application/problem+json');
-    expect(bumpSessionEpoch).not.toHaveBeenCalled();
   });
 
   it('answers 403 for a request from another site, and ends nothing', async () => {
@@ -78,7 +78,7 @@ describe('DELETE /api/sessions', () => {
       }),
     );
     expect(res.status).toBe(403);
-    expect(bumpSessionEpoch).not.toHaveBeenCalled();
+    expect(sessionsOf(1)).toHaveLength(1);
   });
 
   it('answers 403 before saying anything about who is signed in', async () => {
@@ -90,40 +90,41 @@ describe('DELETE /api/sessions', () => {
     expect(res.status).toBe(403);
   });
 
-  it('moves the account to the next epoch, clears this cookie and answers 204', async () => {
+  it('ends every session of the account, clears this cookie and answers 204', async () => {
     await signIn();
     const res = await DELETE(appRequest('DELETE', '/api/sessions'));
     expect(res.status).toBe(204);
-    expect(bumpSessionEpoch).toHaveBeenCalledWith(1);
-    expect(epochs.get(1)).toBe(1);
+    expect(sessionsOf(1)).toHaveLength(0);
     expect(res.headers.get('set-cookie')).toContain(`${SESSION_COOKIE}=;`);
   });
 
   it('ends the session of another device too: its cookie stops working', async () => {
     await signIn();
-    // The "other device" keeps the same cookie.
+    const otherDevice = await sessionCookieFor({ id: 1 });
     expect(await getCurrentUser()).not.toBeNull();
     await DELETE(appRequest('DELETE', '/api/sessions'));
+    expect(sessionsOf(1)).toHaveLength(0);
+    expect(otherDevice).toContain(SESSION_COOKIE);
     expect(await getCurrentUser()).toBeNull();
   });
 
   it("leaves other people's sessions alone", async () => {
     await signIn();
-    epochs.set(2, 0);
+    await sessionCookieFor({ id: 2 });
     await DELETE(appRequest('DELETE', '/api/sessions'));
-    expect(epochs.get(2)).toBe(0);
+    expect(sessionsOf(2)).toHaveLength(1);
   });
 
-  it('lets the person sign in again afterwards under the new epoch', async () => {
+  it('lets the person sign in again afterwards', async () => {
     await signIn();
     await DELETE(appRequest('DELETE', '/api/sessions'));
-    jar.set(SESSION_COOKIE, await tokenFor({ id: 1 }, { ep: 1 }));
+    await signIn();
     expect(await getCurrentUser()).not.toBeNull();
   });
 
   it('answers 401 for a session that had already been ended', async () => {
-    epochs.set(1, 3);
-    jar.set(SESSION_COOKIE, await tokenFor({ id: 1 }, { ep: 2 }));
+    await signIn();
+    await DELETE(appRequest('DELETE', '/api/sessions'));
     const res = await DELETE(appRequest('DELETE', '/api/sessions'));
     expect(res.status).toBe(401);
   });

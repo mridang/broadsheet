@@ -52,7 +52,7 @@ export class SessionService {
       name: found.user.name,
       image: found.user.image,
     });
-    return { uid: row.id, authUserId: found.user.id };
+    return row ? { uid: row.id, authUserId: found.user.id } : null;
   }
 
   /**

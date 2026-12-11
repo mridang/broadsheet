@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { SITE_URL } from '@/domain/site';
+
 import {
   GET,
   OPTIONS,
@@ -18,8 +20,8 @@ describe('GET /.well-known/oauth-protected-resource', () => {
     const res = await get();
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
-      resource: 'https://app.test/mcp',
-      authorization_servers: ['https://app.test'],
+      resource: `${SITE_URL}/mcp`,
+      authorization_servers: [`${SITE_URL}/api/auth`],
     });
   });
 
@@ -27,7 +29,7 @@ describe('GET /.well-known/oauth-protected-resource', () => {
     const res = await get(['mcp']);
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
-      resource: 'https://app.test/mcp',
+      resource: `${SITE_URL}/mcp`,
     });
   });
 

@@ -134,11 +134,11 @@ describe('what each gate returns', () => {
 
 describe('a session that has been ended', () => {
   beforeEach(() => {
-    raw.prepare('UPDATE users SET session_epoch = 1 WHERE id = 1').run();
+    raw.prepare("DELETE FROM session WHERE user_id = 'app-user-1'").run();
   });
 
-  it('is still accepted by requireUid, which reads nothing from the database', async () => {
-    expect(await statusOf(await requireUid(request('GET')))).toBe('ok');
+  it('is refused by requireUid, which checks the session in the database', async () => {
+    expect(await statusOf(await requireUid(request('GET')))).toBe(401);
   });
 
   it('is refused by requireLiveUid', async () => {

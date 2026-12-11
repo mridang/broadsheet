@@ -58,22 +58,21 @@ export class UserRepository {
    *
    * @param authUserId - the sign-in user's id
    * @param profile - the sign-in user's profile
-   * @returns the app's row
+   * @returns the app's row, or undefined when the linked row is gone
    */
   public async linkedUserFor(
     authUserId: string,
     profile: Readonly<SignInProfile>,
-  ): Promise<User> {
+  ): Promise<User | undefined> {
     const [linked] = await this.#db
       .select({ appUserId: authUser.appUserId })
       .from(authUser)
       .where(eq(authUser.id, authUserId))
       .limit(1);
     if (typeof linked?.appUserId === 'number') {
-      const existing = await this.getUserById(linked.appUserId);
-      if (existing) {
-        return existing;
-      }
+      // A link that points at a person who is gone stays broken: claiming
+      // again would quietly make a new person out of an old session.
+      return this.getUserById(linked.appUserId);
     }
     const [link] = await this.#db
       .select({ subject: account.accountId })
