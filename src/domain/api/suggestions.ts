@@ -11,11 +11,7 @@
  */
 
 import { Api, ApiError } from '@/lib/api';
-import {
-  lazyCookieResolver,
-  liveUid,
-  requestCookieResolver,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parentIdOf } from '@/domain/api/answers';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { getDatabase } from '@/domain/db/client';

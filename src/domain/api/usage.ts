@@ -9,11 +9,7 @@
  */
 
 import { DAILY_LIMITS, usageDay } from '@/domain/assistant';
-import {
-  lazyCookieResolver,
-  liveUid,
-  requestCookieResolver,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { Api, ApiError } from '@/lib/api';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';

@@ -22,7 +22,7 @@ import { INSTRUCTIONS, SERVER_INFO } from './server-info';
 import { TOOLS } from './tool-definitions';
 import { callToolOrExplain } from './tool-calls';
 import { toolContext } from './tool-context';
-import type { ToolArgs } from '@/lib/mcp';
+import type { ListResourcesCallback } from '@modelcontextprotocol/server';
 import type { User } from '@/domain/repository';
 
 /** The scope challenge for a set of scopes; none when the tool names no scope. */
@@ -34,6 +34,9 @@ function scopeChallengeOf(scopes: readonly string[]) {
 }
 
 /** Runs one tool for a caller: the tool call's own result. */
+/** The SDK requires the list callback to be given, even when a template has none. */
+const unlisted = (): ListResourcesCallback | undefined => undefined;
+
 export type ToolRunner = typeof callToolOrExplain;
 
 /** The MCP server for a caller. */
@@ -78,7 +81,7 @@ export class McpServerFactory {
           const result = await this.#runTool(user, {
             name: tool.name,
             arguments: args,
-          } as ToolArgs);
+          });
           return {
             content: result.content.map((block) => ({ ...block })),
             ...(result.structuredContent
@@ -120,10 +123,12 @@ export class McpServerFactory {
         const match = resource.match;
         server.registerResource(
           resource.name,
-          new ResourceTemplate(resource.uriTemplate, { list: undefined }),
+          new ResourceTemplate(resource.uriTemplate, { list: unlisted() }),
           options,
           async (uri) => read(match(uri.href) ?? {}, uri.href),
         );
+      } else {
+        // A resource with no address to register is left out.
       }
     }
     // eslint-disable-next-line functional/no-loop-statements -- the server is built by registering each prompt in turn

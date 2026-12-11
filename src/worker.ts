@@ -27,15 +27,15 @@
  */
 
 import openNextHandler from '../.open-next/worker.js';
-import { serve } from './lib/core/http';
-import extraHandlers from './lib/core/worker-extras';
+import { WorkerServer } from './domain/http/worker-server';
+import extraHandlers from './domain/worker-extras';
 
-export * from './lib/core/worker-extras';
+export * from './domain/worker-extras';
 
 /** The Worker itself. */
 const handler: ExportedHandler<CloudflareEnv> = {
   async fetch(request, env, ctx) {
-    return serve(request, env, ctx, { app: openNextHandler });
+    return new WorkerServer({ app: openNextHandler }).handle(request, env, ctx);
   },
   ...extraHandlers,
 };

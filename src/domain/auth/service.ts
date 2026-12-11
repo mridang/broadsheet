@@ -13,7 +13,7 @@ import { ReturnPathPolicy } from './guards/return-path';
 import { SessionService } from './session';
 import { SignInService } from './sign-in';
 import { UserRepository } from './repository';
-import { session as sessionTable, user as authUser } from './schema';
+import { session, user } from './schema';
 import type { Auth, AuthConfig } from './better-auth';
 import type { Signed } from './session';
 import type { User } from './repository';
@@ -126,12 +126,12 @@ export class AuthService {
   public async appUserOf(authUserId: string): Promise<User | undefined> {
     const [found] = await this.#db
       .select({
-        email: authUser.email,
-        name: authUser.name,
-        image: authUser.image,
+        email: user.email,
+        name: user.name,
+        image: user.image,
       })
-      .from(authUser)
-      .where(eq(authUser.id, authUserId))
+      .from(user)
+      .where(eq(user.id, authUserId))
       .limit(1);
     return found ? this.users.linkedUserFor(authUserId, found) : undefined;
   }
@@ -160,13 +160,13 @@ export class AuthService {
    */
   public async endAllSessions(uid: number): Promise<void> {
     const linked = await this.#db
-      .select({ id: authUser.id })
-      .from(authUser)
-      .where(eq(authUser.appUserId, uid));
-    for (const row of linked) {
-      await this.#db
-        .delete(sessionTable)
-        .where(eq(sessionTable.userId, row.id));
-    }
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.appUserId, uid));
+    await Promise.all(
+      linked.map((row) =>
+        this.#db.delete(session).where(eq(session.userId, row.id)),
+      ),
+    );
   }
 }

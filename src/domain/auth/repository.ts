@@ -9,8 +9,8 @@
 import { and, eq } from 'drizzle-orm';
 
 import { seedDefaults } from '@/domain/account';
-import { account, user as authUser } from './schema';
 import { users } from '@/domain/db/schema';
+import { account, user } from './schema';
 import type { Database } from '@/domain/db/client';
 
 /** One of the app's people, as the `users` table holds them. */
@@ -65,9 +65,9 @@ export class UserRepository {
     profile: Readonly<SignInProfile>,
   ): Promise<User | undefined> {
     const [linked] = await this.#db
-      .select({ appUserId: authUser.appUserId })
-      .from(authUser)
-      .where(eq(authUser.id, authUserId))
+      .select({ appUserId: user.appUserId })
+      .from(user)
+      .where(eq(user.id, authUserId))
       .limit(1);
     if (typeof linked?.appUserId === 'number') {
       // A link that points at a person who is gone stays broken: claiming
@@ -86,9 +86,9 @@ export class UserRepository {
     }
     const { row, created } = await this.#claim(link.subject, profile);
     await this.#db
-      .update(authUser)
+      .update(user)
       .set({ appUserId: row.id })
-      .where(eq(authUser.id, authUserId));
+      .where(eq(user.id, authUserId));
     if (created) {
       await seedDefaults(row.id);
     }

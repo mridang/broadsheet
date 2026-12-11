@@ -9,6 +9,11 @@
 
 import { requireMcpAuth } from '@better-auth/mcp';
 
+import { MCP_RESOURCE } from '@/domain/auth/better-auth';
+import { OriginPolicy, McpEndpoint } from '@/lib/mcp';
+import { errorContext } from '@/utils/tracing';
+import { errorMessage, logError } from '@/utils/log';
+import { services } from '@/domain/services';
 import { SCOPE_READ } from './app';
 import {
   MAX_BODY_BYTES,
@@ -18,13 +23,8 @@ import {
 import { McpServerFactory } from './server';
 import { callToolOrExplain } from './tool-calls';
 import { extraOrigins } from './env';
-import { MCP_RESOURCE } from '@/domain/auth/better-auth';
-import { OriginPolicy, McpEndpoint } from '@/lib/mcp';
-import { errorContext } from '@/utils/tracing';
-import { errorMessage, logError } from '@/utils/log';
 import type { Token } from '@/lib/mcp';
 import type { AuthService } from '@/domain/auth/service';
-import { services } from '@/domain/services';
 import type { User } from '@/domain/repository';
 
 /** Hosts of the assistants that connect to the endpoint, which may call it from a browser. */
@@ -126,8 +126,7 @@ async function callerOf(
   return caller;
 }
 
-let built:
-  { readonly auth: AuthService; readonly service: McpService } | undefined;
+const built = new WeakMap<AuthService, McpService>();
 
 /**
  * The MCP endpoint for the current services. Built here rather than in
@@ -138,8 +137,11 @@ let built:
  */
 export function mcpService(): McpService {
   const { auth } = services();
-  if (built?.auth !== auth) {
-    built = { auth, service: new McpService({ auth }) };
+  const existing = built.get(auth);
+  if (existing) {
+    return existing;
   }
-  return built.service;
+  const made = new McpService({ auth });
+  built.set(auth, made);
+  return made;
 }

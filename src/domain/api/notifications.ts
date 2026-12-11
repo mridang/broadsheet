@@ -6,11 +6,7 @@
  */
 
 import { Api, ApiError } from '@/lib/api';
-import {
-  lazyCookieResolver,
-  liveUid,
-  requestCookieResolver,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import {

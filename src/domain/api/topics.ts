@@ -5,11 +5,7 @@
  */
 
 import { Api } from '@/lib/api';
-import {
-  lazyCookieResolver,
-  liveUid,
-  requestCookieResolver,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { TOPICS } from '@/domain/topics';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 

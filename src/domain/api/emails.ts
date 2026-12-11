@@ -9,11 +9,7 @@
  * `mailto:` link instead.
  */
 
-import {
-  lazyCookieResolver,
-  requestCookieResolver,
-  sessionUser,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, sessionUser } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { parseEmailInput } from '@/domain/api/outbound-resource';
 import { escapeXml } from '@/domain/atom';

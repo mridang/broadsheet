@@ -8,9 +8,9 @@
 
 import { NextResponse } from 'next/server';
 
-import { SameOriginPolicy } from './same-origin';
 import { appOrigins } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
+import { SameOriginPolicy } from './same-origin';
 import type { User } from '@/domain/repository';
 
 /**

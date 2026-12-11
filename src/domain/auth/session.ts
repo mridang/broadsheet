@@ -79,7 +79,8 @@ export class SessionService {
    * @returns the id, or null
    */
   public async sessionUid(headers: Headers): Promise<number | null> {
-    return (await this.signedIn(headers))?.uid ?? null;
+    const signed = await this.signedIn(headers);
+    return signed?.uid ?? null;
   }
 
   /**
@@ -89,6 +90,7 @@ export class SessionService {
    * @returns the id, or null
    */
   public async liveSessionUid(headers: Headers): Promise<number | null> {
-    return (await this.signedIn(headers, true))?.uid ?? null;
+    const signed = await this.signedIn(headers, true);
+    return signed?.uid ?? null;
   }
 }

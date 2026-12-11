@@ -18,12 +18,7 @@ export interface Services {
 }
 
 /** The services, and the settings they were built from. */
-interface Built {
-  readonly env: CloudflareEnv;
-  readonly services: Services;
-}
-
-let built: Built | undefined;
+const built = new WeakMap<object, Services>();
 
 /**
  * Build the services from the database and the settings of the Worker.
@@ -36,14 +31,14 @@ function build(env: CloudflareEnv, db: Database): Services {
   const auth = new AuthService({
     db,
     config: {
-      secret: env.SESSION_SECRET ?? '',
+      secret: env.SESSION_SECRET,
       google: {
-        clientId: env.GOOGLE_OAUTH_CLIENT_ID ?? '',
-        clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET ?? '',
+        clientId: env.GOOGLE_OAUTH_CLIENT_ID,
+        clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET,
       },
     },
     origins: appOrigins,
-    fetcher: (input, init) => fetch(input, init),
+    fetcher: async (input, init) => fetch(input, init),
   });
   return { auth };
 }
@@ -56,8 +51,11 @@ function build(env: CloudflareEnv, db: Database): Services {
  */
 export function services(): Services {
   const env = runtime.env();
-  if (built?.env !== env) {
-    built = { env, services: build(env, getDatabase()) };
+  const existing = built.get(env);
+  if (existing) {
+    return existing;
   }
-  return built.services;
+  const made = build(env, getDatabase());
+  built.set(env, made);
+  return made;
 }

@@ -10,11 +10,7 @@ import {
   briefingResource,
   parseBriefingQuery,
 } from '@/domain/api/briefing-resource';
-import {
-  lazyCookieResolver,
-  liveUid,
-  requestCookieResolver,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { parseBriefedStories } from '@/domain/briefing';

@@ -45,7 +45,7 @@ async function signed(value: string, secret: string): Promise<string> {
     key,
     new TextEncoder().encode(value),
   );
-  const base64 = btoa(String.fromCharCode(...new Uint8Array(mac)));
+  const base64 = btoa(String.fromCodePoint(...new Uint8Array(mac)));
   return encodeURIComponent(`${value}.${base64}`);
 }
 
@@ -57,9 +57,7 @@ export async function tokenFor(
   person: Readonly<{ id: number; email?: string }>,
   options: Readonly<{ exp?: number; secret?: string }> = {},
 ): Promise<string> {
-  const db = createDatabase(
-    (runtime.env() as unknown as { DB: D1Database }).DB,
-  );
+  const db = createDatabase(runtime.env().DB);
   const authUserId = `app-user-${person.id}`;
   const now = new Date();
   await db
@@ -78,14 +76,17 @@ export async function tokenFor(
   const expiresAt = options.exp
     ? new Date(options.exp * 1000)
     : new Date(now.getTime() + 24 * 60 * 60 * 1000);
-  await db.insert(session).values({
-    id: crypto.randomUUID(),
-    token,
-    userId: authUserId,
-    expiresAt,
-    createdAt: now,
-    updatedAt: now,
-  });
+  await db
+    .insert(session)
+    .values({
+      id: crypto.randomUUID(),
+      token,
+      userId: authUserId,
+      expiresAt,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .run();
   return signed(token, options.secret ?? SESSION_SECRET);
 }
 

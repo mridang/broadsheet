@@ -63,10 +63,8 @@ const sessionsOf = (id: number) =>
 
 /** Sign this browser in as person `id`. */
 async function signIn(id = 1): Promise<void> {
-  jar.set(
-    SESSION_COOKIE,
-    (await sessionCookieFor({ id })).slice(`${SESSION_COOKIE}=`.length),
-  );
+  const cookie = await sessionCookieFor({ id });
+  jar.set(SESSION_COOKIE, cookie.slice(`${SESSION_COOKIE}=`.length));
 }
 
 describe('DELETE /api/sessions', () => {

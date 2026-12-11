@@ -110,12 +110,18 @@ export default async function ConsentPage({
                   type="radio"
                   name="access"
                   value="write"
+                  aria-label="Read and change"
                   defaultChecked
                 />
                 Read and change
               </label>
               <label className="flex items-center gap-2">
-                <input type="radio" name="access" value="read" />
+                <input
+                  type="radio"
+                  name="access"
+                  value="read"
+                  aria-label="Read only"
+                />
                 Read only
               </label>
             </fieldset>

@@ -43,9 +43,10 @@ export const requestCookieResolver: CurrentUserResolver = {
  */
 export function lazyCookieResolver(): CurrentUserResolver {
   return {
-    currentUid: (request) => requestCookieResolver.currentUid(request),
-    currentLiveUid: (request) => requestCookieResolver.currentLiveUid(request),
-    currentUser: (request) => requestCookieResolver.currentUser(request),
+    currentUid: async (request) => requestCookieResolver.currentUid(request),
+    currentLiveUid: async (request) =>
+      requestCookieResolver.currentLiveUid(request),
+    currentUser: async (request) => requestCookieResolver.currentUser(request),
   };
 }
 

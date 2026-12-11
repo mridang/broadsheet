@@ -5,11 +5,7 @@
  * Each runs as the signed-in person, as the feed controllers do.
  */
 
-import {
-  lazyCookieResolver,
-  liveUid,
-  requestCookieResolver,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import {
   classifierResource,
   parseClassifierInput,

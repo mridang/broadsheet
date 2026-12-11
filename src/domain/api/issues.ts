@@ -14,11 +14,7 @@ import {
   parseIssueRequest,
 } from '@/domain/api/issue-resource';
 import { Api, ApiError } from '@/lib/api';
-import {
-  lazyCookieResolver,
-  liveUid,
-  requestCookieResolver,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { idOf } from '@/domain/api/feeds';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';

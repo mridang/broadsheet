@@ -18,11 +18,7 @@ import {
   parentIdOf,
   questionBody,
 } from '@/domain/api/answers';
-import {
-  lazyCookieResolver,
-  liveUid,
-  requestCookieResolver,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import {
   conversationResource,
   conversationSummaryResource,

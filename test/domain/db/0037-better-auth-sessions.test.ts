@@ -2,12 +2,15 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
+import { compareText } from '@/domain/intl';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import type { DatabaseSync } from 'node:sqlite';
 
 const MIGRATION = '0037_better_auth_sessions.sql';
-const BEFORE = APP_MIGRATIONS.filter((file) => file < MIGRATION);
+const BEFORE = APP_MIGRATIONS.filter(
+  (file) => compareText(file, MIGRATION) < 0,
+);
 
 let raw: DatabaseSync;
 let before: Record<string, number>;

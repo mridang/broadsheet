@@ -19,11 +19,7 @@ import {
   parseQuestion,
 } from '@/domain/assistant';
 import { budget, overBudget } from '@/domain/api/usage';
-import {
-  lazyCookieResolver,
-  liveUid,
-  requestCookieResolver,
-} from '@/domain/api/auth';
+import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { Api, ApiError } from '@/lib/api';
 import { problemResponse } from '@/lib/endpoint';

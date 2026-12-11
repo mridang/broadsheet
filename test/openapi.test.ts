@@ -566,7 +566,7 @@ describe('openapi.json', () => {
     const routes = [...handlers.keys()].filter(
       (key) =>
         !ALIASES.has(key) &&
-        !NOT_REST.some((prefix) => key.split(' ')[1]!.startsWith(prefix)),
+        !NOT_REST.some((prefix) => key.split(' ', 2)[1]!.startsWith(prefix)),
     );
     expect(
       routes

@@ -27,10 +27,13 @@ beforeEach(() => {
 afterEach(() => restore());
 
 /** A reply from the server: its `result`, or its `error`. */
-type Reply = {
-  readonly result?: unknown;
-  readonly error?: { readonly code: number };
-};
+const replySchema = z.looseObject({
+  id: z.number().optional(),
+  result: z.unknown().optional(),
+  error: z.looseObject({ code: z.number() }).optional(),
+});
+
+type Reply = z.infer<typeof replySchema>;
 
 /**
  * A connected session with the app's MCP server for `user`, over the SDK's
@@ -41,19 +44,24 @@ async function connect() {
   const [client, server] = InMemoryTransport.createLinkedPair();
   const waiting = new Map<number, (reply: Reply) => void>();
   let nextId = 1;
-  client.onmessage = (message) => {
-    const id = (message as { id?: number }).id;
-    if (id !== undefined) {
-      waiting.get(id)?.(message as Reply);
-    }
-  };
+  // The SDK's in-memory transport takes its handler as an `onmessage` property,
+  // not as an event listener, so the handler is installed with `Object.assign`.
+  Object.assign(client, {
+    onmessage: (message: unknown) => {
+      const reply = replySchema.parse(message);
+      if (reply.id !== undefined) {
+        waiting.get(reply.id)?.(reply);
+      }
+    },
+  });
   await new McpServerFactory().create(user).connect(server);
   await client.start();
-  const call = (method: string, params: Record<string, unknown> = {}) =>
+  const call = async (method: string, params: Record<string, unknown> = {}) =>
     new Promise<Reply>((resolve) => {
-      const id = nextId++;
+      const id = nextId;
+      nextId += 1;
       waiting.set(id, resolve);
-      void client.send({ jsonrpc: '2.0', id, method, params } as never);
+      void client.send({ jsonrpc: '2.0', id, method, params });
     });
   const initialized = await call('initialize', {
     protocolVersion: '2025-06-18',
@@ -63,7 +71,7 @@ async function connect() {
   await client.send({
     jsonrpc: '2.0',
     method: 'notifications/initialized',
-  } as never);
+  });
   return { call, initialized };
 }
 
@@ -105,9 +113,10 @@ describe('the handshake', () => {
 describe('tools/list', () => {
   it('advertises every registered tool, and nothing else', async () => {
     const session = await connect();
+    const tools = await resultOf(session, 'tools/list');
     const listed = z
       .array(z.looseObject({ name: z.string() }))
-      .parse((await resultOf(session, 'tools/list'))['tools'])
+      .parse(tools['tools'])
       .map((tool) => tool.name);
     expect(listed.toSorted(compareText)).toEqual(
       [...TOOL_REGISTRY.names].toSorted(compareText),
@@ -217,11 +226,12 @@ describe('resources', () => {
 describe('prompts', () => {
   it('lists each prompt with its arguments', async () => {
     const session = await connect();
+    const prompts = await resultOf(session, 'prompts/list');
     const listed = z
       .array(
         z.looseObject({ name: z.string(), arguments: z.array(z.unknown()) }),
       )
-      .parse((await resultOf(session, 'prompts/list'))['prompts']);
+      .parse(prompts['prompts']);
     expect(
       listed.find((prompt) => prompt.name === 'research_topic')?.arguments,
     ).toEqual([expect.objectContaining({ name: 'topic', required: true })]);
