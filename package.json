@@ -112,12 +112,12 @@
     "jest-runtime": {
       "glob": "^14.0.4"
     },
+    "terser": "5.51.4",
     "test-exclude": {
       "glob": "^7.2.3"
     },
     "unified-engine": {
       "glob": "^14.0.4"
-    },
-    "terser": "5.51.4"
+    }
   }
 }
