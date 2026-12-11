@@ -34,3 +34,10 @@ src/domain/
 - Views are not part of a module. Modules and workflows never import a view. Files that this file lists as byte-identical across the sibling apps keep their paths and import no module or workflow, and `src/domain/mcp` stays where it is.
 
 The lint rules in `eslint.config.mjs` enforce the import limits for each module in `src/domain/modules`. Add a module's name to them when you create it. While the split is in progress, `src/domain/repository.ts` is a facade that delegates to the module services.
+
+### Documented exceptions
+
+- `src/domain/shapes.ts` holds the types and pure helpers that more than one module needs. It is a leaf: it imports only the schema and `@/lib`, and modules may import it. A later step moves each shape into its owning module.
+- `src/domain/workflows/read-models/*.ts` hold the existing SQL that joins the tables of more than one module (the `feeds` and `reading` areas). The queries are unchanged, because removing the joins needs a schema change. They are the only workflow files that touch the schema, and a later step can replace them with copied data.
+- Atomic `db.batch` writes keep their batch whole inside the one class that owns them: `mergeSource`, `writeEdition`, `writeWindowClusters`, `retagSaves`, `markAllRead` and `savePromptScores`.
+- `src/domain/repository.ts` is a temporary facade; it is removed when the last caller moves to `services()`.

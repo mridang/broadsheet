@@ -84,6 +84,7 @@ export default [
     // Large modules kept whole: src/domain/repository.ts (issue 20) awaits a split; the tests mirror a large source or hold large spec data.
     files: [
       'src/domain/repository.ts',
+      'src/domain/workflows/read-models/*.ts',
       'test/domain/db/oauth.test.ts',
       'test/domain/repository.test.ts',
       'test/openapi.test.ts',
@@ -167,6 +168,254 @@ export default [
                 '@/domain/modules/*',
                 '!@/domain/modules/preferences',
                 '!@/domain/modules/preferences/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/modules/identity/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/identity',
+                '!@/domain/modules/identity/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/modules/sources/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/sources',
+                '!@/domain/modules/sources/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/modules/subscriptions/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/subscriptions',
+                '!@/domain/modules/subscriptions/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/modules/articles/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/articles',
+                '!@/domain/modules/articles/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/modules/reading/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/reading',
+                '!@/domain/modules/reading/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/modules/filters/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/filters',
+                '!@/domain/modules/filters/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/modules/editions/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/editions',
+                '!@/domain/modules/editions/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/modules/assistant/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/assistant',
+                '!@/domain/modules/assistant/**',
               ],
               message: 'A module never imports another module.',
             },
