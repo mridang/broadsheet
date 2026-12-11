@@ -51,6 +51,7 @@ export function createSearchesCollection(
     .on('GET', {
       list: true,
       headers: { 'Cache-Control': 'no-store' },
+      view: (search: SavedSearch) => searchResource(search),
       handle: async ({ caller, page }) => {
         const searches = await new Repository(getDatabase()).listSearches(
           caller.uid,

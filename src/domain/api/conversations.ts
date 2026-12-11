@@ -221,13 +221,17 @@ export function createConversationSuggestions(
     auth: signedIn(resolver),
     origin: (request) => appOrigins.of(request),
   }).on('GET', {
-    list: true,
     headers: PRIVATE,
-    handle: async ({ caller: uid }) => ({
-      items: starterQuestions(
+    handle: async ({ request, caller: uid }) => {
+      const url = new URL(request.url);
+      const items = starterQuestions(
         await new Repository(getDatabase()).archiveSummary(uid),
-      ),
-    }),
+      );
+      return {
+        self: `${appOrigins.of(request)}${url.pathname}${url.search}`,
+        items,
+      };
+    },
   });
 }
 

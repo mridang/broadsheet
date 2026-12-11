@@ -130,6 +130,7 @@ const ALIASES = new Set([
 
 /** The prefixes of everything that is not REST and so is not in the spec. */
 const NOT_REST = [
+  '/api/auth',
   '/auth',
   '/oauth',
   '/.well-known',
@@ -179,6 +180,7 @@ const handlers = new Map<string, Handler>();
  */
 const ROUTES = new Map<string, () => Promise<Record<string, unknown>>>(
   Object.entries({
+    'auth/[...all]/route': async () => import('@/app/api/auth/[...all]/route'),
     'articles/[id]/answers/route': async () =>
       import('@/app/api/articles/[id]/answers/route'),
     'articles/[id]/emails/route': async () =>
@@ -561,7 +563,11 @@ describe('openapi.json', () => {
   });
 
   it('has an operation for every route under /api, and a route for every operation', () => {
-    const routes = [...handlers.keys()].filter((key) => !ALIASES.has(key));
+    const routes = [...handlers.keys()].filter(
+      (key) =>
+        !ALIASES.has(key) &&
+        !NOT_REST.some((prefix) => key.split(' ')[1]!.startsWith(prefix)),
+    );
     expect(
       routes
         .filter((key) => !operations.has(key))
