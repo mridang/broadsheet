@@ -51,6 +51,8 @@ function build(
     providers: { google: config.google },
     trustedProviders: ['google'],
     scopes: ['openid', SCOPE_READ, SCOPE_WRITE],
+    // Assistants register themselves at /api/auth/oauth2/register, as they did at /oauth/register.
+    dynamicClientRegistration: true,
     resource: MCP_RESOURCE,
     pages: { login: '/login', consent: '/oauth/consent' },
     clientMetadata: {
