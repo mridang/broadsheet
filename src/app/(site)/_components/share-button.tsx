@@ -2,12 +2,10 @@
 
 import { useId, useRef, useState } from 'react';
 
-import { problemText } from '@/components/api/problem-message';
+import { problemText } from '@/domain/http/problem';
 import { setShared } from '@/app/(site)/_components/story-requests';
-import { CHIP } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { HINT } from '@/components/ui/field';
-import { Menu } from '@/components/ui/menu';
+import { CHIP, HINT, Menu } from '@/domain/site/views/look';
+import { Button } from '@/lib/ui';
 import type { ReactElement } from 'react';
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { FeedSettingsForm } from '@/app/(site)/feeds/_components/feed-settings-form';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const form = (muted: boolean, sectionId: number | null) =>
   html(

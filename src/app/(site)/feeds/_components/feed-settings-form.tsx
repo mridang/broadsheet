@@ -4,9 +4,8 @@ import { z } from 'zod';
 import { editFeed } from '@/app/(site)/feeds/_components/feed-requests';
 
 import { useFeedAction } from '@/app/(site)/feeds/_components/use-feed-action';
-import { buttonClass } from '@/components/ui/button';
-import { CHECK_LABEL } from '@/components/ui/field';
-import { ErrorText } from '@/components/ui/notice';
+import { buttonClass } from '@/lib/ui';
+import { CHECK_LABEL, ErrorText } from '@/domain/site/views/look';
 import type { SubmitEvent, ReactElement } from 'react';
 
 /** The fields the feed settings form posts. */

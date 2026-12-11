@@ -6,7 +6,7 @@
  * asked and throws a `ProblemError` with the server's words when it refused.
  */
 
-import { ensureOk } from '@/components/api/problem-message';
+import { ensureOk } from '@/domain/http/problem';
 
 /** What a story can be trained on. */
 export type TrainKind =

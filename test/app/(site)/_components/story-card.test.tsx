@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { StoryCard, StoryMenuItems } from '@/app/(site)/_components/story-card';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 import { fixtureArticle } from '../../../domain/fixtures';
 import type { Article } from '@/domain/repository';
 

@@ -17,10 +17,14 @@ import { Repository } from '@/domain/repository';
 import { pictureSrc } from '@/domain/render/pictures';
 import { getCurrentUser } from '@/domain/session';
 import { imageSigner } from '@/domain/images/runtime';
-import { ButtonLink } from '@/components/ui/button';
-import { CHIP } from '@/components/ui/badge';
-import { EmptyState, ErrorText } from '@/components/ui/notice';
-import { PageHeader, PageSection } from '@/components/ui/page-header';
+import { ButtonLink } from '@/lib/ui';
+import {
+  CHIP,
+  EmptyState,
+  ErrorText,
+  PageHeader,
+  PageSection,
+} from '@/domain/site/views/look';
 import { countOf } from '@/domain/intl';
 import type { TrendingKind } from '@/domain/repository';
 import type { Tab } from '@/app/(site)/discover/_components/discover-tabs';

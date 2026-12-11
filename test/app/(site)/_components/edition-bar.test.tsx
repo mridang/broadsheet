@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ArchiveLinks, EditionBar } from '@/app/(site)/_components/edition-bar';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 const days = ['2026-11-03', '2026-11-02', '2026-11-01'];
 

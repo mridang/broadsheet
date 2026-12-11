@@ -26,9 +26,8 @@ import { frontPageRivers } from '@/domain/rivers';
 import { KeyboardShortcuts } from '@/app/(site)/_components/keyboard-shortcuts';
 import { TopicPicker } from '@/app/(site)/_components/topic-picker';
 import { TOPICS } from '@/domain/topics';
-import { buttonClass } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/notice';
-import { PageHeader } from '@/components/ui/page-header';
+import { buttonClass } from '@/lib/ui';
+import { EmptyState, PageHeader } from '@/domain/site/views/look';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';

@@ -12,7 +12,7 @@ import {
   refreshFeeds,
   unfollowFeed,
 } from '@/app/(site)/feeds/_components/feed-requests';
-import { ProblemError } from '@/components/api/problem-message';
+import { ProblemError } from '@/domain/http/problem';
 
 afterEach(() => {
   jest.restoreAllMocks();

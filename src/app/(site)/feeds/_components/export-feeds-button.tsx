@@ -1,8 +1,8 @@
 'use client';
 
 import { fetchOpml } from '@/app/(site)/feeds/_components/feed-requests';
-import { useApiAction } from '@/components/api/use-api-action';
-import { buttonClass } from '@/components/ui/button';
+import { useApiAction } from '@/domain/http/views';
+import { buttonClass } from '@/lib/ui';
 import type { ReactElement } from 'react';
 
 /** "Export OPML": download the followed feeds, sections as folders. */

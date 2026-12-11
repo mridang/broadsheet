@@ -1,6 +1,6 @@
 'use client';
 
-import { buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/lib/ui';
 
 import { BRAND_NAME, ERROR_REASSURANCE } from '@/app/_brand';
 import type { ReactElement } from 'react';

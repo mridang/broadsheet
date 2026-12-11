@@ -4,7 +4,7 @@ import {
   editedTitle,
   FeedTitleEditor,
 } from '@/app/(site)/feeds/_components/feed-title-editor';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const LINKS_THE_NAME_TO_PATTERN = /<a[^>]*href="\/feeds\/3"[^>]*>a.test<\/a>/u;
 

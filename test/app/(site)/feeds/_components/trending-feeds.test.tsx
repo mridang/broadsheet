@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { TrendingFeeds } from '@/app/(site)/feeds/_components/trending-feeds';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 describe('TrendingFeeds', () => {
   it('prints nothing when nothing is trending', () => {

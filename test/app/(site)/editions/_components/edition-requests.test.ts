@@ -5,7 +5,7 @@ import {
   editEdition,
   removeEdition,
 } from '@/app/(site)/editions/_components/edition-requests';
-import { ProblemError } from '@/components/api/problem-message';
+import { ProblemError } from '@/domain/http/problem';
 
 afterEach(() => {
   jest.restoreAllMocks();

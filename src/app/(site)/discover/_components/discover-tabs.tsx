@@ -1,4 +1,4 @@
-import { Tabs } from '@/components/ui/tabs';
+import { Tabs } from '@/domain/site/views/look';
 import type { ReactElement } from 'react';
 
 /** The places to discover feeds, in the order the tabs show them. */

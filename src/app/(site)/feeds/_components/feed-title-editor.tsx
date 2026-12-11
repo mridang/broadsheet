@@ -5,9 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { editFeed } from '@/app/(site)/feeds/_components/feed-requests';
 import { useFeedAction } from '@/app/(site)/feeds/_components/use-feed-action';
-import { buttonClass, IconButton, TextLink } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icons';
-import { ErrorText } from '@/components/ui/notice';
+import { buttonClass } from '@/lib/ui';
+import {
+  IconButton,
+  TextLink,
+  Icon,
+  ErrorText,
+} from '@/domain/site/views/look';
 import type { KeyboardEvent, ReactElement, SubmitEvent } from 'react';
 
 /** The one field the rename form posts. */

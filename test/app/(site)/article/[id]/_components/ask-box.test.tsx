@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { AskBox } from '@/app/(site)/article/[id]/_components/ask-box';
 import { ANSWER_MODELS, PRESET_QUESTIONS } from '@/domain/assistant';
-import { html } from '../../../../../components/render';
+import { html } from '../../../../../helpers/render';
 
 describe('AskBox', () => {
   it('offers the preset questions as buttons', () => {

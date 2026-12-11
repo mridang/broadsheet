@@ -2,13 +2,19 @@
 
 import { useRef, useState } from 'react';
 import { z } from 'zod';
-import { Chip } from '@/components/ui/badge';
-import { SectionHeader } from '@/components/ui/page-header';
+import {
+  Chip,
+  SectionHeader,
+  CARD,
+  CHECK_LABEL,
+  SMALL_FIELD,
+  ErrorText,
+} from '@/domain/site/views/look';
 
 import { askArticle } from '@/app/(site)/article/[id]/_components/answer-requests';
-import { useApiAction } from '@/components/api/use-api-action';
+import { useApiAction } from '@/domain/http/views';
 import { VoiceButton } from '@/app/(site)/article/[id]/_components/voice-button';
-import { Markdown } from '@/components/site/markdown';
+import { Markdown } from '@/domain/site/views/markdown';
 import {
   ANSWER_MODELS,
   isAnswerModelName,
@@ -16,9 +22,7 @@ import {
   MAX_QUESTION_LENGTH,
   PRESET_QUESTIONS,
 } from '@/domain/assistant';
-import { Button } from '@/components/ui/button';
-import { CARD, CHECK_LABEL, SMALL_FIELD } from '@/components/ui/field';
-import { ErrorText } from '@/components/ui/notice';
+import { Button } from '@/lib/ui';
 import { countOf } from '@/domain/intl';
 import type { AnswerModelName } from '@/domain/assistant';
 import type {

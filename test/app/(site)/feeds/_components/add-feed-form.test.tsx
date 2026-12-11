@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { AddFeedForm } from '@/app/(site)/feeds/_components/add-feed-form';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const ADDS_A_FEED_FROM_PATTERN = /<form class="[^"]*">/u;
 

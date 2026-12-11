@@ -8,11 +8,13 @@ import { ShareRepository } from '@/domain/shares';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { storedDate } from '@/domain/intl';
 import { ShareButton } from '@/app/(site)/_components/share-button';
-import { StoryRow } from '@/components/stories/story-row';
-import { EmptyState } from '@/components/ui/notice';
-import { PageHeader } from '@/components/ui/page-header';
-import { Tabs } from '@/components/ui/tabs';
-import { TextLink } from '@/components/ui/button';
+import { StoryRow } from '@/domain/stories/views';
+import {
+  EmptyState,
+  PageHeader,
+  Tabs,
+  TextLink,
+} from '@/domain/site/views/look';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';

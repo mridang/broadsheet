@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { Rivers } from '@/app/(site)/_components/rivers';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 import { fixtureArticle } from '../../../domain/fixtures';
 
 const river = (id: number, side: 'left' | 'right') => ({

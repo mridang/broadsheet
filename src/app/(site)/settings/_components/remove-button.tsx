@@ -1,8 +1,8 @@
 'use client';
 
-import { useApiAction } from '@/components/api/use-api-action';
-import { buttonClass } from '@/components/ui/button';
-import { ErrorText } from '@/components/ui/notice';
+import { useApiAction } from '@/domain/http/views';
+import { buttonClass } from '@/lib/ui';
+import { ErrorText } from '@/domain/site/views/look';
 import type { ReactElement } from 'react';
 
 /** A "Remove" on a settings row: runs `remove`, then reloads to show the change. */

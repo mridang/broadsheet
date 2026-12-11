@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { SearchForm } from '@/app/(site)/discover/_components/search-form';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const SEARCHES_WITH_A_PLAIN_PATTERN =
   /<form[^>]*action="\/discover"[^>]*method="get"/u;

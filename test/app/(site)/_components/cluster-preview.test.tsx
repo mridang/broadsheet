@@ -5,7 +5,7 @@ import {
   ClusterPreview,
   clusterPictures,
 } from '@/app/(site)/_components/cluster-preview';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 import type { Sibling } from '@/domain/render/layout';
 
 const SHOWS_PICTURES_AND_OPENINGS_PATTERN =

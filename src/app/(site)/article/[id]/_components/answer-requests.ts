@@ -5,7 +5,7 @@
  * throws a `ProblemError` carrying the server's own words when it refused.
  */
 
-import { ensureOk } from '@/components/api/problem-message';
+import { ensureOk } from '@/domain/http/problem';
 
 /** An earlier turn a follow-up builds on. */
 export interface AskTurn {

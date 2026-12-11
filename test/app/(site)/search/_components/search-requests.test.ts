@@ -4,7 +4,7 @@ import {
   removeSearch,
   saveSearch,
 } from '@/app/(site)/search/_components/search-requests';
-import { ProblemError } from '@/components/api/problem-message';
+import { ProblemError } from '@/domain/http/problem';
 
 afterEach(() => {
   jest.restoreAllMocks();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { DeleteConversationButton } from '@/app/(site)/assistant/_components/delete-conversation-button';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const IS_A_BUTTON_THAT_PATTERN =
   /<button type="button" class="[^"]*">Delete<\/button>/u;

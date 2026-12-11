@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { BRAND_NAME } from '@/app/_brand';
-import { Eyebrow, Heading } from '@/components/ui/layout';
+import { Eyebrow, Heading } from '@/lib/ui';
 import { formatDay } from '@/domain/intl';
 import type { ReactElement, ReactNode } from 'react';
 

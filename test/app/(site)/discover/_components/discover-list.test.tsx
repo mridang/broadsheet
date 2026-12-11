@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { DiscoverList } from '@/app/(site)/discover/_components/discover-list';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const SHOWS_EACH_FEED_WITH_PATTERN =
   /<a[^>]*href="https:\/\/a\.test\/"[^>]*>A show<\/a>/u;

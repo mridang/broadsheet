@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { RemoveSectionButton } from '@/app/(site)/feeds/_components/remove-section-button';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const REMOVES_A_SECTION_OR_PATTERN =
   /^<div class="[^"]*"><button type="button" class="[^"]*">Remove<\/button><button type="button" class="[^"]*">Remove with feeds<\/button><\/div>$/u;

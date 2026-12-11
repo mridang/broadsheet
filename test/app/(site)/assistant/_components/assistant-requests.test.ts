@@ -5,7 +5,7 @@ import {
   sendMessage,
   startConversation,
 } from '@/app/(site)/assistant/_components/assistant-requests';
-import { ProblemError } from '@/components/api/problem-message';
+import { ProblemError } from '@/domain/http/problem';
 
 afterEach(() => {
   jest.restoreAllMocks();

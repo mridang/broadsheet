@@ -3,10 +3,8 @@
 import { followFeed } from '@/app/(site)/feeds/_components/feed-requests';
 import { useFeedAction } from '@/app/(site)/feeds/_components/use-feed-action';
 import { hostOf } from '@/domain/render/tiers';
-import { buttonClass } from '@/components/ui/button';
-import { List } from '@/components/ui/card';
-import { ErrorText } from '@/components/ui/notice';
-import { PageSection } from '@/components/ui/page-header';
+import { buttonClass } from '@/lib/ui';
+import { List, ErrorText, PageSection } from '@/domain/site/views/look';
 import { countOf } from '@/domain/intl';
 import type { ReactElement } from 'react';
 

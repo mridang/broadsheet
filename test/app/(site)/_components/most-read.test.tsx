@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { MostRead } from '@/app/(site)/_components/most-read';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 import { fixtureArticle } from '../../../domain/fixtures';
 import type { ArticleSummary } from '@/domain/repository';
 

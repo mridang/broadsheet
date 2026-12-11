@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { AddSectionForm } from '@/app/(site)/feeds/_components/add-section-form';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 describe('AddSectionForm', () => {
   it('asks for a required name and offers to add it', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { SuggestedFeeds } from '@/app/(site)/feeds/_components/suggested-feeds';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const LISTS_EACH_SUGGESTION_WITH_PATTERN = /<strong[^>]*>A<\/strong>/u;
 const NAMES_A_SOURCE_WITH_PATTERN = /<strong[^>]*>a\.test<\/strong>/u;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { LegalLinks } from '@/app/(site)/_components/legal-links';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 const IS_A_NAVIGATION_LANDMARK_PATTERN = /^<nav aria-label="Legal"/u;
 const LINKS_THE_PRIVACY_POLICY_PATTERN =

@@ -1,4 +1,4 @@
-import { buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/lib/ui';
 import type { ReactElement } from 'react';
 
 /** A Discover search: a plain GET back to the tab, so a search is a link. */

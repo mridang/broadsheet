@@ -7,8 +7,8 @@ import {
   progressAt,
   stageAt,
 } from '@/app/(site)/briefings/_components/briefing-view';
-import { Button } from '@/components/ui/button';
-import { ErrorText } from '@/components/ui/notice';
+import { Button } from '@/lib/ui';
+import { ErrorText } from '@/domain/site/views/look';
 import type { ReactElement } from 'react';
 
 const BRIEFING_PAGE_PATTERN = /\/briefings\/(\d+)$/u;

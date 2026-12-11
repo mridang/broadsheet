@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { FrontPage } from '@/app/(site)/_components/front-page';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 const TITLES_THE_PAPER_AND_PATTERN = /<h1[^>]*>Your paper<\/h1>/u;
 

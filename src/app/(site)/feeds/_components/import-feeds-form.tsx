@@ -3,9 +3,9 @@
 import { useRef, useState } from 'react';
 
 import { importOpml } from '@/app/(site)/feeds/_components/feed-requests';
-import { useApiAction } from '@/components/api/use-api-action';
-import { buttonClass } from '@/components/ui/button';
-import { ErrorText } from '@/components/ui/notice';
+import { useApiAction } from '@/domain/http/views';
+import { buttonClass } from '@/lib/ui';
+import { ErrorText } from '@/domain/site/views/look';
 import { countOf } from '@/domain/intl';
 import type { ImportProgress } from '@/app/(site)/feeds/_components/feed-requests';
 import type { ReactElement, SubmitEvent } from 'react';

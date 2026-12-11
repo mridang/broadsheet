@@ -2,7 +2,7 @@
 
 import { removeSection } from '@/app/(site)/feeds/_components/feed-requests';
 import { useFeedAction } from '@/app/(site)/feeds/_components/use-feed-action';
-import { buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/lib/ui';
 import type { ReactElement } from 'react';
 
 /**

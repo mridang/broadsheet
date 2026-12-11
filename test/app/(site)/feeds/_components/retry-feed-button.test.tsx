@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { RetryFeedButton } from '@/app/(site)/feeds/_components/retry-feed-button';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const RETRIES_WITH_A_PLAIN_PATTERN =
   /^<button type="button" class="[^"]*">Retry now<\/button>$/u;

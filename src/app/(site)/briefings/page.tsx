@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { Badge } from '@/components/ui/badge';
+import { Badge, EmptyState, PageHeader } from '@/domain/site/views/look';
 
 import { getCurrentUser } from '@/domain/session';
 import { getDatabase } from '@/domain/db/client';
@@ -7,9 +7,7 @@ import { Repository } from '@/domain/repository';
 import { parseBriefedStories } from '@/domain/briefing';
 import { paragraphs } from '@/app/(site)/briefings/_components/briefing-view';
 import { WriteBriefing } from '@/app/(site)/briefings/_components/write-briefing';
-import { buttonClass } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/notice';
-import { PageHeader } from '@/components/ui/page-header';
+import { buttonClass } from '@/lib/ui';
 import { countOf } from '@/domain/intl';
 import type { Metadata } from 'next';
 

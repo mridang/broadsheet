@@ -1,5 +1,5 @@
-import { cn } from '@/components/ui/cn';
-import { PageHeader } from '@/components/ui/page-header';
+import { cn } from '@/lib/ui';
+import { PageHeader } from '@/domain/site/views/look';
 import type { ReactElement, ReactNode } from 'react';
 
 /**

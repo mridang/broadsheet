@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { MarkFeedReadButton } from '@/app/(site)/_components/mark-feed-read-button';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 const IS_A_BUTTON_THAT_PATTERN =
   /<button type="button"[^>]*>Mark read<\/button>/u;

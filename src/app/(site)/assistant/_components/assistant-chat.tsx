@@ -2,20 +2,22 @@
 
 import { useState } from 'react';
 import { z } from 'zod';
-import { Chip } from '@/components/ui/badge';
-import { TextLink, buttonClass } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Chip,
+  TextLink,
+  Skeleton,
+  CARD,
+  ErrorText,
+} from '@/domain/site/views/look';
+import { buttonClass, cn } from '@/lib/ui';
 
 import {
   sendMessage,
   startConversation,
 } from '@/app/(site)/assistant/_components/assistant-requests';
-import { useApiAction } from '@/components/api/use-api-action';
-import { Markdown } from '@/components/site/markdown';
+import { useApiAction } from '@/domain/http/views';
+import { Markdown } from '@/domain/site/views/markdown';
 import { MAX_QUESTION_LENGTH } from '@/domain/assistant';
-import { CARD } from '@/components/ui/field';
-import { ErrorText } from '@/components/ui/notice';
-import { cn } from '@/components/ui/cn';
 import type { Turn } from '@/app/(site)/assistant/_components/assistant-requests';
 import type { SubmitEvent, ReactElement } from 'react';
 

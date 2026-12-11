@@ -2,13 +2,10 @@
 
 import { useState } from 'react';
 
-import { useApiAction } from '@/components/api/use-api-action';
+import { useApiAction } from '@/domain/http/views';
 import { setSaved, train } from '@/app/(site)/_components/story-requests';
 import { PhraseTrainer } from '@/app/(site)/_components/phrase-trainer';
-import { CHIP } from '@/components/ui/badge';
-import { IconButton } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icons';
-import { MENU_ITEM } from '@/components/ui/menu';
+import { CHIP, IconButton, Icon, MENU_ITEM } from '@/domain/site/views/look';
 import type { TrainKind } from '@/app/(site)/_components/story-requests';
 import type { ReactElement } from 'react';
 
