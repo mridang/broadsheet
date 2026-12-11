@@ -1,25 +1,17 @@
 /**
  * @packageDocumentation
  *
- * What the shared sign-in code (`google-oauth`, `oauth-state`, `return-to`,
- * `flow-cookies`, `session`, `session-cookie`, `sign-in`, and the login,
- * callback and sessions routes) needs to know about this app: the names of its
- * cookies, where people land, which extra asks a Google round trip can be
- * for, and what its session cookie carries beyond who the person is. The other
- * per-app modules are `store.ts` (the users table) and `hooks.ts` (what
- * happens after sign-in). Every app has these three, with the same exports.
+ * This app's sign-in settings that the shared sign-in code is configured
+ * with: where people land, and the one provider they sign in with.
  */
 
-import type { User } from '@/domain/repository';
+import { SITE_NAME, SITE_URL } from '@/domain/site';
 
-/** Name of the session cookie. */
-export const SESSION_COOKIE = 'broadsheet_session';
+/** Name of the app, as sign-in pages and the OAuth consent screen show it. */
+export const APP_NAME: string = SITE_NAME;
 
-/** Name of the short-lived cookie holding the OAuth `state` value. */
-export const STATE_COOKIE = 'broadsheet_oauth_state';
-
-/** Short-lived cookie holding the path to return to after Google sign-in. */
-export const RETURN_COOKIE = 'broadsheet_return_to';
+/** The public origin of the app, which sign-in and the OAuth server are served from. */
+export const APP_ORIGIN: string = SITE_URL;
 
 /** Where someone lands after signing in, unless they came from somewhere specific. */
 export const LANDING_PATH = '/feeds';
@@ -27,13 +19,5 @@ export const LANDING_PATH = '/feeds';
 /** Where someone lands when signing in failed, with a fixed flag rather than any detail. */
 export const SIGN_IN_FAILED_PATH = '/login?error=auth';
 
-/** The asks a Google round trip can be for besides signing in. This app has none. */
-export const EXTRA_PURPOSES: readonly string[] = [];
-
-/**
- * The claims this app's session cookie carries besides who the person is. None:
- * everything else is read from the database.
- */
-export const sessionClaims: (
-  user: Readonly<User>,
-) => Readonly<Record<string, string | boolean>> = () => ({});
+/** Name of the session cookie Better Auth sets. */
+export const SESSION_COOKIE = 'better-auth.session_token';

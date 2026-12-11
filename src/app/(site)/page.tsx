@@ -1,5 +1,5 @@
 import { ensurePublicUser } from '@/domain/account';
-import { getCurrentUser } from '@/lib/core/auth';
+import { getCurrentUser } from '@/domain/session';
 import { jsonLdText, landingJsonLd } from '@/domain/seo';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';

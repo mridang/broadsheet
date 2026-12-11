@@ -8,7 +8,7 @@
 import { NextResponse } from 'next/server';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
-import { crossSiteRefusal } from '@/lib/core/auth';
+import { crossSiteRefusal } from '@/domain/auth/guards/request-guard';
 
 /**
  * `DELETE /api/sessions/self`: sign out by clearing the session cookie. Answers

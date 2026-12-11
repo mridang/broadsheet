@@ -9,6 +9,7 @@
  */
 
 import { databases, runtime } from '@/lib/cloudflare';
+import { authTables } from '@/domain/auth/schema';
 import {
   users,
   sources,
@@ -27,10 +28,6 @@ import {
   messages,
   answers,
   aiUsage,
-  oauthClients,
-  oauthGrants,
-  oauthCodes,
-  oauthTokens,
   pushSubscriptions,
   webhooks,
   feedTokens,
@@ -70,10 +67,7 @@ const schema = {
   messages,
   answers,
   aiUsage,
-  oauthClients,
-  oauthGrants,
-  oauthCodes,
-  oauthTokens,
+  ...authTables,
   pushSubscriptions,
   webhooks,
   feedTokens,

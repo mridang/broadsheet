@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-import { getCurrentUser } from '@/lib/core/auth';
+import { getCurrentUser } from '@/domain/session';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import {

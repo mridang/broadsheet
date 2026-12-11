@@ -15,7 +15,7 @@ import {
 } from '@/domain/discover';
 import { Repository } from '@/domain/repository';
 import { pictureSrc } from '@/domain/render/pictures';
-import { getCurrentUser } from '@/lib/core/auth';
+import { getCurrentUser } from '@/domain/session';
 import { imageSigner } from '@/domain/images/runtime';
 import { ButtonLink } from '@/components/ui/button';
 import { CHIP } from '@/components/ui/badge';

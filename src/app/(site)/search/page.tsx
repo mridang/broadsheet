@@ -3,7 +3,7 @@ import { parseArticleQuery } from '@/domain/api/article-resource';
 import { getDatabase } from '@/domain/db/client';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { Repository } from '@/domain/repository';
-import { getCurrentUser } from '@/lib/core/auth';
+import { getCurrentUser } from '@/domain/session';
 import { paging } from '@/lib/api/paging';
 import { StoryRow, ROW_LINK } from '@/components/stories/story-row';
 import { buttonClass } from '@/components/ui/button';

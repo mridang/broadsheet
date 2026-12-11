@@ -1,3 +1,4 @@
+import { runtime } from '@/lib/cloudflare';
 /**
  * @packageDocumentation
  *
@@ -16,8 +17,6 @@
  * `MCP_ALLOWED_ORIGINS="chrome-extension://abcdef,https://tool.example"`.
  */
 
-import { runtime } from '@/lib/cloudflare';
-
 /** The name of the setting that adds browser origins allowed to call the MCP endpoint. */
 export const ALLOWED_ORIGINS_SETTING = 'MCP_ALLOWED_ORIGINS';
 
@@ -31,4 +30,17 @@ export function getEnvSafe(name: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The extra origins the setting allows: its entries, trimmed, with the empty
+ * entries and the `*` and `null` wildcards that the setting ignores left out.
+ *
+ * @returns the origins, matched exactly
+ */
+export function extraOrigins(): readonly string[] {
+  return (getEnvSafe(ALLOWED_ORIGINS_SETTING) ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '' && entry !== '*' && entry !== 'null');
 }

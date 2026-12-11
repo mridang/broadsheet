@@ -43,7 +43,7 @@ jest.unstable_mockModule('@/domain/auth/store', () => ({
 }));
 
 const { DELETE } = await import('@/app/api/sessions/route');
-const { getCurrentUser } = await import('@/lib/core/auth');
+const { getCurrentUser } = await import('@/domain/session');
 
 let restore: () => void;
 
