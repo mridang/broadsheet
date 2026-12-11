@@ -1,8 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import { sqliteD1 } from '../../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import { fixtureUser } from '../fixtures';
 import type { McpAuth } from '@/domain/mcp/auth';
 import type { RateLimitDeps } from '@/domain/mcp/request-limits';

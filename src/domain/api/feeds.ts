@@ -1,13 +1,13 @@
 /**
  * @packageDocumentation
  *
- * The feed API as controllers over the `core/api` framework: following a feed,
- * removing one, and refreshing them all. The route files only mount these.
- * Each runs as the signed-in person: the caller's id is resolved from the
- * request through a {@link CurrentUserResolver} (`liveUid`), and a request from
- * another site or with no live session is refused before any handler runs.
- * Each controller is a factory defaulting to the production
- * {@link requestCookieResolver}, so a test can inject a fake resolver.
+ * The feed API as REST resources over `@/lib/api`: following a feed, removing
+ * one, and refreshing them all. The route files only mount these. Each runs as
+ * the signed-in person: the caller's id is resolved from the request through a
+ * {@link CurrentUserResolver} (`liveUid`), and a request from another site or
+ * with no live session is refused before any handler runs. Each API is a
+ * factory defaulting to the production {@link requestCookieResolver}, so a test
+ * can inject a fake resolver.
  */
 
 import {
@@ -17,55 +17,34 @@ import {
   parseFeedId,
   parseFeedInput,
 } from '@/domain/api/feed-resource';
+import { Api, ApiError } from '@/lib/api';
 import { liveUid, requestCookieResolver } from '@/domain/api/auth';
-import {
-  readJsonObject,
-  readBodyText,
-  problems,
-  problem,
-  page,
-  parseLimit,
-  decodeCursor,
-  sliceAfter,
-  ApiController,
-  ok,
-  accepted,
-  created,
-  noContent,
-} from '@/lib/core/api';
+import { jsonObjectOf } from '@/lib/endpoint';
+import { appOrigins, runtime } from '@/lib/cloudflare';
+import { bodies } from '@/utils/body';
 import { Repository } from '@/domain/repository';
 import { feedClassifierCounts } from '@/domain/classifier-counts';
 import { discoverFeed, refreshSource } from '@/domain/scraping/index';
-import { getEnv, runInBackground } from '@/lib/core/runtime';
 import { getDatabase } from '@/domain/db/client';
 import { buildOpml, OPML_TYPE, parseOpml } from '@/domain/api/opml';
 import { importFeeds, MAX_IMPORT_FEEDS } from '@/domain/feed-import';
 import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
 import { findTopic } from '@/domain/topics';
+import type { Parsed } from '@/lib/endpoint';
+import type { Slice } from '@/lib/api';
 import type { OpmlEntry, OpmlFeed } from '@/domain/api/opml';
 import type { ImportSummary } from '@/domain/feed-import';
-import type { ImportRun } from '@/domain/feed-import-runs';
 import type { ClassifierCounts } from '@/domain/classifier-counts';
 import type {
   Feed,
   FeedChanges,
-  Section,
   FeedStatistics,
+  Section,
 } from '@/domain/repository';
-import type { ApiResponse } from '@/lib/core/api';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
-/** The signed-in caller's id and the request, for a feed endpoint. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
-
-/** A followed feed, and whether this request created it. */
-interface FollowResult {
-  readonly feed: Feed;
-  readonly created: boolean;
-}
+/** The public origin a request's absolute links are built on. */
+const origin = (request: Request) => appOrigins.of(request);
 
 /** The person's feeds with their sections, for the list and its OPML form. */
 interface FeedList {
@@ -112,39 +91,11 @@ function opmlResponse({ feeds, sections }: FeedList): Response {
   });
 }
 
-/** One cursor page of feeds, in id order. */
-function feedPage(
-  feeds: readonly Feed[],
-  request: Request,
-): ApiResponse<unknown> | Response {
-  const url = new URL(request.url);
-  const limit = parseLimit(url.searchParams.get('limit'));
-  if (limit instanceof Response) {
-    return limit;
-  }
-  const raw = url.searchParams.get('cursor');
-  const after = raw ? decodeCursor(raw) : undefined;
-  if (raw && !after) {
-    return problems.badRequest('The cursor is not valid.', [
-      'cursor: not valid.',
-    ]);
-  }
-  const sorted = feeds.toSorted((a, b) => a.id - b.id);
-  const slice = sliceAfter(
-    sorted,
-    (f) => ({ key: String(f.id), id: String(f.id) }),
-    (a, b) => Number(a.id) - Number(b.id),
-    after,
-    limit,
-  );
-  return page(
-    slice.items.map((item) => feedResource(item)),
-    slice.next,
-    {
-      Vary: 'Accept',
-      'Cache-Control': 'private, no-cache',
-    },
-  );
+/** The caller is the signed-in person, whose id is a number. */
+function personal(resolver: CurrentUserResolver) {
+  return {
+    authenticate: async (request: Request) => liveUid(request, resolver),
+  };
 }
 
 /**
@@ -158,81 +109,93 @@ function feedPage(
  */
 export function createFeedsCollection(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  })
-    .on<null, FeedList>({
-      method: 'GET',
-      handle: async (_input, { uid }) => {
+) {
+  return new Api<number>({ auth: personal(resolver), origin })
+    .on('GET', {
+      list: true,
+      handle: async ({
+        request,
+        caller,
+        page,
+      }): Promise<Response | Slice<Feed>> => {
         const repo = new Repository(getDatabase());
         const [feeds, sections] = await Promise.all([
-          repo.listFeeds(uid),
-          repo.listSections(uid),
+          repo.listFeeds(caller),
+          repo.listSections(caller),
         ]);
-        return { feeds, sections };
-      },
-      encode: (list, { request }) =>
-        wantsOpml(request) ? opmlResponse(list) : feedPage(list.feeds, request),
-    })
-    .on<{ readonly url: string }, FollowResult>({
-      method: 'POST',
-      decode: async (request) => {
-        const body = await readJsonObject(
-          request,
-          'The feed must be a JSON object.',
+        if (wantsOpml(request)) {
+          return opmlResponse({ feeds, sections });
+        }
+        return page.slice(
+          feeds.toSorted((a, b) => a.id - b.id),
+          (f) => ({ key: String(f.id), id: String(f.id) }),
+          (a, b) => Number(a.id) - Number(b.id),
         );
-        if (!body.ok) {
-          throw body.response;
-        }
-        const input = parseFeedInput(body.value);
-        if (!input.ok) {
-          throw problems.badRequest('The feed is not valid.', input.errors);
-        }
-        return { url: input.url };
       },
-      handle: async ({ url }, { uid }) => {
+      // A Response is sent as it is, so only a feed reaches `view`.
+      view: (item) => (item instanceof Response ? item : feedResource(item)),
+      headers: { Vary: 'Accept', 'Cache-Control': 'private, no-cache' },
+    })
+    .on('POST', {
+      input: checkFollow,
+      body: {
+        notObject: 'The feed must be a JSON object.',
+        invalid: 'The feed is not valid.',
+      },
+      handle: async ({ input: { url }, caller }) => {
         const db = getDatabase();
         const repo = new Repository(db);
-        const typed = await repo.getFeedByUrl(uid, url);
+        const typed = await repo.getFeedByUrl(caller, url);
         if (typed) {
           return { feed: typed, created: false };
         }
         // A page's address follows the feed it declares, as NewsBlur does.
         const found = await discoverFeed(url);
         if (!found) {
-          throw problems.badRequest('The feed could not be added.', [
+          throw ApiError.badRequest('The feed could not be added.', [
             'url: no feed was found at this address.',
           ]);
         }
-        const existing = await repo.getFeedByUrl(uid, found);
+        const existing = await repo.getFeedByUrl(caller, found);
         if (existing) {
           return { feed: existing, created: false };
         }
-        const feed = await repo.addFeed(uid, found);
+        const feed = await repo.addFeed(caller, found);
         if (!feed) {
-          throw problems.badRequest('The feed could not be added.');
+          throw ApiError.badRequest('The feed could not be added.');
         }
-        runInBackground(
-          refreshSource(db, getEnv(), sourceOf(feed)).catch(() => undefined),
+        runtime.runInBackground(
+          refreshSource(db, runtime.env(), sourceOf(feed)).catch(
+            () => undefined,
+          ),
         );
         return { feed, created: true };
       },
-      encode: ({ feed, created: isNew }) =>
-        isNew
-          ? created(feedResource(feed), `/api/feeds/${feed.id}`)
-          : ok(feedResource(feed), {
-              location: `/api/feeds/${feed.id}`,
-              headers: { 'Cache-Control': 'private, no-cache' },
-            }),
+      created: ({ created: isNew }) => isNew,
+      location: ({ feed }) => `/api/feeds/${feed.id}`,
+      view: ({ feed }) => feedResource(feed),
+      headers: { 'Cache-Control': 'private, no-cache' },
     });
 }
 
 /** The feed-collection controller bound to the production resolver. */
 export const feedsCollection = createFeedsCollection();
+
+/** Check the body of `POST /api/feeds`: the address to follow. */
+function checkFollow(
+  body: Readonly<Record<string, unknown>>,
+): Parsed<{ readonly url: string }> {
+  const check = parseFeedInput(body);
+  return check.ok ? { ok: true, value: { url: check.url } } : check;
+}
+
+/** Check the body of `PATCH /api/feeds/:id`: the change to a feed. */
+function checkChanges(
+  body: Readonly<Record<string, unknown>>,
+): Parsed<FeedChanges> {
+  const check = parseFeedChanges(body);
+  return check.ok ? { ok: true, value: check.changes } : check;
+}
 
 /**
  * `PATCH /api/feeds/:id`: rename, mute (for good or `muted_until` a time),
@@ -248,46 +211,32 @@ export const feedsCollection = createFeedsCollection();
  */
 export function createFeedItem(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  })
-    .on<FeedChanges, Feed | undefined>({
-      method: 'PATCH',
-      decode: async (request) => {
-        const body = await readJsonObject(
-          request,
-          'The change must be a JSON object.',
-        );
-        if (!body.ok) {
-          throw body.response;
-        }
-        const input = parseFeedChanges(body.value);
-        if (!input.ok) {
-          throw problems.badRequest('The change is not valid.', input.errors);
-        }
-        return input.changes;
+) {
+  return new Api<number>({ auth: personal(resolver), origin })
+    .on('PATCH', {
+      input: checkChanges,
+      body: {
+        notObject: 'The change must be a JSON object.',
+        invalid: 'The change is not valid.',
       },
-      handle: async (
-        requested,
-        { request, uid },
-      ): Promise<Feed | undefined> => {
+      handle: async ({
+        input: requested,
+        request,
+        caller,
+      }): Promise<Feed | undefined> => {
         const id = parseFeedId(idOf(request));
         if (id === undefined) {
           return undefined;
         }
         const repo = new Repository(getDatabase());
-        if (!(await repo.getFeed(uid, id))) {
+        if (!(await repo.getFeed(caller, id))) {
           return undefined;
         }
-        await checkSections(repo, uid, requested);
+        await checkSections(repo, caller, requested);
         if (requested.url === undefined) {
-          return repo.updateFeed(uid, id, requested);
+          return repo.updateFeed(caller, id, requested);
         }
-        const current = await repo.getFeed(uid, id);
+        const current = await repo.getFeed(caller, id);
         if (!current) {
           return undefined;
         }
@@ -298,14 +247,14 @@ export function createFeedItem(
             ? requested.url
             : await discoverFeed(requested.url);
         if (!address) {
-          throw problems.badRequest('The change is not valid.', [
+          throw ApiError.badRequest('The change is not valid.', [
             'url: no feed was found at this address.',
           ]);
         }
         const changes = { ...requested, url: address };
-        const taken = await repo.getFeedByUrl(uid, address);
+        const taken = await repo.getFeedByUrl(caller, address);
         if (taken && taken.id !== id) {
-          throw problem(
+          throw new ApiError(
             409,
             '/problems/conflict',
             'Conflict',
@@ -316,34 +265,34 @@ export function createFeedItem(
         if (address === current.url) {
           const rest = { ...changes };
           Reflect.deleteProperty(rest, 'url');
-          return repo.updateFeed(uid, id, rest);
+          return repo.updateFeed(caller, id, rest);
         }
-        const updated = await repo.updateFeed(uid, id, changes);
+        const updated = await repo.updateFeed(caller, id, changes);
         if (updated) {
-          runInBackground(
-            refreshSource(getDatabase(), getEnv(), sourceOf(updated)).catch(
-              () => undefined,
-            ),
+          runtime.runInBackground(
+            refreshSource(
+              getDatabase(),
+              runtime.env(),
+              sourceOf(updated),
+            ).catch(() => undefined),
           );
         }
         return updated;
       },
-      encode: (feed) =>
-        feed
-          ? ok(feedResource(feed), {
-              headers: { 'Cache-Control': 'no-store' },
-            })
-          : problems.notFound('feed'),
+      missing: 'feed',
+      view: feedResource,
+      headers: { 'Cache-Control': 'no-store' },
     })
-    .on<null, boolean>({
-      method: 'DELETE',
-      handle: async (_input, { request, uid }) => {
+    .on('DELETE', {
+      handle: async ({ request, caller }) => {
         const id = parseFeedId(idOf(request));
-        return id === undefined
-          ? false
-          : new Repository(getDatabase()).removeFeed(uid, id);
+        if (
+          id === undefined ||
+          !(await new Repository(getDatabase()).removeFeed(caller, id))
+        ) {
+          throw ApiError.notFound('feed');
+        }
       },
-      encode: (removed) => (removed ? noContent() : problems.notFound('feed')),
     });
 }
 
@@ -362,12 +311,12 @@ async function checkSections(
   const sections = await repo.listSections(uid);
   const mine = new Set(sections.map((s) => s.id));
   if (typeof changes.section_id === 'number' && !mine.has(changes.section_id)) {
-    throw problems.badRequest('The change is not valid.', [
+    throw ApiError.badRequest('The change is not valid.', [
       'section_id: no such section.',
     ]);
   }
   if (changes.section_ids?.some((s) => !mine.has(s))) {
-    throw problems.badRequest('The change is not valid.', [
+    throw ApiError.badRequest('The change is not valid.', [
       'section_ids: no such section.',
     ]);
   }
@@ -392,25 +341,12 @@ function sourceOf(feed: Feed) {
  */
 export function createFeedRefreshes(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<
-    null,
-    {
-      readonly feeds: number;
-      readonly refreshed: number;
-      readonly failed: number;
-    }
-  >({
-    method: 'POST',
-    handle: async (_input, { uid }) => {
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
+    handle: async ({ caller }) => {
       const db = getDatabase();
-      const env = getEnv();
-      const feeds = await new Repository(db).listFeeds(uid);
+      const env = runtime.env();
+      const feeds = await new Repository(db).listFeeds(caller);
       const outcomes = await Promise.all(
         feeds.map(async (feed) =>
           refreshSource(db, env, sourceOf(feed))
@@ -425,7 +361,7 @@ export function createFeedRefreshes(
         failed: feeds.length - refreshed,
       };
     },
-    encode: (body) => ok(body, { headers: { 'Cache-Control': 'no-store' } }),
+    headers: { 'Cache-Control': 'no-store' },
   });
 }
 
@@ -445,26 +381,17 @@ function statisticsId(request: Request): number | undefined {
  */
 export function createFeedStatistics(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, CountedStatistics | undefined>({
-    method: 'GET',
-    handle: async (_input, { request, uid }) => {
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('GET', {
+    handle: async ({ request, caller }) => {
       const id = statisticsId(request);
       return id === undefined
         ? undefined
-        : countedStatistics(new Repository(getDatabase()), uid, id);
+        : countedStatistics(new Repository(getDatabase()), caller, id);
     },
-    encode: (stats) =>
-      stats
-        ? ok(statisticsResource(stats), {
-            headers: { 'Cache-Control': 'private, no-cache' },
-          })
-        : problems.notFound('feed'),
+    missing: 'feed',
+    view: statisticsResource,
+    headers: { 'Cache-Control': 'private, no-cache' },
   });
 }
 
@@ -550,27 +477,23 @@ async function decodeImport(request: Request): Promise<ImportInput> {
   const [essence = ''] = (request.headers.get('content-type') ?? '').split(';');
   const type = essence.trim().toLowerCase();
   if (type === 'application/json') {
-    const body = await readJsonObject(
-      request,
-      'The import must be a JSON object.',
-    );
-    if (!body.ok) {
-      throw body.response;
-    }
-    const ids = body.value['topic_ids'];
+    const body = await jsonObjectOf(request, {
+      notObject: 'The import must be a JSON object.',
+    });
+    const ids = body['topic_ids'];
     if (
       !Array.isArray(ids) ||
       ids.length === 0 ||
       ids.length > 50 ||
       !ids.every((id) => typeof id === 'string')
     ) {
-      throw problems.badRequest('The import is not valid.', [
+      throw ApiError.badRequest('The import is not valid.', [
         'topic_ids: required, a list of 1 to 50 topic ids.',
       ]);
     }
     const unknown = ids.filter((id: string) => !findTopic(id));
     if (unknown.length > 0) {
-      throw problems.badRequest('The import is not valid.', [
+      throw ApiError.badRequest('The import is not valid.', [
         `topic_ids: no such topic: ${unknown.slice(0, 5).join(', ')}.`,
       ]);
     }
@@ -585,13 +508,13 @@ async function decodeImport(request: Request): Promise<ImportInput> {
     return { kind: 'topics', feeds };
   }
   if (!['text/x-opml', 'text/xml', 'application/xml'].includes(type)) {
-    throw problems.unsupportedMediaType(
+    throw ApiError.unsupportedMediaType(
       'application/json, text/x-opml, text/xml or application/xml',
     );
   }
-  const text = await readBodyText(request, MAX_OPML_BYTES);
+  const text = await bodies.text(request, MAX_OPML_BYTES);
   if (text.kind === 'too-large') {
-    throw problem(
+    throw new ApiError(
       413,
       '/problems/payload-too-large',
       'Payload too large',
@@ -599,14 +522,14 @@ async function decodeImport(request: Request): Promise<ImportInput> {
     );
   }
   if (text.kind !== 'ok') {
-    throw problems.badRequest('The OPML file is not valid UTF-8.');
+    throw ApiError.badRequest('The OPML file is not valid UTF-8.');
   }
   const parsed = parseOpml(text.text);
   if (!parsed.ok) {
-    throw problems.badRequest('The OPML file is not valid.', parsed.errors);
+    throw ApiError.badRequest('The OPML file is not valid.', parsed.errors);
   }
   if (parsed.feeds.length > MAX_IMPORT_FEEDS) {
-    throw problems.badRequest('The OPML file has too many feeds.', [
+    throw ApiError.badRequest('The OPML file has too many feeds.', [
       `body: at most ${MAX_IMPORT_FEEDS} feeds.`,
     ]);
   }
@@ -630,60 +553,58 @@ const importPath = (id: string): string => `/api/feeds/imports/${id}`;
  */
 export function createFeedImports(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<
-    ImportInput,
-    | { readonly kind: 'done'; readonly summary: ImportSummary }
-    | { readonly kind: 'started'; readonly run: ImportRun }
-  >({
-    method: 'POST',
-    decode: decodeImport,
-    handle: async (input, { uid }) => {
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
+    handle: async ({ request, caller }): Promise<Response | ImportSummary> => {
+      const input = await decodeImport(request);
       const db = getDatabase();
-      const env = getEnv();
+      const env = runtime.env();
       if (input.kind === 'opml' && input.feeds.length > IMPORT_CHUNK) {
         const runs = new FeedImportRuns(db);
-        const run = await runs.start(uid, input.feeds.length);
+        const run = await runs.start(caller, input.feeds.length);
         try {
           await env.FEED_IMPORTS.create({
             id: run.id,
-            params: { id: run.id, user: uid, feeds: input.feeds },
+            params: { id: run.id, user: caller, feeds: input.feeds },
           });
         } catch (error) {
           await runs.finish(run.id, 'failed');
           throw error;
         }
-        return { kind: 'started', run };
+        return Response.json(run, {
+          status: 202,
+          headers: {
+            Location: `${appOrigins.of(request)}${importPath(run.id)}`,
+            'Cache-Control': 'no-store',
+          },
+        });
       }
-      const summary = await importFeeds(new Repository(db), uid, input.feeds);
+      const summary = await importFeeds(
+        new Repository(db),
+        caller,
+        input.feeds,
+      );
       // eslint-disable-next-line functional/no-loop-statements -- each feed starts its own background refresh in turn; nothing is collected
       for (const feed of summary.feeds.slice(0, FIRST_FETCHES)) {
-        runInBackground(
+        runtime.runInBackground(
           refreshSource(db, env, sourceOf(feed)).catch(() => undefined),
         );
       }
-      return { kind: 'done', summary };
+      return summary;
     },
-    encode: (result) =>
-      result.kind === 'started'
-        ? accepted(result.run, importPath(result.run.id), {
-            'Cache-Control': 'no-store',
-          })
-        : created(
-            {
-              added: result.summary.added,
-              skipped: result.summary.skipped,
-              sections_added: result.summary.sections_added,
-              rejected: result.summary.rejected,
-            },
-            '/api/feeds',
-            { 'Cache-Control': 'no-store' },
-          ),
+    // A Response (the 202 of a long import) is sent as it is, so only a summary reaches `view`.
+    created: true,
+    location: () => '/api/feeds',
+    view: (item) =>
+      item instanceof Response
+        ? item
+        : {
+            added: item.added,
+            skipped: item.skipped,
+            sections_added: item.sections_added,
+            rejected: item.rejected,
+          },
+    headers: { 'Cache-Control': 'no-store' },
   });
 }
 
@@ -694,22 +615,14 @@ export function createFeedImports(
  */
 export function createFeedImportItem(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, ImportRun | undefined>({
-    method: 'GET',
-    handle: async (_input, { request, uid }) => {
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('GET', {
+    handle: async ({ request, caller }) => {
       const id = new URL(request.url).pathname.split('/').at(-1) ?? '';
-      return new FeedImportRuns(getDatabase()).get(uid, id);
+      return new FeedImportRuns(getDatabase()).get(caller, id);
     },
-    encode: (run) =>
-      run
-        ? ok(run, { headers: { 'Cache-Control': 'no-store' } })
-        : problems.notFound('import'),
+    missing: 'import',
+    headers: { 'Cache-Control': 'no-store' },
   });
 }
 
@@ -727,45 +640,45 @@ export const feedImports = createFeedImports();
  */
 export function createFeedRetries(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
+    handle: async ({
       request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, Response | undefined>({
-    method: 'POST',
-    handle: async (_input, { request, uid }): Promise<Response | undefined> => {
+      caller,
+    }): Promise<CountedStatistics | undefined> => {
       const id = statisticsId(request);
       const repo = new Repository(getDatabase());
-      const feed = id === undefined ? undefined : await repo.getFeed(uid, id);
+      const feed =
+        id === undefined ? undefined : await repo.getFeed(caller, id);
       if (!feed) {
         return undefined;
       }
       await repo.clearFailures(feed.source_id);
       const outcome = await refreshSource(
         getDatabase(),
-        getEnv(),
+        runtime.env(),
         sourceOf(feed),
       );
-      const stats = await countedStatistics(repo, uid, feed.id);
-      return outcome.ok && stats
-        ? Response.json(statisticsResource(stats), {
-            headers: { 'Cache-Control': 'no-store' },
-          })
-        : problem(
-            502,
-            '/problems/upstream-failed',
-            'Bad gateway',
-            `The feed could not be fetched: ${stats?.last_error ?? 'unknown error'}`,
-          );
+      const stats = await countedStatistics(repo, caller, feed.id);
+      if (!outcome.ok || !stats) {
+        throw new ApiError(
+          502,
+          '/problems/upstream-failed',
+          'Bad gateway',
+          `The feed could not be fetched: ${stats?.last_error ?? 'unknown error'}`,
+        );
+      }
+      return stats;
     },
-    encode: (response) => response ?? problems.notFound('feed'),
+    missing: 'feed',
+    view: statisticsResource,
+    headers: { 'Cache-Control': 'no-store' },
   });
 }
 
 /** The retry controller bound to the production resolver. */
 export const feedRetries = createFeedRetries();
+
 /** Most feeds one move or removal may name. */
 const MAX_BATCH = 500;
 
@@ -788,6 +701,26 @@ interface FeedMove {
   readonly section_id: number | null;
 }
 
+/** Check the body of `POST /api/feeds/moves`. */
+function checkMove(body: Readonly<Record<string, unknown>>): Parsed<FeedMove> {
+  const ids = feedIdsOf(body);
+  const raw = body['section_id'];
+  const section = typeof raw === 'string' ? parseFeedId(raw) : undefined;
+  const errors = [
+    ...Object.keys(body)
+      .filter((key) => key !== 'feed_ids' && key !== 'section_id')
+      .map((key) => `${key}: not a member of a move.`),
+    ...(typeof ids === 'string' ? [ids] : []),
+    ...(raw !== null && section === undefined
+      ? ['section_id: a section id, or null for none.']
+      : []),
+  ];
+  if (errors.length > 0 || typeof ids === 'string') {
+    return { ok: false, errors };
+  }
+  return { ok: true, value: { feed_ids: ids, section_id: section ?? null } };
+}
+
 /**
  * `POST /api/feeds/moves` {feed_ids, section_id}: file several feeds under one
  * section (null for none) at once, as NewsBlur moves a selection of feeds into
@@ -798,50 +731,43 @@ interface FeedMove {
  */
 export function createFeedMoves(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<FeedMove, { readonly moved: number }>({
-    method: 'POST',
-    decode: async (request) => {
-      const body = await readJsonObject(
-        request,
-        'The move must be a JSON object.',
-      );
-      if (!body.ok) {
-        throw body.response;
-      }
-      const ids = feedIdsOf(body.value);
-      const raw = body.value['section_id'];
-      const section = typeof raw === 'string' ? parseFeedId(raw) : undefined;
-      const errors = [
-        ...Object.keys(body.value)
-          .filter((key) => key !== 'feed_ids' && key !== 'section_id')
-          .map((key) => `${key}: not a member of a move.`),
-        ...(typeof ids === 'string' ? [ids] : []),
-        ...(raw !== null && section === undefined
-          ? ['section_id: a section id, or null for none.']
-          : []),
-      ];
-      if (errors.length > 0 || typeof ids === 'string') {
-        throw problems.badRequest('The move is not valid.', errors);
-      }
-      return { feed_ids: ids, section_id: section ?? null };
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
+    input: checkMove,
+    body: {
+      notObject: 'The move must be a JSON object.',
+      invalid: 'The move is not valid.',
     },
-    handle: async ({ feed_ids: ids, section_id: section }, { uid }) => {
+    handle: async ({ input, caller }) => {
       const repo = new Repository(getDatabase());
-      await checkSections(repo, uid, { section_id: section });
-      return { moved: await repo.moveFeeds(uid, ids, section) };
+      await checkSections(repo, caller, { section_id: input.section_id });
+      return {
+        moved: await repo.moveFeeds(caller, input.feed_ids, input.section_id),
+      };
     },
-    encode: (body) => ok(body, { headers: { 'Cache-Control': 'no-store' } }),
+    headers: { 'Cache-Control': 'no-store' },
   });
 }
 
 /** The feed-moves controller bound to the production resolver. */
 export const feedMoves = createFeedMoves();
+
+/** Check the body of `POST /api/feeds/removals`: a list of feed ids and nothing else. */
+function checkRemoval(
+  body: Readonly<Record<string, unknown>>,
+): Parsed<readonly number[]> {
+  const extra = Object.keys(body)
+    .filter((key) => key !== 'feed_ids')
+    .map((key) => `${key}: not a member of a removal.`);
+  const ids = feedIdsOf(body);
+  if (extra.length > 0 || typeof ids === 'string') {
+    return {
+      ok: false,
+      errors: [...extra, ...(typeof ids === 'string' ? [ids] : [])],
+    };
+  }
+  return { ok: true, value: ids };
+}
 
 /**
  * `POST /api/feeds/removals` {feed_ids}: stop following several feeds at once.
@@ -851,38 +777,17 @@ export const feedMoves = createFeedMoves();
  */
 export function createFeedRemovals(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<readonly number[], { readonly removed: number }>({
-    method: 'POST',
-    decode: async (request) => {
-      const body = await readJsonObject(
-        request,
-        'The removal must be a JSON object.',
-      );
-      if (!body.ok) {
-        throw body.response;
-      }
-      const extra = Object.keys(body.value)
-        .filter((key) => key !== 'feed_ids')
-        .map((key) => `${key}: not a member of a removal.`);
-      const ids = feedIdsOf(body.value);
-      if (extra.length > 0 || typeof ids === 'string') {
-        throw problems.badRequest('The removal is not valid.', [
-          ...extra,
-          ...(typeof ids === 'string' ? [ids] : []),
-        ]);
-      }
-      return ids;
+) {
+  return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
+    input: checkRemoval,
+    body: {
+      notObject: 'The removal must be a JSON object.',
+      invalid: 'The removal is not valid.',
     },
-    handle: async (ids, { uid }) => ({
-      removed: await new Repository(getDatabase()).removeFeeds(uid, ids),
+    handle: async ({ input, caller }) => ({
+      removed: await new Repository(getDatabase()).removeFeeds(caller, input),
     }),
-    encode: (body) => ok(body, { headers: { 'Cache-Control': 'no-store' } }),
+    headers: { 'Cache-Control': 'no-store' },
   });
 }
 

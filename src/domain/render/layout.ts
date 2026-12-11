@@ -14,7 +14,7 @@ import {
   weight,
 } from '@/domain/render/tiers';
 import { matchTier } from '@/domain/titles';
-import { isObject } from '@/lib/core/api/json';
+import { isObject } from '@/domain/json';
 import type { Classifiable, Tier, Training } from '@/domain/render/tiers';
 import type { Article, Feed } from '@/domain/repository';
 

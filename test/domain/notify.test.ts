@@ -17,8 +17,8 @@ import {
 import { Repository } from '@/domain/repository';
 import { OutboundRepository } from '@/domain/outbound';
 import { base64Url } from '@/domain/outbound/tokens';
-import { APP_MIGRATIONS } from '../lib/core/db/migrations';
-import { sqliteD1 } from '../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../helpers/db/migrations';
+import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import { fixtureAi } from './fixtures';
 import type {
   SafeFetcher,

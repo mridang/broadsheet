@@ -16,7 +16,7 @@
  * `MCP_ALLOWED_ORIGINS="chrome-extension://abcdef,https://tool.example"`.
  */
 
-import { getEnv } from '@/lib/core/runtime';
+import { runtime } from '@/lib/cloudflare';
 
 /** The name of the setting that adds browser origins allowed to call the MCP endpoint. */
 export const ALLOWED_ORIGINS_SETTING = 'MCP_ALLOWED_ORIGINS';
@@ -24,7 +24,7 @@ export const ALLOWED_ORIGINS_SETTING = 'MCP_ALLOWED_ORIGINS';
 /** A setting from the environment, or undefined when there is none (or no context). */
 export function getEnvSafe(name: string): string | undefined {
   try {
-    const value: unknown = Object.entries(getEnv()).find(
+    const value: unknown = Object.entries(runtime.env()).find(
       ([key]) => key === name,
     )?.[1];
     return typeof value === 'string' ? value : undefined;

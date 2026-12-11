@@ -11,7 +11,7 @@ import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id, MAX_NOTE, shareResource } from '@/domain/mcp/tools/support';
 import { Repository } from '@/domain/repository';
 import { ShareRepository } from '@/domain/shares';
-import { writes } from '@/lib/mcp';
+import { toolEffects } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolAnnotations } from '@/lib/mcp';
 
@@ -35,7 +35,7 @@ export class ShareStoryTool extends JsonTool<'share_story', typeof SCHEMA> {
 
   readonly input = SCHEMA;
 
-  readonly annotations: ToolAnnotations = writes();
+  readonly annotations: ToolAnnotations = toolEffects.writes();
 
   protected override async runParsed(
     { article_id, comments }: z.infer<typeof SCHEMA>,

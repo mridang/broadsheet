@@ -7,8 +7,8 @@ import {
 } from '@/domain/classifier-counts';
 import { createDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
-import { APP_MIGRATIONS } from '../lib/core/db/migrations';
-import { sqliteD1 } from '../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../helpers/db/migrations';
+import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import { fixtureArticle } from './fixtures';
 import type { Training } from '@/domain/render/tiers';
 

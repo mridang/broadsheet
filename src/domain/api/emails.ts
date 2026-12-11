@@ -17,17 +17,10 @@ import { getDatabase } from '@/domain/db/client';
 import { NotificationRepository } from '@/domain/notifications';
 import { Repository } from '@/domain/repository';
 import { BRAND_NAME } from '@/app/_brand';
-import {
-  ApiController,
-  problem,
-  problems,
-  readJsonObject,
-} from '@/lib/core/api';
-import { getEnv } from '@/lib/core/runtime';
-import { errorMessage, logError } from '@/utils/logging';
-import type { ApiResponse } from '@/lib/core/api';
+import { Api, ApiError } from '@/lib/api';
+import { runtime } from '@/lib/cloudflare';
+import { errorMessage, logError } from '@/utils/log';
 import type { Article, User } from '@/domain/repository';
-import type { EmailInput } from '@/domain/api/outbound-resource';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The binding and sender address an email needs. */
@@ -40,12 +33,6 @@ export const DAILY_STORY_EMAILS = 32;
 
 /** The most of a story's text an email carries. */
 const MAX_BODY = 20_000;
-
-/** The signed-in caller and the request. */
-interface UserContext {
-  readonly request: Request;
-  readonly user: User;
-}
 
 /** The article id in `/api/articles/:id/emails`. */
 function articleIdOf(request: Request): number | undefined {
@@ -120,9 +107,6 @@ export function mailtoLink(article: EmailedStory): string {
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
 }
 
-/** What the endpoint came to. */
-type Outcome = 'sent' | 'missing' | 'quota' | 'unavailable' | 'failed';
-
 /**
  * `POST /api/articles/:id/emails` {to, comment?, copy_me?}: email the story
  * to up to ten addresses, with the sender's note, a copy to the sender unless
@@ -134,30 +118,17 @@ type Outcome = 'sent' | 'missing' | 'quota' | 'unavailable' | 'failed';
  */
 export function createArticleEmails(
   resolver: CurrentUserResolver = requestCookieResolver,
-  environment: () => EmailEnvironment = getEnv,
-): ApiController<UserContext> {
-  return new ApiController<UserContext>({
-    context: async (request) => ({
-      request,
-      user: await sessionUser(request, resolver),
-    }),
-  }).on<EmailInput, Outcome>({
-    method: 'POST',
-    decode: async (request) => {
-      const body = await readJsonObject(
-        request,
-        'The email must be a JSON object.',
-      );
-      if (!body.ok) {
-        throw body.response;
-      }
-      const input = parseEmailInput(body.value);
-      if (!input.ok) {
-        throw problems.badRequest('The email is not valid.', input.errors);
-      }
-      return input.value;
+  environment: () => EmailEnvironment = () => runtime.env(),
+) {
+  return new Api<User>({
+    auth: { authenticate: async (request) => sessionUser(request, resolver) },
+  }).on('POST', {
+    input: parseEmailInput,
+    body: {
+      notObject: 'The email must be a JSON object.',
+      invalid: 'The email is not valid.',
     },
-    handle: async (input, { request, user }) => {
+    handle: async ({ input, caller: user, request }) => {
       const db = getDatabase();
       const id = articleIdOf(request);
       const article =
@@ -165,15 +136,24 @@ export function createArticleEmails(
           ? undefined
           : await new Repository(db).getArticle(user.id, id);
       if (!article) {
-        return 'missing';
+        throw ApiError.notFound('article');
       }
       const { EMAIL: mail, EMAIL_FROM: from } = environment();
       if (!mail || !from) {
-        return 'unavailable';
+        throw new ApiError(
+          503,
+          '/problems/unavailable',
+          'Service unavailable',
+          'Email is not set up on this server.',
+          { headers: { 'Retry-After': '86400' } },
+        );
       }
       const counts = new NotificationRepository(db);
       if ((await counts.storyEmailsToday(user.id)) >= DAILY_STORY_EMAILS) {
-        return 'quota';
+        throw ApiError.rateLimited(
+          `You can email ${DAILY_STORY_EMAILS} stories a day.`,
+          86_400,
+        );
       }
       const sender = input.from_name || user.name || user.email;
       try {
@@ -186,49 +166,15 @@ export function createArticleEmails(
         });
       } catch (error) {
         logError({ event: 'email.failed', error: errorMessage(error) });
-        return 'failed';
+        throw new ApiError(
+          502,
+          '/problems/upstream',
+          'Bad gateway',
+          'The mail service did not take the email.',
+        );
       }
       await counts.recordStoryEmail(user.id, article.id, input.to.length);
-      return 'sent';
-    },
-    encode: (outcome): ApiResponse<unknown> | Response => {
-      switch (outcome) {
-        case 'sent': {
-          return { status: 202, body: { status: 'accepted' } };
-        }
-        case 'missing': {
-          return problems.notFound('article');
-        }
-        case 'quota': {
-          return problems.rateLimited(
-            `You can email ${DAILY_STORY_EMAILS} stories a day.`,
-            86_400,
-          );
-        }
-        case 'unavailable': {
-          return problem(
-            503,
-            '/problems/unavailable',
-            'Service unavailable',
-            'Email is not set up on this server.',
-            {
-              headers: { 'Retry-After': '86400' },
-            },
-          );
-        }
-        case 'failed': {
-          return problem(
-            502,
-            '/problems/upstream',
-            'Bad gateway',
-            'The mail service did not take the email.',
-          );
-        }
-        default: {
-          const unreachable: never = outcome;
-          return unreachable;
-        }
-      }
+      return Response.json({ status: 'accepted' }, { status: 202 });
     },
   });
 }

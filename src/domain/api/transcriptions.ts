@@ -16,7 +16,7 @@ import {
 import { answerModel, assistantUnavailable } from '@/domain/api/answers';
 import { liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { overBudget } from '@/domain/api/usage';
-import { ApiController, ok, problem, problems } from '@/lib/core/api';
+import { Api, ApiError } from '@/lib/api';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
 import type { CurrentUserResolver } from '@/domain/api/auth';
@@ -27,8 +27,8 @@ export interface TranscriptionResource {
 }
 
 /** The 413 for a recording over {@link MAX_AUDIO_BYTES}. */
-function tooLarge(): Response {
-  return problem(
+function tooLarge(): ApiError {
+  return new ApiError(
     413,
     '/problems/too-large',
     'Content too large',
@@ -40,7 +40,7 @@ function tooLarge(): Response {
 export async function readAudio(request: Request): Promise<Uint8Array> {
   const type = (request.headers.get('content-type') ?? '').toLowerCase();
   if (!type.startsWith('audio/')) {
-    throw problems.unsupportedMediaType('audio (audio/webm, audio/mpeg, …)');
+    throw ApiError.unsupportedMediaType('audio (audio/webm, audio/mpeg, …)');
   }
   const announced = Number(request.headers.get('content-length'));
   if (Number.isFinite(announced) && announced > MAX_AUDIO_BYTES) {
@@ -51,7 +51,7 @@ export async function readAudio(request: Request): Promise<Uint8Array> {
     throw tooLarge();
   }
   if (audio.length === 0) {
-    throw problems.badRequest('The recording is empty.', ['body: empty.']);
+    throw ApiError.badRequest('The recording is empty.', ['body: empty.']);
   }
   return audio;
 }
@@ -64,21 +64,28 @@ export async function readAudio(request: Request): Promise<Uint8Array> {
  */
 export function createTranscriptionsCollection(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<{ readonly uid: number }> {
-  return new ApiController<{ readonly uid: number }>({
-    context: async (request) => ({ uid: await liveUid(request, resolver) }),
-  }).on<Uint8Array, TranscriptionResource | Response>({
-    method: 'POST',
-    decode: readAudio,
-    handle: async (audio, { uid }) => {
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
+  }).on('POST', {
+    headers: { 'Cache-Control': 'no-store' },
+    handle: async ({
+      request,
+      caller,
+    }): Promise<TranscriptionResource | Response> => {
+      const audio = await readAudio(request);
       const repo = new Repository(getDatabase());
-      const refusal = await overBudget(repo, uid, 'transcription');
+      const refusal = await overBudget(repo, caller.uid, 'transcription');
       if (refusal) {
         return refusal;
       }
       try {
         const text = await transcribe(answerModel(), audio);
-        await repo.recordUsage(uid, 'transcription');
+        await repo.recordUsage(caller.uid, 'transcription');
         return { text };
       } catch (error) {
         if (error instanceof AnswerUnavailableError) {
@@ -87,10 +94,6 @@ export function createTranscriptionsCollection(
         throw error;
       }
     },
-    encode: (result) =>
-      result instanceof Response
-        ? result
-        : ok(result, { headers: { 'Cache-Control': 'no-store' } }),
   });
 }
 

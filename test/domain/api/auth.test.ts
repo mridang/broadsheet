@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { requireLiveUid, requireUid, requireUser } from '@/domain/api/auth';
 import { SESSION_COOKIE } from '@/domain/auth/app';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../lib/core/db/sqlite-d1';
+} from '../../helpers/db/sqlite-d1';
 import { SESSION_SECRET, tokenFor } from '../auth/auth-test-kit';
 import type { Auth } from '@/domain/api/auth';
 import type { DatabaseSync } from 'node:sqlite';

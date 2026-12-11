@@ -5,6 +5,7 @@
  * resource keyed by the feed. Each runs as the signed-in person.
  */
 
+import { Api, ApiError } from '@/lib/api';
 import { liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
@@ -16,35 +17,18 @@ import {
 } from '@/domain/api/notification-resource';
 import { getDatabase } from '@/domain/db/client';
 import { NotificationRepository } from '@/domain/notifications';
-import {
-  ApiController,
-  created,
-  noContent,
-  ok,
-  problems,
-  readJsonObject,
-} from '@/lib/core/api';
 import type {
   NotificationRule,
-  NotificationRuleInput,
   NotificationSetting,
 } from '@/domain/notifications';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
-/** The signed-in caller's id and the request. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
+/** What a PUT came to: the feed and its setting. */
+interface Stored {
+  readonly feedId: number;
+  readonly setting: NotificationSetting;
+  readonly created: boolean;
 }
-
-/** What a PUT came to: the feed and its setting, or nothing when not theirs. */
-type Stored =
-  | {
-      readonly feedId: number;
-      readonly setting: NotificationSetting;
-      readonly created: boolean;
-    }
-  | undefined;
 
 /**
  * `PUT /api/users/self/notifications/:feed_id` {filter?, channels}: tell the
@@ -59,64 +43,51 @@ type Stored =
  */
 export function createNotificationItem(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
   })
-    .on<NotificationSetting, Stored>({
-      method: 'PUT',
-      decode: async (request) => {
-        const body = await readJsonObject(
-          request,
-          'The notification must be a JSON object.',
-        );
-        if (!body.ok) {
-          throw body.response;
-        }
-        const input = parseNotificationInput(body.value);
-        if (!input.ok) {
-          throw problems.badRequest(
-            'The notification is not valid.',
-            input.errors,
-          );
-        }
-        return input.value;
+    .on('PUT', {
+      input: parseNotificationInput,
+      body: {
+        notObject: 'The notification must be a JSON object.',
+        invalid: 'The notification is not valid.',
       },
-      handle: async (setting, { request, uid }): Promise<Stored> => {
+      handle: async ({
+        input: setting,
+        request,
+        caller,
+      }): Promise<Stored | undefined> => {
         const feedId = parseFeedId(idOf(request));
         if (feedId === undefined) {
           return undefined;
         }
         const stored = await new NotificationRepository(
           getDatabase(),
-        ).setFeedNotification(uid, feedId, setting);
-        return stored && { feedId, setting, created: stored.created };
-      },
-      encode: (stored) => {
+        ).setFeedNotification(caller, feedId, setting);
         if (!stored) {
-          return problems.notFound('feed');
+          return undefined;
         }
-        const body = notificationResource(stored.feedId, stored.setting);
-        const at = `/api/users/self/notifications/${stored.feedId}`;
-        return stored.created ? created(body, at) : ok(body, { location: at });
+        const result: Stored = { feedId, setting, created: stored.created };
+        return result;
       },
+      missing: 'feed',
+      created: ({ created }) => created,
+      location: ({ feedId }) => `/api/users/self/notifications/${feedId}`,
+      view: ({ feedId, setting }) => notificationResource(feedId, setting),
     })
-    .on<null, boolean>({
-      method: 'DELETE',
-      handle: async (_input, { request, uid }) => {
+    .on('DELETE', {
+      handle: async ({ request, caller }) => {
         const feedId = parseFeedId(idOf(request));
-        return feedId === undefined
-          ? false
-          : new NotificationRepository(getDatabase()).removeFeedNotification(
-              uid,
-              feedId,
-            );
+        if (
+          feedId === undefined ||
+          !(await new NotificationRepository(
+            getDatabase(),
+          ).removeFeedNotification(caller, feedId))
+        ) {
+          throw ApiError.notFound('notification');
+        }
       },
-      encode: (removed) =>
-        removed ? noContent() : problems.notFound('notification'),
     });
 }
 
@@ -133,38 +104,22 @@ export const notificationItem = createNotificationItem();
  */
 export function createNotificationRules(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<NotificationRuleInput, NotificationRule>({
-    method: 'POST',
-    decode: async (request) => {
-      const body = await readJsonObject(
-        request,
-        'The notification rule must be a JSON object.',
-      );
-      if (!body.ok) {
-        throw body.response;
-      }
-      const input = parseNotificationRuleInput(body.value);
-      if (!input.ok) {
-        throw problems.badRequest(
-          'The notification rule is not valid.',
-          input.errors,
-        );
-      }
-      return input.value;
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
+  }).on('POST', {
+    input: parseNotificationRuleInput,
+    body: {
+      notObject: 'The notification rule must be a JSON object.',
+      invalid: 'The notification rule is not valid.',
     },
-    handle: async (input, { uid }) => {
+    handle: async ({ input, caller }) => {
       const rule = await new NotificationRepository(getDatabase()).addRule(
-        uid,
+        caller,
         input,
       );
       if (!rule) {
-        throw problems.badRequest('The notification rule is not valid.', [
+        throw ApiError.badRequest('The notification rule is not valid.', [
           input.feed_id === undefined
             ? 'section_id: must name one of your sections.'
             : 'feed_id: must name one of your feeds.',
@@ -172,11 +127,10 @@ export function createNotificationRules(
       }
       return rule;
     },
-    encode: (rule) =>
-      created(
-        notificationRuleResource(rule),
-        `/api/users/self/notifications/rules/${rule.id}`,
-      ),
+    created: true,
+    location: (rule: NotificationRule) =>
+      `/api/users/self/notifications/rules/${rule.id}`,
+    view: notificationRuleResource,
   });
 }
 
@@ -189,22 +143,22 @@ export const notificationRules = createNotificationRules();
  */
 export function createNotificationRuleItem(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, boolean>({
-    method: 'DELETE',
-    handle: async (_input, { request, uid }) => {
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
+  }).on('DELETE', {
+    handle: async ({ request, caller }) => {
       const id = parseFeedId(idOf(request));
-      return id === undefined
-        ? false
-        : new NotificationRepository(getDatabase()).removeRule(uid, id);
+      if (
+        id === undefined ||
+        !(await new NotificationRepository(getDatabase()).removeRule(
+          caller,
+          id,
+        ))
+      ) {
+        throw ApiError.notFound('notification rule');
+      }
     },
-    encode: (removed) =>
-      removed ? noContent() : problems.notFound('notification rule'),
   });
 }
 

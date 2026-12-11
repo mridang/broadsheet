@@ -21,8 +21,8 @@
  */
 import { isMember } from '@/domain/members';
 import { coverageBoost, hostOf, weight } from '@/domain/render/tiers';
-import { isObject } from '@/lib/core/api/json';
-import { logWarn } from '@/utils/logging';
+import { isObject } from '@/domain/json';
+import { logWarn } from '@/utils/log';
 import type { Article, Preferences } from '@/domain/repository';
 
 const WORD_COUNT_PATTERN = /\s+/u;

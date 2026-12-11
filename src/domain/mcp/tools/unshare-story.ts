@@ -10,7 +10,7 @@ import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id } from '@/domain/mcp/tools/support';
 import { ShareRepository } from '@/domain/shares';
-import { writes } from '@/lib/mcp';
+import { toolEffects } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolAnnotations } from '@/lib/mcp';
 
@@ -26,7 +26,9 @@ export class UnshareStoryTool extends JsonTool<'unshare_story', typeof SCHEMA> {
 
   readonly input = SCHEMA;
 
-  readonly annotations: ToolAnnotations = writes({ destructive: true });
+  readonly annotations: ToolAnnotations = toolEffects.writes({
+    destructive: true,
+  });
 
   protected override async runParsed(
     { article_id }: z.infer<typeof SCHEMA>,

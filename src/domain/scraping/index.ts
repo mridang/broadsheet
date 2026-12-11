@@ -10,7 +10,7 @@
 import { z } from 'zod';
 
 import { Repository } from '@/domain/repository';
-import { errorMessage, logInfo, logWarn } from '@/utils/logging';
+import { errorMessage, logInfo, logWarn } from '@/utils/log';
 import {
   articleText,
   distinctStories,

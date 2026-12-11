@@ -5,9 +5,10 @@
  * query and slicing the page that follows the cursor.
  */
 
+import { ApiError } from '@/lib/api';
+import { paging } from '@/lib/api/paging';
 import { compareText } from '@/domain/intl';
-import { decodeCursor, parseLimit, problems, sliceAfter } from '@/lib/core/api';
-import type { CursorPosition, Slice } from '@/lib/core/api';
+import type { CursorPosition, Slice } from '@/lib/api/paging';
 
 /** Where a page starts and how long it is, from the request's query. */
 export interface PageRequest {
@@ -18,14 +19,11 @@ export interface PageRequest {
 /** Read `limit` and `cursor`; a bad one is thrown as its 400. */
 export function pageRequest(request: Request): PageRequest {
   const query = new URL(request.url).searchParams;
-  const limit = parseLimit(query.get('limit'));
-  if (limit instanceof Response) {
-    throw limit;
-  }
+  const limit = paging.parseLimit(query.get('limit'));
   const cursor = query.get('cursor');
-  const after = cursor === null ? undefined : decodeCursor(cursor);
+  const after = cursor === null ? undefined : paging.decodeCursor(cursor);
   if (cursor !== null && !after) {
-    throw problems.badRequest('The cursor is not one this API issued.', [
+    throw ApiError.badRequest('The cursor is not one this API issued.', [
       'cursor: not valid.',
     ]);
   }
@@ -49,5 +47,11 @@ export function newestPage<T>(
   positionOf: (item: T) => CursorPosition,
   page: PageRequest,
 ): Slice<T> {
-  return sliceAfter(sorted, positionOf, newestFirst, page.after, page.limit);
+  return paging.sliceAfter(
+    sorted,
+    positionOf,
+    newestFirst,
+    page.after,
+    page.limit,
+  );
 }

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@jest/globals';
 
-import { inflateAsync } from './utils/zlib';
+import { inflateAsync } from './helpers/zlib';
 
 /** The width and height a PNG file declares in its IHDR header chunk. */
 export async function pngSize(

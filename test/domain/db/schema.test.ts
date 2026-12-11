@@ -85,8 +85,8 @@ const schema = {
   feedRecommendations,
   feedImports,
 };
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import { sqliteD1 } from '../../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import type { DatabaseSync } from 'node:sqlite';
 
 const collator = new Intl.Collator();

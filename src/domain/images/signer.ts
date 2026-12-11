@@ -13,11 +13,8 @@
  * built-ins. The handle is {@link ImageSigner}, built once with the secret.
  */
 
-import {
-  base64UrlToBytes,
-  bufferSource,
-  bytesToBase64Url,
-} from '@/utils/base64';
+import { base64 } from '@/utils/base64';
+import { buffers } from '@/utils/buffers';
 
 /** Domain separation, so a signature made here is never valid for anything else. */
 const CONTEXT = 'image:';
@@ -39,7 +36,7 @@ export class ImageSigner {
   async #hmacKey(): Promise<CryptoKey> {
     this.#key ??= crypto.subtle.importKey(
       'raw',
-      bufferSource(new TextEncoder().encode(this.#secret)),
+      buffers.source(new TextEncoder().encode(this.#secret)),
       { name: 'HMAC', hash: 'SHA-256' },
       false,
       ['sign', 'verify'],
@@ -52,9 +49,9 @@ export class ImageSigner {
     const mac = await crypto.subtle.sign(
       'HMAC',
       await this.#hmacKey(),
-      bufferSource(new TextEncoder().encode(`${CONTEXT}${url}`)),
+      buffers.source(new TextEncoder().encode(`${CONTEXT}${url}`)),
     );
-    return bytesToBase64Url(new Uint8Array(mac));
+    return base64.encodeUrl(new Uint8Array(mac));
   }
 
   /**
@@ -69,8 +66,8 @@ export class ImageSigner {
       return await crypto.subtle.verify(
         'HMAC',
         await this.#hmacKey(),
-        bufferSource(base64UrlToBytes(signature)),
-        bufferSource(new TextEncoder().encode(`${CONTEXT}${url}`)),
+        buffers.source(base64.decodeUrl(signature)),
+        buffers.source(new TextEncoder().encode(`${CONTEXT}${url}`)),
       );
     } catch {
       return false;

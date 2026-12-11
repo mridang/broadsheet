@@ -6,11 +6,11 @@ import {
   getUserById,
   upsertGoogleUser,
 } from '@/domain/auth/store';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../lib/core/db/sqlite-d1';
+} from '../../helpers/db/sqlite-d1';
 
 let restore: () => void;
 

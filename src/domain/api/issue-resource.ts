@@ -7,7 +7,7 @@
  */
 
 import { isIssueDate } from '@/domain/issues';
-import { DEFAULT_LIMIT, MAX_LIMIT, decodeCursor } from '@/lib/core/api';
+import { DEFAULT_LIMIT, MAX_LIMIT, paging } from '@/lib/api/paging';
 import { verdict } from '@/domain/render/tiers';
 import type { Tier, Training, Verdict } from '@/domain/render/tiers';
 import type { Issue } from '@/domain/issues';
@@ -200,7 +200,7 @@ export type IssueQueryInput =
  */
 export function parseIssueQuery(params: URLSearchParams): IssueQueryInput {
   const cursor = params.get('cursor');
-  const before = cursor === null ? undefined : decodeCursor(cursor)?.key;
+  const before = cursor === null ? undefined : paging.decodeCursor(cursor)?.key;
   const rawLimit = params.get('limit');
   const limit = rawLimit === null ? DEFAULT_LIMIT : Number(rawLimit);
   const limitOk = Number.isInteger(limit) && limit >= 1 && limit <= MAX_LIMIT;

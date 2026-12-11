@@ -10,7 +10,7 @@ import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id } from '@/domain/mcp/tools/support';
 import { Repository } from '@/domain/repository';
-import { writes } from '@/lib/mcp';
+import { toolEffects } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolAnnotations } from '@/lib/mcp';
 
@@ -26,7 +26,9 @@ export class UnfollowFeedTool extends JsonTool<'unfollow_feed', typeof SCHEMA> {
 
   readonly input = SCHEMA;
 
-  readonly annotations: ToolAnnotations = writes({ destructive: true });
+  readonly annotations: ToolAnnotations = toolEffects.writes({
+    destructive: true,
+  });
 
   protected override async runParsed(
     { feed_id }: z.infer<typeof SCHEMA>,

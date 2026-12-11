@@ -14,7 +14,7 @@
  * rest of the API, that nobody caches.
  */
 
-import { problems } from '@/lib/core/api';
+import { ApiError } from '@/lib/endpoint';
 import { isPublicWebUrl } from '@/domain/outbound/safe-fetch';
 import { SITE_NAME, SITE_URL } from '@/domain/site';
 import { DEFAULT_WIDTH, isAllowedHost, snapWidth } from './address';
@@ -76,8 +76,9 @@ export function imageCacheKey(width: number, url: string): Request {
 
 /** A refusal: a problem document that no cache keeps. */
 export function refuse(status: 400 | 403, message: string): Response {
-  const refusal =
-    status === 400 ? problems.badRequest(message) : problems.forbidden(message);
+  const refusal = (
+    status === 400 ? ApiError.badRequest(message) : ApiError.forbidden(message)
+  ).toResponse();
   refusal.headers.set('X-Content-Type-Options', 'nosniff');
   return refusal;
 }

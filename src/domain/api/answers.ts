@@ -4,7 +4,7 @@
  * Asking about one article: `POST /api/articles/{id}/answers` answers a
  * question from the article's text with Workers AI. Runs as the signed-in
  * person, and only for articles from sources they follow. The rate limit is
- * the edge's (`RL_AI`, see `lib/core/http/extras`).
+ * the edge's (`RL_AI`, see `src/domain/http/extras`).
  */
 
 import {
@@ -21,29 +21,15 @@ import {
 import { budget, overBudget } from '@/domain/api/usage';
 import { liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
-import {
-  ApiController,
-  ok,
-  problem,
-  problems,
-  readJsonObject,
-} from '@/lib/core/api';
-import { getEnv } from '@/lib/core/runtime';
+import { Api, ApiError } from '@/lib/api';
+import { problemResponse } from '@/lib/endpoint';
+import { runtime } from '@/lib/cloudflare';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
-import { logWarn } from '@/utils/logging';
+import { logWarn } from '@/utils/log';
+import type { Parse } from '@/lib/endpoint';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type {
-  AnswerModelName,
-  AnswerModel,
-  AnswerRequest,
-} from '@/domain/assistant';
-
-/** The signed-in caller's id and the request. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
+import type { AnswerModelName, AnswerModel } from '@/domain/assistant';
 
 /** The answer to a question about an article. */
 export interface AnswerResource {
@@ -76,47 +62,28 @@ export function assistantUnavailable(error: unknown): Response {
     event: 'assistant.failed',
     error: error instanceof Error ? error.message : String(error),
   });
-  return problem(
-    502,
-    '/problems/assistant-unavailable',
-    'Bad gateway',
-    'The assistant could not answer just now. Try again later.',
-  );
+  return problemResponse({
+    type: '/problems/assistant-unavailable',
+    title: 'Bad gateway',
+    status: 502,
+    detail: 'The assistant could not answer just now. Try again later.',
+    extra: {},
+  });
 }
 
 /** The `AI` binding as the answer model, or undefined when it is not bound. */
 export function answerModel(): AnswerModel | undefined {
-  return getEnv().AI;
+  return runtime.env().AI;
 }
 
-/** Read a JSON object body and the question in it under `key`, or throw the 4xx. */
-export async function readQuestion(
-  request: Request,
-  key: 'question' | 'content',
-): Promise<string> {
-  const body = await readJsonObject(request, 'The body must be a JSON object.');
-  if (!body.ok) {
-    throw body.response;
-  }
-  const input = parseQuestion(body.value, key);
-  if (!input.ok) {
-    throw problems.badRequest('The question is not valid.', input.errors);
-  }
-  return input.value;
-}
-
-/** Read the body of a question about an article, or throw the 4xx. */
-async function readAnswerRequest(request: Request): Promise<AnswerRequest> {
-  const body = await readJsonObject(request, 'The body must be a JSON object.');
-  if (!body.ok) {
-    throw body.response;
-  }
-  const input = parseAnswerRequest(body.value);
-  if (!input.ok) {
-    throw problems.badRequest('The question is not valid.', input.errors);
-  }
-  return input.value;
-}
+/**
+ * The body of a question, checked under `key` as the body is read: the
+ * question text, or the 400 that says what is wrong with it.
+ */
+export const questionBody =
+  (key: 'question' | 'content'): Parse<string> =>
+  (body) =>
+    parseQuestion(body, key);
 
 /** One server-sent event. */
 export function sseEvent(event: string, data: unknown): string {
@@ -186,23 +153,28 @@ function streamed(
 export function createAnswersCollection(
   resolver: CurrentUserResolver = requestCookieResolver,
   stream = false,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
+  }).on('POST', {
+    input: parseAnswerRequest,
+    body: {
+      notObject: 'The body must be a JSON object.',
+      invalid: 'The question is not valid.',
+    },
+    headers: { 'Cache-Control': 'no-store' },
+    handle: async ({
+      input,
+      caller: uid,
       request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<AnswerRequest, AnswerResource | Response>({
-    method: 'POST',
-    decode: readAnswerRequest,
-    handle: async (call, { request, uid }) => {
-      const { question, history, model, thinking } = call;
+    }): Promise<AnswerResource | Response> => {
+      const { question, history, model, thinking } = input;
       const repo = new Repository(getDatabase());
       const id = parseFeedId(parentIdOf(request));
       const article =
         id === undefined ? undefined : await repo.getArticle(uid, id);
       if (!article) {
-        return problems.notFound('article');
+        throw ApiError.notFound('article');
       }
       const preset = question.kind === 'preset' ? question.preset : undefined;
       const text =
@@ -226,7 +198,7 @@ export function createAnswersCollection(
         };
       };
       const key =
-        preset && history.length === 0 ? cacheKey(preset.id, call) : undefined;
+        preset && history.length === 0 ? cacheKey(preset.id, input) : undefined;
       const cached = key
         ? await repo.cachedAnswer(uid, article.id, key)
         : undefined;
@@ -256,13 +228,13 @@ export function createAnswersCollection(
       };
       if (stream) {
         return streamed(
-          streamAnswer(answerModel(), prompt, modelFor(call)),
+          streamAnswer(answerModel(), prompt, modelFor(input)),
           keep,
         );
       }
       try {
         return await keep(
-          await complete(answerModel(), prompt, modelFor(call)),
+          await complete(answerModel(), prompt, modelFor(input)),
         );
       } catch (error) {
         if (error instanceof AnswerUnavailableError) {
@@ -271,10 +243,6 @@ export function createAnswersCollection(
         throw error;
       }
     },
-    encode: (result) =>
-      result instanceof Response
-        ? result
-        : ok(result, { headers: { 'Cache-Control': 'no-store' } }),
   });
 }
 

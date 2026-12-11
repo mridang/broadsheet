@@ -10,14 +10,12 @@
  * `GET /api/articles/{id}/similar?scope=all` (see `api/articles`).
  */
 
+import { Api, ApiError } from '@/lib/api';
 import { liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parentIdOf } from '@/domain/api/answers';
 import { parseFeedId } from '@/domain/api/feed-resource';
-import { ApiController, page, problems } from '@/lib/core/api';
-import { pageRequest } from '@/domain/api/paging';
 import { getDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
-import type { PageRequest } from '@/domain/api/paging';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { SimilarSource, SourceSuggestion } from '@/domain/repository';
 
@@ -49,21 +47,23 @@ export function suggestionResource(
  */
 export function createSuggestionsCollection(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<{ readonly uid: number }> {
-  return new ApiController<{ readonly uid: number }>({
-    context: async (request) => ({ uid: await liveUid(request, resolver) }),
-  }).on<null, SourceSuggestion[]>({
-    method: 'GET',
-    handle: async (_input, { uid }) =>
-      new Repository(getDatabase()).suggestSources(uid, MAX_SUGGESTIONS),
-    encode: (items) =>
-      page(
-        items.map((item) => suggestionResource(item)),
-        undefined,
-        {
-          'Cache-Control': 'private, no-cache',
-        },
-      ),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
+  }).on('GET', {
+    list: true,
+    headers: { 'Cache-Control': 'private, no-cache' },
+    handle: async ({ caller }) => {
+      const suggestions = await new Repository(getDatabase()).suggestSources(
+        caller.uid,
+        MAX_SUGGESTIONS,
+      );
+      return { items: suggestions.map((item) => suggestionResource(item)) };
+    },
   });
 }
 
@@ -110,60 +110,41 @@ const PERSONAL = { 'Cache-Control': 'private, no-cache' };
  */
 export function createSimilarFeeds(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<{ readonly request: Request; readonly uid: number }> {
-  return new ApiController<{ readonly request: Request; readonly uid: number }>(
-    {
-      context: async (request) => ({
-        request,
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
         uid: await liveUid(request, resolver),
       }),
     },
-  ).on<PageRequest, { items: SimilarSource[]; next?: number } | undefined>({
-    method: 'GET',
-    decode: (request) => {
-      const query = new URL(request.url).searchParams;
-      if (query.get('limit') === null) {
-        const limited = new URL(request.url);
-        limited.searchParams.set('limit', String(MAX_SIMILAR));
-        return pageRequest(new Request(limited));
-      }
-      return pageRequest(request);
-    },
-    handle: async (
-      { after, limit },
-      { request, uid },
-    ): Promise<{ items: SimilarSource[]; next?: number } | undefined> => {
+  }).on('GET', {
+    list: true,
+    headers: PERSONAL,
+    handle: async ({ request, caller, page }) => {
       const id = parseFeedId(parentIdOf(request));
       if (id === undefined) {
-        return undefined;
+        throw ApiError.notFound('feed');
       }
       const all = await new Repository(getDatabase()).similarSources(
-        uid,
+        caller.uid,
         id,
         MAX_SIMILAR_SOURCES,
       );
       if (!all) {
-        return undefined;
+        throw ApiError.notFound('feed');
       }
-      const start = after ? Number(after.key) : 0;
+      const limit = new URL(request.url).searchParams.has('limit')
+        ? page.limit
+        : MAX_SIMILAR;
+      const start = page.after ? Number(page.after.key) : 0;
       const items = all.slice(start, start + limit);
-      return start + limit < all.length
-        ? { items, next: start + limit }
-        : { items };
-    },
-    encode: (found) => {
-      if (!found) {
-        return problems.notFound('feed');
-      }
-      const next =
-        found.next === undefined
-          ? undefined
-          : { key: String(found.next), id: String(found.next) };
-      return page(
-        found.items.map((item) => similarSourceResource(item)),
-        next,
-        PERSONAL,
-      );
+      return {
+        items: items.map((item) => similarSourceResource(item)),
+        next:
+          start + limit < all.length
+            ? { key: String(start + limit), id: String(start + limit) }
+            : undefined,
+      };
     },
   });
 }

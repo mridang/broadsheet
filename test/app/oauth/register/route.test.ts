@@ -4,9 +4,9 @@ import { OPTIONS, POST } from '@/app/oauth/register/route';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../lib/core/db/sqlite-d1';
-import { quietSecurityLogs } from '../../../lib/oauth/quiet-logs';
-import { APP_MIGRATIONS } from '../../../lib/core/db/migrations';
+} from '../../../helpers/db/sqlite-d1';
+import { quietSecurityLogs } from '../../../helpers/quiet-logs';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import urls from '../../../fixtures/insecure-urls.json' with { type: 'json' };
 import type { DatabaseSync } from 'node:sqlite';
 

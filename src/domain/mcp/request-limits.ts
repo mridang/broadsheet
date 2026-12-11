@@ -8,20 +8,20 @@
  * on tool invocations).
  */
 
-import { readJsonBody as readJsonBodyUpTo } from '@/lib/core/api';
-import { runInBackground } from '@/lib/core/runtime';
+import { D1RateLimitStore, runtime } from '@/lib/cloudflare';
 import { countOf } from '@/domain/intl';
 import { getDatabase } from '@/domain/db/client';
-import { errorMessage, logError } from '@/utils/logging';
-import { D1RateLimitStore, purgeRateLimits, rateLimit } from '@/lib/rate-limit';
+import { bodies } from '@/utils/body';
+import { errorMessage, logError } from '@/utils/log';
+import { RateLimiter } from '@/utils/limit';
 import {
   ERROR_INTERNAL,
   isNotification,
   protocolRefusal,
   replyIdOf,
 } from '@/lib/mcp';
-import type { RateLimit, RateLimitStore } from '@/lib/rate-limit';
-import type { JsonBody } from '@/lib/core/api';
+import type { RateLimit, RateLimitStore } from '@/utils/limit';
+import type { JsonBody } from '@/utils/body';
 import type { ProtocolMessage, ReplyId, ProtocolRefusal } from '@/lib/mcp';
 import type { User } from '@/domain/db/users';
 
@@ -57,7 +57,7 @@ export const PURGE_IDLE_SECONDS = 3600;
  * Text that is not valid UTF-8 or not valid JSON is `unparseable`.
  */
 export async function readJsonBody(request: Request): Promise<JsonBody> {
-  return readJsonBodyUpTo(request, MAX_BODY_BYTES);
+  return bodies.json(request, MAX_BODY_BYTES);
 }
 
 /** Where the rate limiter keeps its counters and how it tells the time and rolls dice. */
@@ -133,11 +133,18 @@ async function enforce(
     const decisions = await Promise.all(
       limits.map(async (limit) => ({
         limit,
-        decision: await rateLimit(store, limit, String(user.id), now),
+        decision: await new RateLimiter(store, { nowSeconds: () => now }).check(
+          limit,
+          String(user.id),
+        ),
       })),
     );
     if (deps.random() < PURGE_PROBABILITY) {
-      runInBackground(purgeRateLimits(store, PURGE_IDLE_SECONDS, now));
+      runtime.runInBackground(
+        new RateLimiter(store, { nowSeconds: () => now }).purge(
+          PURGE_IDLE_SECONDS,
+        ),
+      );
     }
     const over = decisions.flatMap(({ limit, decision }) =>
       decision.allowed

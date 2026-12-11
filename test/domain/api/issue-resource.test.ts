@@ -6,7 +6,7 @@ import {
   parseIssueQuery,
   parseIssueRequest,
 } from '@/domain/api/issue-resource';
-import { encodeCursor } from '@/lib/core/api';
+import { paging } from '@/lib/api/paging';
 
 const layout = {
   groups: [
@@ -184,7 +184,7 @@ describe('parseIssueQuery', () => {
   });
 
   it('reads a cursor this API issued', () => {
-    const cursor = encodeCursor({ key: '2026-10-30', id: '2026-10-30' });
+    const cursor = paging.encodeCursor({ key: '2026-10-30', id: '2026-10-30' });
     expect(
       parseIssueQuery(new URLSearchParams({ cursor, limit: '5' })),
     ).toEqual({ ok: true, query: { before: '2026-10-30', limit: 5 } });

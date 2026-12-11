@@ -12,31 +12,30 @@ import {
 } from '@/domain/api/classifier-resource';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
-import { newestPage, pageRequest } from '@/domain/api/paging';
-import {
-  readJsonObject,
-  problems,
-  ApiController,
-  ok,
-  created,
-  noContent,
-  page,
-} from '@/lib/core/api';
+import { newestPage } from '@/domain/api/paging';
+import { Api, ApiError } from '@/lib/api';
+import { appOrigins } from '@/lib/cloudflare';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';
 import { fireWebhooks } from '@/domain/notify';
 import type { Classifier, ClassifierInput } from '@/domain/repository';
-import type { Slice } from '@/lib/core/api';
-import type { PageRequest } from '@/domain/api/paging';
+import type { Parse } from '@/lib/endpoint';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
-/** The signed-in caller's id and the request, for a classifier endpoint. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
+/** The classifier a JSON body names, checked as the body is read. */
+const classifierBody: Parse<ClassifierInput> = (body) => {
+  const parsed = parseClassifierInput(body);
+  return parsed.ok ? { ok: true, value: parsed.input } : parsed;
+};
+
+/** What a POST answers with: the classifier, and whether it was new. */
+interface Saved {
+  readonly classifier: Classifier;
+  readonly created: boolean;
 }
 
-const location = (c: Classifier) => `/api/users/self/classifiers/${c.id}`;
+/** The path of one of the person's classifiers. */
+const classifierPath = (c: Classifier) => `/api/users/self/classifiers/${c.id}`;
 
 /**
  * `GET /api/users/self/classifiers?limit&cursor`: the person's classifiers,
@@ -53,51 +52,32 @@ const location = (c: Classifier) => `/api/users/self/classifiers/${c.id}`;
  */
 export function createClassifiersCollection(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
+    origin: (request) => appOrigins.of(request),
   })
-    .on<PageRequest, Slice<Classifier>>({
-      method: 'GET',
-      decode: (request) => pageRequest(request),
-      handle: async (paging, { uid }) =>
+    .on('GET', {
+      list: true,
+      headers: { 'Cache-Control': 'no-store' },
+      view: (classifier: Classifier) => classifierResource(classifier),
+      handle: async ({ caller: uid, page }) =>
         newestPage(
           await new Repository(getDatabase()).listClassifiers(uid),
           (c) => ({ key: c.created_at ?? '', id: String(c.id) }),
-          paging,
-        ),
-      encode: (slice) =>
-        page(
-          slice.items.map((classifier) => classifierResource(classifier)),
-          slice.next,
-          {
-            'Cache-Control': 'no-store',
-          },
+          { after: page.after, limit: page.limit },
         ),
     })
-    .on<ClassifierInput, { classifier: Classifier; created: boolean }>({
-      method: 'POST',
-      decode: async (request) => {
-        const body = await readJsonObject(
-          request,
-          'The classifier must be a JSON object.',
-        );
-        if (!body.ok) {
-          throw body.response;
-        }
-        const input = parseClassifierInput(body.value);
-        if (!input.ok) {
-          throw problems.badRequest(
-            'The classifier is not valid.',
-            input.errors,
-          );
-        }
-        return input.input;
+    .on('POST', {
+      input: classifierBody,
+      body: {
+        notObject: 'The classifier must be a JSON object.',
+        invalid: 'The classifier is not valid.',
       },
-      handle: async (input, { uid }) => {
+      created: (out: Saved) => out.created,
+      location: (out: Saved) => classifierPath(out.classifier),
+      view: (out: Saved) => classifierResource(out.classifier),
+      handle: async ({ input, caller: uid }) => {
         const repo = new Repository(getDatabase());
         const errors = [
           ...(input.kind === 'feed' &&
@@ -114,7 +94,7 @@ export function createClassifiersCollection(
             : []),
         ];
         if (errors.length > 0) {
-          throw problems.badRequest('The classifier is not valid.', errors);
+          throw ApiError.badRequest('The classifier is not valid.', errors);
         }
         const result = await repo.addClassifier(uid, input);
         if (result.classifier.score > 0) {
@@ -122,15 +102,6 @@ export function createClassifiersCollection(
         }
         return result;
       },
-      encode: (result) =>
-        result.created
-          ? created(
-              classifierResource(result.classifier),
-              location(result.classifier),
-            )
-          : ok(classifierResource(result.classifier), {
-              location: location(result.classifier),
-            }),
     });
 }
 
@@ -144,22 +115,19 @@ export const classifiersCollection = createClassifiersCollection();
  */
 export function createClassifierItem(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<null, boolean>({
-    method: 'DELETE',
-    handle: async (_input, { request, uid }) => {
+) {
+  return new Api<number>({
+    auth: { authenticate: async (request) => liveUid(request, resolver) },
+  }).on('DELETE', {
+    handle: async ({ caller: uid, request }) => {
       const id = parseFeedId(idOf(request));
-      return id === undefined
-        ? false
-        : new Repository(getDatabase()).removeClassifier(uid, id);
+      if (
+        id === undefined ||
+        !(await new Repository(getDatabase()).removeClassifier(uid, id))
+      ) {
+        throw ApiError.notFound('classifier');
+      }
     },
-    encode: (removed) =>
-      removed ? noContent() : problems.notFound('classifier'),
   });
 }
 

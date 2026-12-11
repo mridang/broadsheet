@@ -18,8 +18,8 @@ import { Repository } from '@/domain/repository';
 import { FeedImportRuns } from '@/domain/feed-import-runs';
 import { isMember } from '@/domain/members';
 import { isObject } from '@/lib/core/api';
-import { APP_MIGRATIONS } from './lib/core/db/migrations';
-import { installCloudflareContext, sqliteD1 } from './lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from './helpers/db/migrations';
+import { installCloudflareContext, sqliteD1 } from './helpers/db/sqlite-d1';
 import {
   SESSION_SECRET,
   fakeCookies,

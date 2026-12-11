@@ -8,9 +8,9 @@ import { SCOPE_READ, SCOPE_WRITE } from '@/domain/mcp/app';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../lib/core/db/sqlite-d1';
-import { quietSecurityLogs } from '../../../lib/oauth/quiet-logs';
-import { APP_MIGRATIONS } from '../../../lib/core/db/migrations';
+} from '../../../helpers/db/sqlite-d1';
+import { quietSecurityLogs } from '../../../helpers/quiet-logs';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import type { DatabaseSync } from 'node:sqlite';
 
 const ANSWERS_401_INVALID_CLIENT_WITH_PATTERN = /^Basic realm=/u;

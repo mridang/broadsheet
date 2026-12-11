@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 // eslint-disable-next-line unicorn/no-keyword-prefix -- newSecret is an exported name of the module's public surface, so it is not renamed
 import { ACCESS_PREFIX, REFRESH_PREFIX, newSecret } from '@/lib/oauth';
-import { installFakeTracing } from '../../lib/core/observability/fake-tracing';
+import { installFakeTracing } from '../../helpers/tracing';
 import { fixtureUser } from '../fixtures';
 
 import type { McpAuthDeps } from '@/domain/mcp/auth';

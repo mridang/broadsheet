@@ -16,8 +16,8 @@ import {
 } from '@/domain/issues';
 import { storyIds } from '@/domain/render/layout';
 import { DEFAULT_PREFERENCES, Repository } from '@/domain/repository';
-import { APP_MIGRATIONS } from '../lib/core/db/migrations';
-import { sqliteD1 } from '../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../helpers/db/migrations';
+import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import { fixtureEnv } from './fixtures';
 import type { CustomEdition } from '@/domain/repository';
 import type { Database } from '@/domain/db/client';

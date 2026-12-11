@@ -13,7 +13,7 @@ import {
 } from '@/domain/api/article-resource';
 import { isMember } from '@/domain/members';
 import { SOURCE_ORDERS } from '@/domain/repository';
-import { decodeCursor, MAX_LIMIT, DEFAULT_LIMIT } from '@/lib/core/api';
+import { DEFAULT_LIMIT, MAX_LIMIT, paging } from '@/lib/api/paging';
 import type {
   SourceOrder,
   SourceTrendingQuery,
@@ -82,7 +82,7 @@ export function parseSourceQuery(
   const order = params.get('order');
   const window = params.get('window') ?? 'week';
   const cursor = params.get('cursor');
-  const position = cursor === null ? undefined : decodeCursor(cursor);
+  const position = cursor === null ? undefined : paging.decodeCursor(cursor);
   const id = parseFeedId(position?.id ?? '');
   const count = Number(position?.key);
   const badCursor =

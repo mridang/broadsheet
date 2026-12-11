@@ -12,10 +12,10 @@ import {
   saveClient,
 } from '@/domain/db/oauth';
 import { MAX_LIVE_GRANTS_PER_APP, OAUTH_LIMITS } from '@/lib/oauth';
-import { fakeDb } from '../../lib/core/db/fake-db';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import { sqliteDatabase } from '../../lib/core/db/sqlite-db';
-import { quietSecurityLogs } from '../../lib/oauth/quiet-logs';
+import { fakeDb } from '../../helpers/db/fake-db';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { sqliteDatabase } from '../../helpers/db/sqlite-db';
+import { quietSecurityLogs } from '../../helpers/quiet-logs';
 import type { RateLimitStore } from '@/lib/rate-limit';
 
 quietSecurityLogs();

@@ -4,8 +4,8 @@ import { budget, overBudget } from '@/domain/api/usage';
 import { DAILY_LIMITS } from '@/domain/assistant';
 import { createDatabase } from '@/domain/db/client';
 import { Repository } from '@/domain/repository';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import { sqliteD1 } from '../../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 
 let repo: Repository;
 const now = new Date('2099-01-01T23:00:00Z');

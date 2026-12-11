@@ -6,42 +6,21 @@
  * stops sharing it. A share is keyed by the article it shares.
  */
 
+import { Api, ApiError } from '@/lib/api';
+import { jsonObjectOf } from '@/lib/endpoint';
 import { liveUid, requestCookieResolver } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
-import { pageRequest } from '@/domain/api/paging';
 import {
   parseShareInput,
   parseSharerIds,
   shareResource,
 } from '@/domain/api/share-resource';
-import {
-  readJsonObject,
-  problems,
-  ApiController,
-  ok,
-  created,
-  noContent,
-  page,
-} from '@/lib/core/api';
 import { Repository } from '@/domain/repository';
 import { ShareRepository } from '@/domain/shares';
 import { getDatabase } from '@/domain/db/client';
 import type { SharedStory } from '@/domain/shares';
-import type { Slice } from '@/lib/core/api';
-import type { PageRequest } from '@/domain/api/paging';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-
-/** The signed-in caller's id and the request, for a share endpoint. */
-interface UidContext {
-  readonly request: Request;
-  readonly uid: number;
-}
-
-/** A page request narrowed to some sharers. */
-interface ShareQuery extends PageRequest {
-  readonly userIds: readonly number[] | undefined;
-}
 
 /**
  * The body of a share, which may be left out: no body and no `Content-Type`
@@ -53,14 +32,9 @@ async function optionalObject(
   if (!request.headers.has('content-type') && !(await request.clone().text())) {
     return {};
   }
-  const body = await readJsonObject(
-    request,
-    'The share must be a JSON object.',
-  );
-  if (!body.ok) {
-    throw body.response;
-  }
-  return body.value;
+  return jsonObjectOf(request, {
+    notObject: 'The share must be a JSON object.',
+  });
 }
 
 /** A share's place in the newest-first list: its id, as shares never move. */
@@ -69,6 +43,12 @@ const positionOf = (s: SharedStory) => ({
   id: String(s.id),
 });
 
+/** The result of sharing a story: the share, and whether it was new. */
+interface Shared {
+  readonly story: SharedStory;
+  readonly created: boolean;
+}
+
 /**
  * `GET /api/shares?user_id&limit&cursor`: the stories people shared, newest
  * first, only those of the people `user_id` names when given. 400 for a bad
@@ -76,27 +56,28 @@ const positionOf = (s: SharedStory) => ({
  */
 export function createSharesCollection(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
-  }).on<ShareQuery, Slice<SharedStory>>({
-    method: 'GET',
-    decode: async (request) => {
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
+  }).on('GET', {
+    list: true,
+    headers: { 'Cache-Control': 'no-store' },
+    view: (share: SharedStory) => shareResource(share),
+    handle: async ({ request, page }) => {
       const sharers = parseSharerIds(
         new URL(request.url).searchParams.getAll('user_id'),
       );
       if (!sharers.ok) {
-        throw problems.badRequest('The query is not valid.', sharers.errors);
+        throw ApiError.badRequest('The query is not valid.', sharers.errors);
       }
-      return { ...pageRequest(request), userIds: sharers.ids };
-    },
-    handle: async ({ userIds, after, limit }) => {
+      const { limit, after } = page;
       const rows = await new ShareRepository(getDatabase()).list({
         limit,
-        ...(userIds ? { userIds } : {}),
+        ...(sharers.ids ? { userIds: sharers.ids } : {}),
         ...(after ? { before: Number(after.id) } : {}),
       });
       const items = rows.slice(0, limit);
@@ -105,14 +86,6 @@ export function createSharesCollection(
         ? { items, next: positionOf(last) }
         : { items };
     },
-    encode: (slice) =>
-      page(
-        slice.items.map((share) => shareResource(share)),
-        slice.next,
-        {
-          'Cache-Control': 'no-store',
-        },
-      ),
   });
 }
 
@@ -132,57 +105,46 @@ export const sharesCollection = createSharesCollection();
  */
 export function createShareItem(
   resolver: CurrentUserResolver = requestCookieResolver,
-): ApiController<UidContext> {
-  return new ApiController<UidContext>({
-    context: async (request) => ({
-      request,
-      uid: await liveUid(request, resolver),
-    }),
+) {
+  return new Api<{ readonly uid: number }>({
+    auth: {
+      authenticate: async (request) => ({
+        uid: await liveUid(request, resolver),
+      }),
+    },
   })
-    .on<
-      { comments: string | null },
-      { story: SharedStory; created: boolean } | undefined
-    >({
-      method: 'POST',
-      decode: async (request) => {
+    .on('POST', {
+      missing: 'article',
+      created: (out: Shared) => out.created,
+      location: (out: Shared) =>
+        `/api/users/self/shares/${shareResource(out.story).article_id}`,
+      view: (out: Shared) => shareResource(out.story),
+      handle: async ({ request, caller }): Promise<Shared | undefined> => {
         const input = parseShareInput(await optionalObject(request));
         if (!input.ok) {
-          throw problems.badRequest('The share is not valid.', input.errors);
+          throw ApiError.badRequest('The share is not valid.', input.errors);
         }
-        return { comments: input.comments };
-      },
-      handle: async (
-        { comments },
-        { request, uid },
-      ): Promise<{ story: SharedStory; created: boolean } | undefined> => {
         const id = parseFeedId(idOf(request));
         const db = getDatabase();
         if (
           id === undefined ||
-          !(await new Repository(db).getArticle(uid, id))
+          !(await new Repository(db).getArticle(caller.uid, id))
         ) {
           return undefined;
         }
-        return new ShareRepository(db).share(uid, id, comments);
-      },
-      encode: (result) => {
-        if (!result) {
-          return problems.notFound('article');
-        }
-        const body = shareResource(result.story);
-        const at = `/api/users/self/shares/${body.article_id}`;
-        return result.created ? created(body, at) : ok(body, { location: at });
+        return new ShareRepository(db).share(caller.uid, id, input.comments);
       },
     })
-    .on<null, boolean>({
-      method: 'DELETE',
-      handle: async (_input, { request, uid }) => {
+    .on('DELETE', {
+      handle: async ({ request, caller }) => {
         const id = parseFeedId(idOf(request));
-        return id === undefined
-          ? false
-          : new ShareRepository(getDatabase()).unshare(uid, id);
+        const removed =
+          id !== undefined &&
+          (await new ShareRepository(getDatabase()).unshare(caller.uid, id));
+        if (!removed) {
+          throw ApiError.notFound('share');
+        }
       },
-      encode: (removed) => (removed ? noContent() : problems.notFound('share')),
     });
 }
 

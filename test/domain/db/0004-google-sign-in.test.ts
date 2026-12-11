@@ -2,7 +2,7 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
-import { sqliteD1 } from '../../lib/core/db/sqlite-d1';
+import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import type { DatabaseSync } from 'node:sqlite';
 
 const KEEPS_THE_GOOGLE_ACCOUNT_PATTERN = /UNIQUE/u;

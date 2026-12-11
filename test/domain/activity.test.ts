@@ -3,8 +3,8 @@ import { describe, expect, it } from '@jest/globals';
 import { noteActivity } from '@/domain/activity';
 import { createDatabase } from '@/domain/db/client';
 import { NotificationRepository } from '@/domain/notifications';
-import { APP_MIGRATIONS } from '../lib/core/db/migrations';
-import { sqliteD1 } from '../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../helpers/db/migrations';
+import { sqliteD1 } from '../helpers/db/sqlite-d1';
 
 describe('noteActivity', () => {
   it('notes the day once per isolate, and again the next day', async () => {

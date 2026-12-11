@@ -29,7 +29,7 @@ import {
   refreshSource,
   scrapeSource,
 } from '@/domain/scraping/index';
-import { errorMessage, logError, logInfo } from '@/utils/logging';
+import { errorMessage, logError, logInfo } from '@/utils/log';
 import type { Fetchable } from '@/domain/scraping/index';
 import type { Slot } from '@/domain/briefings';
 import type { WorkflowEvent, WorkflowStep } from 'cloudflare:workers';

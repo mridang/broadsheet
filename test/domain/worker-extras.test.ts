@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { fixtureContext, fixtureEnv } from '../../domain/fixtures';
-import { fakeDb } from './db/fake-db';
-import type { DueBriefing } from '@/lib/core/worker-extras';
+import { fakeDb } from '../helpers/db/fake-db';
+import { fixtureContext, fixtureEnv } from './fixtures';
+import type { DueBriefing } from '@/domain/worker-extras';
 import type { WorkflowStep } from 'cloudflare:workers';
 
 const calls: string[] = [];
@@ -241,7 +241,7 @@ const {
   FeedImportRun,
   dueBriefings,
   isDailyRun,
-} = await import('@/lib/core/worker-extras');
+} = await import('@/domain/worker-extras');
 const { Repository } = await import('@/domain/repository');
 
 /** The cron trigger that fires at `time`, every five minutes. */

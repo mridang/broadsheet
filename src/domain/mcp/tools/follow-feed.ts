@@ -11,7 +11,7 @@ import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { checked, id } from '@/domain/mcp/tools/support';
 import { Repository } from '@/domain/repository';
-import { writes } from '@/lib/mcp';
+import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 
@@ -33,7 +33,7 @@ export class FollowFeedTool extends JsonTool<'follow_feed', typeof SCHEMA> {
 
   readonly input = SCHEMA;
 
-  readonly annotations: ToolAnnotations = writes();
+  readonly annotations: ToolAnnotations = toolEffects.writes();
 
   protected override async runParsed(
     { url: raw, section_id }: z.infer<typeof SCHEMA>,

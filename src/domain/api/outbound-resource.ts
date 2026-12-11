@@ -13,7 +13,7 @@ import {
 } from '@/domain/api/feed-resource';
 import { FEED_FILTERS, FEED_SCOPES, WEBHOOK_EVENTS } from '@/domain/outbound';
 import { isMember } from '@/domain/members';
-import { isObject } from '@/lib/core/api';
+import { isObject } from '@/domain/json';
 import { isPublicWebUrl } from '@/domain/outbound/safe-fetch';
 import type {
   FeedFilter,

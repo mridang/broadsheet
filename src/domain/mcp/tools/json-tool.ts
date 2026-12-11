@@ -12,11 +12,15 @@
 
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { checked } from '@/domain/mcp/tools/support';
-import { isObject } from '@/lib/core/api';
-import { McpTool, dataResult, errorResult } from '@/lib/mcp';
-import type { JsonContent, ToolResult } from '@/lib/mcp';
-import type { ToolContext } from '@/domain/mcp/tool-context';
+import { McpTool, toolResults } from '@/lib/mcp';
+import type { ToolResult } from '@/lib/mcp';
+import type { JsonContent, ToolContext } from '@/domain/mcp/tool-context';
 import type { z } from 'zod';
+
+/** Whether a value is a plain object, which is the only shape structured content can take. */
+function isObject(value: unknown): value is JsonContent {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 /** A tool that answers with the facts it read. */
 export abstract class JsonTool<
@@ -31,10 +35,10 @@ export abstract class JsonTool<
     try {
       const data = await this.runParsed(args, context);
       const content: JsonContent = isObject(data) ? data : {};
-      return dataResult(JSON.stringify(data), content);
+      return toolResults.dataResult(JSON.stringify(data), content);
     } catch (error) {
       if (error instanceof ToolFailureError) {
-        return errorResult(error.message);
+        return toolResults.errorResult(error.message);
       }
       throw error;
     }

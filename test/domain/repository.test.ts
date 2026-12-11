@@ -20,9 +20,9 @@ import {
   treeOrder,
   storyTime,
 } from '@/domain/repository';
-import { APP_MIGRATIONS } from '../lib/core/db/migrations';
-import { expectIndexed, recordedDatabase } from '../lib/core/db/plan';
-import { sqliteD1 } from '../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../helpers/db/migrations';
+import { expectIndexed, recordedDatabase } from '../helpers/db/plan';
+import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import type { Profile, Section } from '@/domain/repository';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
