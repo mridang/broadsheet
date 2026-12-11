@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { forwardTo } from '@/domain/auth/legacy-paths';
+import { forwardTo, preflight } from '@/domain/auth/legacy-paths';
 
 describe('forwardTo', () => {
   it('sends the request to the same path under /api/auth', async () => {
@@ -43,5 +43,16 @@ describe('forwardTo', () => {
       '/oauth2/token',
     );
     expect(seen).toEqual(['POST grant_type=refresh_token']);
+  });
+});
+
+describe('preflight', () => {
+  it('answers 204 with the CORS headers browser-based assistants need', () => {
+    const response = preflight();
+    expect(response.status).toBe(204);
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
+    expect(response.headers.get('access-control-allow-methods')).toBe(
+      'POST, OPTIONS',
+    );
   });
 });

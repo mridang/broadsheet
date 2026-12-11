@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import { POST } from '@/app/oauth/token/route';
+import { OPTIONS, POST } from '@/app/oauth/token/route';
 import { installEnv } from '../../../domain/auth/auth-test-kit';
 
 let restore: () => void;
@@ -17,5 +17,21 @@ describe('/oauth/token', () => {
       new Request('https://app.test/oauth/token', { method: 'POST' }),
     );
     expect(response.status).not.toBe(404);
+  });
+
+  it('lets a browser-based assistant read the answer across origins', async () => {
+    const response = await POST(
+      new Request('https://app.test/oauth/token', {
+        method: 'POST',
+        headers: { Origin: 'https://client.example' },
+      }),
+    );
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
+  });
+
+  it('answers the CORS preflight', async () => {
+    const response = OPTIONS();
+    expect(response.status).toBe(204);
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
   });
 });

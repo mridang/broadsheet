@@ -2,11 +2,14 @@
  * @packageDocumentation
  *
  * `POST /oauth/revoke`: the path assistants used to revoke a token. It is
- * answered by Better Auth's revoke endpoint under `/api/auth`.
+ * answered by Better Auth's revoke endpoint under `/api/auth`, with the CORS
+ * headers and preflight that browser-based assistants need.
  */
-import { forwardToAuth } from '@/domain/auth/legacy-paths';
+import { forwardToAuthWithCors, preflight } from '@/domain/auth/legacy-paths';
 
 export const dynamic = 'force-dynamic';
 
 export const POST = async (request: Request): Promise<Response> =>
-  forwardToAuth(request, '/oauth2/revoke');
+  forwardToAuthWithCors(request, '/oauth2/revoke');
+
+export const OPTIONS = (): Response => preflight();
