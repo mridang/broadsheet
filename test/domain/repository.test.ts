@@ -6,7 +6,6 @@ import { createDatabase } from '@/domain/db/client';
 import {
   anyWordQuery,
   FETCH_HISTORY_LIMIT,
-  DEFAULT_PREFERENCES,
   conversationTitle,
   ftsQuery,
   searchTerms,
@@ -2018,26 +2017,6 @@ describe('sectionPath', () => {
     expect(sectionPath([section(1, 'A', 2), section(2, 'B', 1)], 1)).toBe(
       'B · A',
     );
-  });
-});
-
-describe('preferences', () => {
-  it('gives the defaults to someone who changed nothing', async () => {
-    expect(await new Repository(db).getPreferences(1)).toEqual(
-      DEFAULT_PREFERENCES,
-    );
-  });
-
-  it('keeps a change and the defaults beside it', async () => {
-    const repo = new Repository(db);
-    await repo.updatePreferences(1, { cluster_mode: 'title' });
-    await repo.updatePreferences(1, { briefing_story_count: 15 });
-    expect(await repo.getPreferences(1)).toEqual({
-      ...DEFAULT_PREFERENCES,
-      cluster_mode: 'title',
-      briefing_story_count: 15,
-    });
-    expect(await repo.getPreferences(2)).toEqual(DEFAULT_PREFERENCES);
   });
 });
 

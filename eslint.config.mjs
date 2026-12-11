@@ -119,4 +119,60 @@ export default [
       ],
     },
   },
+  {
+    // A module imports only its own files; nothing in a module reaches the app.
+    files: ['src/domain/modules/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/app', '@/app/**'],
+              message: 'The domain never imports the app.',
+            },
+            {
+              group: ['@/domain/workflows', '@/domain/workflows/**'],
+              message: 'A module never imports a workflow.',
+            },
+            {
+              group: ['../*', '../**'],
+              message: 'A module imports its own files by their full path.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/modules/preferences/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/preferences',
+                '!@/domain/modules/preferences/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];
