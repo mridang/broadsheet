@@ -253,16 +253,42 @@ describe('0037_better_auth_sessions.sql', () => {
     expect(raw.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   });
 
-  it('drops the hand-written OAuth tables', () => {
+  it('links every carried client to the MCP endpoint', () => {
     expect(
       rows(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'oauth_clients'",
+        'SELECT client_id, resource_id FROM oauth_client_resource ORDER BY client_id',
       ),
-    ).toEqual([]);
+    ).toEqual([
+      {
+        client_id: 'client-1',
+        resource_id: 'https://broadsheet.apps.mrida.ng/mcp',
+      },
+      {
+        client_id: 'https://meta.example/client.json',
+        resource_id: 'https://broadsheet.apps.mrida.ng/mcp',
+      },
+    ]);
+  });
+
+  it('keeps the hand-written OAuth tables, so the previous Worker still runs', () => {
     expect(
       rows(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'oauth_client'",
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('oauth_clients', 'oauth_grants', 'oauth_codes', 'oauth_tokens', 'oauth_assertions') ORDER BY name",
       ),
-    ).toEqual([{ name: 'oauth_client' }]);
+    ).toEqual([
+      { name: 'oauth_assertions' },
+      { name: 'oauth_clients' },
+      { name: 'oauth_codes' },
+      { name: 'oauth_grants' },
+      { name: 'oauth_tokens' },
+    ]);
+  });
+
+  it('keeps every row of the hand-written OAuth tables', () => {
+    expect(
+      rows(
+        'SELECT (SELECT COUNT(*) FROM oauth_clients) AS clients, (SELECT COUNT(*) FROM oauth_grants) AS grants',
+      ),
+    ).toEqual([{ clients: 2, grants: 4 }]);
   });
 });

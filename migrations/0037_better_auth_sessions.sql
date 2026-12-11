@@ -11,6 +11,13 @@
 -- are not carried. Access tokens, refresh tokens, authorization codes and
 -- client assertions are not carried: those are short-lived, and an assistant
 -- that holds one signs in again to get a new one.
+--
+-- The hand-written OAuth tables (`oauth_clients`, `oauth_grants`, `oauth_codes`,
+-- `oauth_tokens`, `oauth_assertions`) are kept, rows and all. The previous
+-- Worker keeps serving until the new build is deployed, and this migration runs
+-- before that build, so dropping them here would make its OAuth endpoints fail
+-- in that window and after a failed deploy. A later release drops them, once
+-- the new code is live. Nothing in the new code reads them.
 
 CREATE TABLE user (
   id TEXT PRIMARY KEY,
@@ -261,8 +268,15 @@ INSERT INTO oauth_consent (id, client_id, user_id, scopes, created_at, updated_a
    WHERE g.revoked_at IS NULL
      AND u.google_sub <> '__public__';
 
-DROP TABLE IF EXISTS oauth_tokens;
-DROP TABLE IF EXISTS oauth_codes;
-DROP TABLE IF EXISTS oauth_grants;
-DROP TABLE IF EXISTS oauth_assertions;
-DROP TABLE IF EXISTS oauth_clients;
+-- A carried client may ask for a token for the MCP endpoint, the one resource
+-- this server protects, only when it is linked to that resource. Registrations
+-- made from now on are linked when they are made; these are linked here, so
+-- nobody registers again. The address is the one `MCP_RESOURCE` builds.
+INSERT OR IGNORE INTO oauth_resource (id, identifier, name, disabled, policy_version, created_at, updated_at)
+  VALUES ('mcp-resource', 'https://broadsheet.apps.mrida.ng/mcp', 'https://broadsheet.apps.mrida.ng/mcp', 0, 1,
+          CAST(strftime('%s', 'now') AS INTEGER) * 1000, CAST(strftime('%s', 'now') AS INTEGER) * 1000);
+
+INSERT INTO oauth_client_resource (id, client_id, resource_id, created_at)
+  SELECT 'carried-' || c.client_id || '-mcp', c.client_id, 'https://broadsheet.apps.mrida.ng/mcp',
+         CAST(strftime('%s', 'now') AS INTEGER) * 1000
+    FROM oauth_client c;
