@@ -14,10 +14,9 @@ import {
 } from '@/domain/api/preference-resource';
 import { Api, ApiError } from '@/lib/api';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
-import { Repository } from '@/domain/repository';
-import { getDatabase } from '@/domain/db/client';
+import { services } from '@/domain/services';
 import type { Parsed } from '@/lib/endpoint';
-import type { Preferences } from '@/domain/repository';
+import type { Preferences } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** Check a change to the preferences, in the shape the API checks a body in. */
@@ -37,8 +36,7 @@ export function createPreferencesItem(
     auth: { authenticate: async (request) => liveUid(request, resolver) },
   })
     .on('GET', {
-      handle: async ({ caller }) =>
-        new Repository(getDatabase()).getPreferences(caller),
+      handle: async ({ caller }) => services().preferences.get(caller),
       view: preferencesResource,
       etag: true,
       headers,
@@ -50,24 +48,22 @@ export function createPreferencesItem(
         invalid: 'The change is not valid.',
       },
       precondition: async ({ caller }) =>
-        preferencesResource(
-          await new Repository(getDatabase()).getPreferences(caller),
-        ),
+        preferencesResource(await services().preferences.get(caller)),
       handle: async ({ input: changes, caller }) => {
-        const repo = new Repository(getDatabase());
+        const repo = services();
         const section =
           changes.briefing_sources === undefined
             ? undefined
             : sourceSection(changes.briefing_sources);
         if (
           section !== undefined &&
-          !(await repo.getSection(caller, section))
+          !(await repo.subscriptions.getSection(caller, section))
         ) {
           throw ApiError.badRequest('The change is not valid.', [
             'briefing.sources: no such section.',
           ]);
         }
-        return repo.updatePreferences(caller, changes);
+        return repo.preferences.update(caller, changes);
       },
       view: preferencesResource,
       etag: true,

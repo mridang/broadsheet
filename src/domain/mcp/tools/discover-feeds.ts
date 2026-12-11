@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { MAX_SUGGESTIONS, suggestionResource } from '@/domain/api/suggestions';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { TOPICS } from '@/domain/topics';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -54,7 +54,7 @@ export class DiscoverFeedsTool extends JsonTool<
     if (wanted && topics.length === 0) {
       throw new ToolFailureError('There is no such topic.');
     }
-    const suggested = await new Repository(db).suggestSources(
+    const suggested = await dataServices(db).models.feeds.suggestSources(
       uid,
       MAX_SUGGESTIONS,
     );

@@ -11,9 +11,9 @@ import { jsonObjectOf } from '@/lib/endpoint';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
-import { Repository } from '@/domain/repository';
-import { getDatabase } from '@/domain/db/client';
+import { services } from '@/domain/services';
 import { MAX_READ_SECONDS } from '@/domain/trending';
+import type { Data } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 const TIME_PATTERN =
@@ -25,19 +25,19 @@ const PARSE_READ_SCOPE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
  * asked for that (`cluster_mark_read`).
  */
 export async function readCopies(
-  repo: Repository,
+  repo: Data,
   uid: number,
   ids: readonly number[],
 ): Promise<void> {
-  const prefs = await repo.getPreferences(uid);
+  const prefs = await repo.preferences.get(uid);
   if (!prefs.cluster_mark_read) {
     return;
   }
   // eslint-disable-next-line functional/no-loop-statements -- each story's copies are read in order, one await after another
   for (const id of ids) {
     // eslint-disable-next-line functional/no-loop-statements -- each copy is marked read in order, one await after another
-    for (const sibling of await repo.clusterSiblingIds(uid, id)) {
-      await repo.markRead(uid, sibling);
+    for (const sibling of await repo.models.feeds.clusterSiblingIds(uid, id)) {
+      await repo.models.reading.markRead(uid, sibling);
     }
   }
 }
@@ -122,8 +122,8 @@ export function createReadItem(
         if (id === undefined) {
           return undefined;
         }
-        const repo = new Repository(getDatabase());
-        const first = await repo.markRead(caller.uid, id);
+        const repo = services();
+        const first = await repo.models.reading.markRead(caller.uid, id);
         if (first === undefined) {
           return undefined;
         }
@@ -149,7 +149,7 @@ export function createReadItem(
         if (id === undefined) {
           return undefined;
         }
-        const stored = await new Repository(getDatabase()).recordReadTime(
+        const stored = await services().reading.recordReadTime(
           caller.uid,
           id,
           input.seconds,
@@ -164,7 +164,7 @@ export function createReadItem(
         const id = parseFeedId(idOf(request));
         const removed =
           id !== undefined &&
-          (await new Repository(getDatabase()).markUnread(caller.uid, id));
+          (await services().reading.markUnread(caller.uid, id));
         if (!removed) {
           throw ApiError.notFound('read');
         }
@@ -320,13 +320,13 @@ export function createReadsCollection(
         throw ApiError.badRequest('The read scope is not valid.', input.errors);
       }
       const scope = input.scope;
-      const repo = new Repository(getDatabase());
-      const feeds = await repo.listFeeds(caller.uid);
+      const repo = services();
+      const feeds = await repo.models.feeds.listFeeds(caller.uid);
       const named = scope.feed_ids?.map((id) => feeds.find((f) => f.id === id));
       const errors = [
         ...(named?.some((f) => !f) ? ['feed_ids: no such feed.'] : []),
         ...(scope.section_id !== undefined &&
-        !(await repo.getSection(caller.uid, scope.section_id))
+        !(await repo.subscriptions.getSection(caller.uid, scope.section_id))
           ? ['section_id: no such section.']
           : []),
       ];
@@ -345,7 +345,7 @@ export function createReadsCollection(
       const sourceIds = firstSources
         ? otherSources.reduce((a, b) => a.intersection(b), firstSources)
         : undefined;
-      const done = await repo.markAllRead(caller.uid, {
+      const done = await repo.models.reading.markAllRead(caller.uid, {
         ...(sourceIds ? { sourceIds: [...sourceIds] } : {}),
         ...(scope.article_ids ? { articleIds: scope.article_ids } : {}),
         ...(scope.edition ? { edition: scope.edition } : {}),

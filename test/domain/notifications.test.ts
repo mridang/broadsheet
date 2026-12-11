@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { NotificationRepository } from '@/domain/notifications';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { expectIndexed, recordedDatabase } from '../helpers/db/plan';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
@@ -35,7 +35,7 @@ const story = (url: string): ScrapedItem => ({
 
 describe('setFeedNotification and feedNotifications', () => {
   it('sets one of the person’s feeds, then replaces it', async () => {
-    const feed = (await new Repository(db).addFeed(
+    const feed = (await dataServices(db).models.feeds.addFeed(
       1,
       'https://a.test/f',
       'A',
@@ -65,7 +65,10 @@ describe('setFeedNotification and feedNotifications', () => {
   });
 
   it('refuses a feed that is not the person’s', async () => {
-    const feed = (await new Repository(db).addFeed(2, 'https://a.test/f'))!;
+    const feed = (await dataServices(db).models.feeds.addFeed(
+      2,
+      'https://a.test/f',
+    ))!;
     expect(
       await repo.setFeedNotification(1, feed.id, {
         filter: 'unread',
@@ -75,28 +78,28 @@ describe('setFeedNotification and feedNotifications', () => {
   });
 
   it('leaves out muted and unfollowed feeds', async () => {
-    const main = new Repository(db);
-    const muted = (await main.addFeed(1, 'https://a.test/f'))!;
-    const gone = (await main.addFeed(1, 'https://b.test/f'))!;
+    const main = dataServices(db);
+    const muted = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
+    const gone = (await main.models.feeds.addFeed(1, 'https://b.test/f'))!;
     for (const f of [muted, gone]) {
       await repo.setFeedNotification(1, f.id, {
         filter: 'unread',
         channels: ['web'],
       });
     }
-    await main.updateFeed(1, muted.id, { muted: true });
-    await main.removeFeed(1, gone.id);
+    await main.models.feeds.updateFeed(1, muted.id, { muted: true });
+    await main.subscriptions.removeFeed(1, gone.id);
     expect(await repo.feedNotifications(1)).toEqual([]);
   });
 
   it('notifies again once a timed mute has run out', async () => {
-    const main = new Repository(db);
-    const feed = (await main.addFeed(1, 'https://a.test/f'))!;
+    const main = dataServices(db);
+    const feed = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
     await repo.setFeedNotification(1, feed.id, {
       filter: 'unread',
       channels: ['web'],
     });
-    await main.updateFeed(1, feed.id, {
+    await main.models.feeds.updateFeed(1, feed.id, {
       muted: true,
       muted_until: '2000-01-01 00:00:00',
     });
@@ -104,7 +107,10 @@ describe('setFeedNotification and feedNotifications', () => {
   });
 
   it('removes a setting once, then says there was none', async () => {
-    const feed = (await new Repository(db).addFeed(1, 'https://a.test/f'))!;
+    const feed = (await dataServices(db).models.feeds.addFeed(
+      1,
+      'https://a.test/f',
+    ))!;
     await repo.setFeedNotification(1, feed.id, {
       filter: 'unread',
       channels: ['web'],
@@ -118,9 +124,9 @@ describe('setFeedNotification and feedNotifications', () => {
 
 describe('undeliveredStories and claimDelivery', () => {
   it('lists the edition’s stories until each is claimed, and claims once', async () => {
-    const main = new Repository(db);
-    const feed = (await main.addFeed(1, 'https://a.test/f'))!;
-    await main.writeEdition(feed.source_id, '2026-10-02', [
+    const main = dataServices(db);
+    const feed = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
+    await main.models.reading.writeEdition(feed.source_id, '2026-10-02', [
       story('https://x/1'),
       story('https://x/2'),
     ]);
@@ -190,9 +196,9 @@ describe('rules', () => {
   });
 
   it('refuses a feed or section that is not the person’s', async () => {
-    const main = new Repository(db);
-    const feed = (await main.addFeed(2, 'https://a.test/f'))!;
-    const section = await main.addSection(2, 'Tech');
+    const main = dataServices(db);
+    const feed = (await main.models.feeds.addFeed(2, 'https://a.test/f'))!;
+    const section = await main.subscriptions.addSection(2, 'Tech');
     const base = {
       kind: 'title',
       value: 'x',
@@ -220,17 +226,17 @@ describe('rules', () => {
 
 describe('undeliveredFollowedStories', () => {
   it('lists today’s undelivered stories from unmuted feeds with their feed and section', async () => {
-    const main = new Repository(db);
-    const section = await main.addSection(1, 'Tech');
-    const a = (await main.addFeed(1, 'https://a.test/f', 'A'))!;
-    const muted = (await main.addFeed(1, 'https://b.test/f'))!;
-    await main.updateFeed(1, a.id, { section_id: section.id });
-    await main.updateFeed(1, muted.id, { muted: true });
-    await main.writeEdition(a.source_id, '2026-10-02', [
+    const main = dataServices(db);
+    const section = await main.subscriptions.addSection(1, 'Tech');
+    const a = (await main.models.feeds.addFeed(1, 'https://a.test/f', 'A'))!;
+    const muted = (await main.models.feeds.addFeed(1, 'https://b.test/f'))!;
+    await main.models.feeds.updateFeed(1, a.id, { section_id: section.id });
+    await main.models.feeds.updateFeed(1, muted.id, { muted: true });
+    await main.models.reading.writeEdition(a.source_id, '2026-10-02', [
       story('https://x/1'),
       story('https://x/2'),
     ]);
-    await main.writeEdition(muted.source_id, '2026-10-02', [
+    await main.models.reading.writeEdition(muted.source_id, '2026-10-02', [
       story('https://x/m'),
     ]);
     const all = await repo.undeliveredFollowedStories(1, '2026-10-02');

@@ -2,7 +2,7 @@ import { ensurePublicUser } from '@/domain/account';
 import { getCurrentUser } from '@/domain/session';
 import { jsonLdText, landingJsonLd } from '@/domain/seo';
 import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { todayEdition } from '@/domain/scraping/index';
 import { sqliteSince, WINDOWS } from '@/domain/api/article-resource';
 import { parseFeedId } from '@/domain/api/feed-resource';
@@ -51,15 +51,17 @@ export default async function Home({
 }>) {
   const { edition: editionParameter } = await searchParams;
   const user = await getCurrentUser();
-  const repo = new Repository(getDatabase());
+  const repo = services();
   // Logged-out visitors read the hidden public user's Hacker News edition.
   const ownerId = user ? user.id : await ensurePublicUser();
 
   // Muted feeds stay followed but drop out of the paper.
-  const allFeeds = await repo.listFeeds(ownerId);
+  const allFeeds = await repo.models.feeds.listFeeds(ownerId);
   const feeds = allFeeds.filter((f) => !f.muted);
   if (feeds.length === 0) {
-    const userFeeds = user ? await repo.listFeeds(user.id) : undefined;
+    const userFeeds = user
+      ? await repo.models.feeds.listFeeds(user.id)
+      : undefined;
     if (userFeeds?.length === 0) {
       return (
         <div className="max-w-3xl">
@@ -87,13 +89,13 @@ export default async function Home({
   }
 
   // A custom edition the reader owns, when one is asked for.
-  const papers = user ? await repo.listCustomEditions(user.id) : [];
+  const papers = user ? await repo.editions.listCustomEditions(user.id) : [];
   const paperId = parseFeedId(editionParameter ?? '');
   const paper = papers.find((p) => p.id === paperId);
 
   // Today's stored issue when the daily run has laid it out; else the most
   // recent edition, laid out live.
-  const editions = await repo.listEditions(ownerId);
+  const editions = await repo.models.feeds.listEditions(ownerId);
   const today = todayEdition();
   const stored = paper
     ? await storedEditionIssue(repo, paper.id, today)
@@ -106,7 +108,7 @@ export default async function Home({
   const rivers = user
     ? await frontPageRivers(getDatabase(), user.id)
     : undefined;
-  const ranked = await repo.trendingArticles(ownerId, {
+  const ranked = await repo.models.reading.trendingArticles(ownerId, {
     order: 'reads',
     since: sqliteSince(new Date(), WINDOWS.week),
     limit: MOST_READ,

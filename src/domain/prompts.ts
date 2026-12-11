@@ -11,7 +11,8 @@ import { isObject } from '@/domain/json';
 
 import { budget } from '@/domain/api/usage';
 import { logWarn } from '@/utils/log';
-import type { Feed, Repository } from '@/domain/repository';
+import type { Data } from '@/domain/services';
+import type { Feed } from '@/domain/shapes';
 
 const READ_ANSWER_PATTERN = /^\W*yes\b/iu;
 const READ_ANSWER_PATTERN_2 = /^\W*no\b/iu;
@@ -102,11 +103,15 @@ function reaches(
  */
 export async function scorePrompts(
   env: CloudflareEnv,
-  repo: Repository,
+  repo: Data,
   userId: number,
   edition: string,
 ): Promise<number> {
-  const pending = await repo.unscoredPrompts(userId, edition, PROMPT_BATCH);
+  const pending = await repo.models.feeds.unscoredPrompts(
+    userId,
+    edition,
+    PROMPT_BATCH,
+  );
   if (pending.length === 0) {
     return 0;
   }
@@ -114,7 +119,7 @@ export async function scorePrompts(
   const quota = await budget(repo, userId, 'classifier');
   // eslint-disable-next-line functional/no-let -- the spending allowance left, counted down as stories are asked
   let left = quota.remaining;
-  const feeds = await repo.listFeeds(userId);
+  const feeds = await repo.models.feeds.listFeeds(userId);
   const bySource = new Map(feeds.map((f) => [f.source_id, f]));
   // eslint-disable-next-line functional/no-let -- counts the stories asked
   let asked = 0;
@@ -135,7 +140,7 @@ export async function scorePrompts(
         await askAndRecord(env, repo, userId, classifier.value, story, answers);
       }
     }
-    await repo.savePromptScores(userId, classifier.id, answers);
+    await repo.filters.savePromptScores(userId, classifier.id, answers);
   }
   return asked;
 }
@@ -143,7 +148,7 @@ export async function scorePrompts(
 /** Asks the model about one story and keeps its answer; a failure is logged and the story left for next time. */
 async function askAndRecord(
   env: CloudflareEnv,
-  repo: Repository,
+  repo: Data,
   userId: number,
   question: string,
   story: Parameters<typeof askPrompt>[2] & { readonly id: number },
@@ -155,7 +160,7 @@ async function askAndRecord(
       // eslint-disable-next-line functional/immutable-data -- collects the answers for this classifier
       answers.set(story.id, matched);
     }
-    await repo.recordUsage(userId, 'classifier');
+    await repo.assistant.recordUsage(userId, 'classifier');
   } catch (error) {
     logWarn({
       event: 'prompt.failed',

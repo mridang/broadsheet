@@ -5,7 +5,7 @@ import { getDatabase } from '@/domain/db/client';
 import { NotificationRepository } from '@/domain/notifications';
 import { OutboundRepository } from '@/domain/outbound';
 import { hostOf } from '@/domain/render/tiers';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 
 import { AddTokenForm } from '@/app/(site)/settings/_components/add-token-form';
 import { AddWebhookForm } from '@/app/(site)/settings/_components/add-webhook-form';
@@ -53,17 +53,17 @@ export default async function SettingsPage() {
   }
   const db = getDatabase();
   const outbound = new OutboundRepository(db);
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   const [pushes, hooks, tokens, sections, feeds, notifying, rules, prefs] =
     await Promise.all([
       outbound.pushSubscriptions(user.id),
       outbound.listWebhooks(user.id),
       outbound.listFeedTokens(user.id),
-      repo.listSections(user.id),
-      repo.listFeeds(user.id),
+      repo.subscriptions.listSections(user.id),
+      repo.models.feeds.listFeeds(user.id),
       new NotificationRepository(db).feedNotifications(user.id),
       new NotificationRepository(db).rules(user.id),
-      repo.getPreferences(user.id),
+      repo.preferences.get(user.id),
     ]);
   const settings = new Map(notifying.map((n) => [n.feed_id, n]));
   const names = new Map(sections.map((s) => [s.id, s.name]));

@@ -11,10 +11,10 @@
 import { DAILY_LIMITS, usageDay } from '@/domain/assistant';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { Api, ApiError } from '@/lib/api';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
+import type { Data } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type { UsageKind } from '@/domain/repository';
+import type { UsageKind } from '@/domain/shapes';
 
 const BUDGET_PATTERN = /\.\d{3}Z$/u;
 
@@ -38,13 +38,13 @@ export interface UsageResource {
 
 /** How much of the `kind` budget the person has used today. */
 export async function budget(
-  repo: Repository,
+  repo: Data,
   uid: number,
   kind: UsageKind,
   now: Date = new Date(),
 ): Promise<BudgetResource> {
   const day = usageDay(now);
-  const used = await repo.usageSince(uid, kind, day.since);
+  const used = await repo.assistant.usageSince(uid, kind, day.since);
   const limit = DAILY_LIMITS[kind];
   return {
     used,
@@ -61,7 +61,7 @@ export async function budget(
  * undefined when they may ask. `Retry-After` is the time to the next UTC day.
  */
 export async function overBudget(
-  repo: Repository,
+  repo: Data,
   uid: number,
   kind: UsageKind,
   now: Date = new Date(),
@@ -95,7 +95,7 @@ export function createUsageItem(
   }).on('GET', {
     headers: { 'Cache-Control': 'no-store' },
     handle: async ({ caller }): Promise<UsageResource> => {
-      const repo = new Repository(getDatabase());
+      const repo = services();
       return {
         answers: await budget(repo, caller.uid, 'answer'),
         assistant: await budget(repo, caller.uid, 'assistant'),

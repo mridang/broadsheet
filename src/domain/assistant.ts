@@ -12,7 +12,7 @@
  */
 
 import { isObject } from '@/domain/json';
-import type { Article, Message, Passage } from '@/domain/repository';
+import type { Article, Message, Passage } from '@/domain/shapes';
 
 /** The model a question about one article is answered by. */
 export const ANSWER_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createDatabase } from '@/domain/db/client';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { callTool } from '@/domain/mcp/tool-calls';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { fixtureUser } from '../../fixtures';
@@ -39,9 +39,9 @@ const item = (url: string, title: string): ScrapedItem => ({
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  const repo = new Repository(db);
-  await repo.upsertUser({ sub: 'g1', email: 'a@b.com' });
-  await repo.upsertUser({ sub: 'g2', email: 'c@d.com' });
+  const repo = dataServices(db);
+  await repo.identity.upsertUser({ sub: 'g1', email: 'a@b.com' });
+  await repo.identity.upsertUser({ sub: 'g2', email: 'c@d.com' });
   refresh = jest.fn<ToolServices['refresh']>();
   ctx = asCaller(1);
 });
@@ -61,22 +61,28 @@ async function run(name: string, args: Record<string, unknown> = {}) {
 
 /** Follow a feed for person 1 with one edition of stories. */
 async function seed(): Promise<{ feedId: number; articleId: number }> {
-  const repo = new Repository(db);
-  const feed = (await repo.addFeed(1, 'https://a.test/feed'))!;
-  await repo.writeEdition(feed.source_id, '2026-11-01', [
+  const repo = dataServices(db);
+  const feed = (await repo.models.feeds.addFeed(1, 'https://a.test/feed'))!;
+  await repo.models.reading.writeEdition(feed.source_id, '2026-11-01', [
     item('https://a.test/1', 'Rust ships'),
     item('https://a.test/2', 'Go ships'),
   ]);
-  const [article] = await repo.searchArticles(1, { q: 'Rust', limit: 1 });
+  const [article] = await repo.models.feeds.searchArticles(1, {
+    q: 'Rust',
+    limit: 1,
+  });
   return { feedId: feed.id, articleId: article!.id };
 }
 
 describe('get_infrequent_stories', () => {
   it('lists stories from feeds under the monthly limit', async () => {
     await seed();
-    const busy = (await new Repository(db).addFeed(1, 'https://b.test/feed'))!;
+    const busy = (await dataServices(db).models.feeds.addFeed(
+      1,
+      'https://b.test/feed',
+    ))!;
     const today = new Date().toISOString().slice(0, 10);
-    await new Repository(db).writeEdition(
+    await dataServices(db).models.reading.writeEdition(
       busy.source_id,
       today,
       Array.from({ length: 5 }, (_, index) =>
@@ -97,9 +103,9 @@ describe('get_infrequent_stories', () => {
   });
 
   it('returns nothing when every feed is busy', async () => {
-    const repo = new Repository(db);
-    const busy = (await repo.addFeed(1, 'https://b.test/feed'))!;
-    await repo.writeEdition(
+    const repo = dataServices(db);
+    const busy = (await repo.models.feeds.addFeed(1, 'https://b.test/feed'))!;
+    await repo.models.reading.writeEdition(
       busy.source_id,
       new Date().toISOString().slice(0, 10),
       [item('https://b.test/1', 'B1'), item('https://b.test/2', 'B2')],

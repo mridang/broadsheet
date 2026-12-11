@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { createDatabase } from '@/domain/db/client';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { callTool } from '@/domain/mcp/tool-calls';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import insecure from '../../../fixtures/insecure-urls.json';
@@ -25,9 +25,9 @@ const asCaller = (uid: number, model?: AnswerModel): ToolContext => ({
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  const repo = new Repository(db);
-  await repo.upsertUser({ sub: 'g1', email: 'a@b.com' });
-  await repo.upsertUser({ sub: 'g2', email: 'c@d.com' });
+  const repo = dataServices(db);
+  await repo.identity.upsertUser({ sub: 'g1', email: 'a@b.com' });
+  await repo.identity.upsertUser({ sub: 'g2', email: 'c@d.com' });
   refresh = jest.fn<ToolServices['refresh']>();
   ctx = asCaller(1);
 });
@@ -71,7 +71,7 @@ describe('follow_feed', () => {
 
 describe('follow_feed into a section', () => {
   it('files the new feed', async () => {
-    const section = await new Repository(db).addSection(1, 'Tech');
+    const section = await dataServices(db).subscriptions.addSection(1, 'Tech');
     expect(
       await run('follow_feed', {
         url: 'https://n.test/rss',
@@ -81,7 +81,10 @@ describe('follow_feed into a section', () => {
   });
 
   it("refuses another person's section", async () => {
-    const section = await new Repository(db).addSection(2, 'Theirs');
+    const section = await dataServices(db).subscriptions.addSection(
+      2,
+      'Theirs',
+    );
     await expect(
       run('follow_feed', { url: 'https://n.test/rss', section_id: section.id }),
     ).rejects.toThrow('There is no such section.');

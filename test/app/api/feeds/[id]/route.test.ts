@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -24,9 +24,9 @@ import insecure from '../../../../fixtures/insecure-urls.json';
 import type { Database } from '@/domain/db/client';
 
 const addFeed = async (d: Database, u: number, url: string, t?: string) =>
-  new Repository(d).addFeed(u, url, t);
+  dataServices(d).models.feeds.addFeed(u, url, t);
 const listFeeds = async (d: Database, u: number) =>
-  new Repository(d).listFeeds(u);
+  dataServices(d).models.feeds.listFeeds(u);
 
 const refreshSource = jest.fn<(...args: unknown[]) => Promise<object>>(
   async () => ({ ok: true, n: 0 }),
@@ -165,7 +165,7 @@ describe('PATCH /api/feeds/:id', () => {
   });
 
   it('files the feed under one of the caller’s sections', async () => {
-    const section = await new Repository(db).addSection(7, 'Tech');
+    const section = await dataServices(db).subscriptions.addSection(7, 'Tech');
     const res = await patch(
       mine,
       JSON.stringify({ section_id: String(section.id) }),
@@ -174,7 +174,10 @@ describe('PATCH /api/feeds/:id', () => {
   });
 
   it('answers 400 naming section_id for another person’s section', async () => {
-    const section = await new Repository(db).addSection(8, 'Theirs');
+    const section = await dataServices(db).subscriptions.addSection(
+      8,
+      'Theirs',
+    );
     const res = await patch(
       mine,
       JSON.stringify({ section_id: String(section.id) }),
@@ -185,9 +188,9 @@ describe('PATCH /api/feeds/:id', () => {
   });
 
   it('files the feed in several of the caller’s sections', async () => {
-    const repo = new Repository(db);
-    const a = await repo.addSection(7, 'A');
-    const b = await repo.addSection(7, 'B');
+    const repo = dataServices(db);
+    const a = await repo.subscriptions.addSection(7, 'A');
+    const b = await repo.subscriptions.addSection(7, 'B');
     const res = await patch(
       mine,
       JSON.stringify({ section_ids: [String(b.id), String(a.id)] }),
@@ -199,9 +202,9 @@ describe('PATCH /api/feeds/:id', () => {
   });
 
   it('answers 400 naming section_ids when one is another person’s', async () => {
-    const repo = new Repository(db);
-    const a = await repo.addSection(7, 'A');
-    const theirs = await repo.addSection(8, 'Theirs');
+    const repo = dataServices(db);
+    const a = await repo.subscriptions.addSection(7, 'A');
+    const theirs = await repo.subscriptions.addSection(8, 'Theirs');
     const res = await patch(
       mine,
       JSON.stringify({ section_ids: [String(a.id), String(theirs.id)] }),

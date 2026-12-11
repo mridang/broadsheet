@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -38,20 +38,29 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  const repo = new Repository(createDatabase(made.d1));
-  const theirs = (await repo.addFeed(8, 'https://b.test/f'))!;
-  await repo.writeEdition(theirs.source_id, '2026-10-01', [
+  const repo = dataServices(createDatabase(made.d1));
+  const theirs = (await repo.models.feeds.addFeed(8, 'https://b.test/f'))!;
+  await repo.models.reading.writeEdition(theirs.source_id, '2026-10-01', [
     story('https://y/1', 'Rust compiler release notes'),
   ]);
-  const { source_id } = (await repo.addFeed(7, 'https://a.test/f'))!;
-  await repo.writeEdition(source_id, '2026-10-01', [
+  const { source_id } = (await repo.models.feeds.addFeed(
+    7,
+    'https://a.test/f',
+  ))!;
+  await repo.models.reading.writeEdition(source_id, '2026-10-01', [
     story('https://x/1', 'Rust compiler builds faster'),
     story('https://x/2', 'Faster builds for the Rust compiler'),
     story('https://x/3', 'Winter gardening'),
   ]);
-  const winterHits = await repo.searchArticles(7, { q: 'winter', limit: 1 });
+  const winterHits = await repo.models.feeds.searchArticles(7, {
+    q: 'winter',
+    limit: 1,
+  });
   id = winterHits[0]!.id - 2;
-  const notesHits = await repo.searchArticles(8, { q: 'notes', limit: 1 });
+  const notesHits = await repo.models.feeds.searchArticles(8, {
+    q: 'notes',
+    limit: 1,
+  });
   other = notesHits[0]!.id;
 });
 

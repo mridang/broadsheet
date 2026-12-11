@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -45,9 +45,12 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  const { source_id } = (await repo.addFeed(7, 'https://a.test/f'))!;
-  await repo.writeEdition(
+  const repo = dataServices(db);
+  const { source_id } = (await repo.models.feeds.addFeed(
+    7,
+    'https://a.test/f',
+  ))!;
+  await repo.models.reading.writeEdition(
     source_id,
     DAY,
     [1, 2, 3].map((n) => ({
@@ -85,9 +88,9 @@ const publish = async (body: unknown, headers: Record<string, string> = {}) =>
 
 describe('GET /api/editions/self/issues', () => {
   it('lists the stored issues newest first, a page at a time', async () => {
-    const repo = new Repository(db);
-    await repo.saveIssue(7, '2026-10-31', '{"groups":[]}', 'Old.');
-    await repo.saveIssue(7, DAY, '{"groups":[]}', 'New.');
+    const repo = dataServices(db);
+    await repo.editions.saveIssue(7, '2026-10-31', '{"groups":[]}', 'Old.');
+    await repo.editions.saveIssue(7, DAY, '{"groups":[]}', 'New.');
     const listed = await list('?limit=1');
     const first = await listed.json<{
       items: unknown[];

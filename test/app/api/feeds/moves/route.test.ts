@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -12,13 +12,14 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
 
 const { POST } = await import('@/app/api/feeds/moves/route');
 
 let restore: () => void;
 let db: Database;
-let repo: Repository;
+let repo: Data;
 let mine: number;
 let theirs: number;
 let auth: Record<string, string>;
@@ -38,9 +39,9 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  repo = new Repository(db);
-  mine = (await repo.addFeed(7, 'https://a.test/f'))!.id;
-  theirs = (await repo.addFeed(8, 'https://b.test/f'))!.id;
+  repo = dataServices(db);
+  mine = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!.id;
+  theirs = (await repo.models.feeds.addFeed(8, 'https://b.test/f'))!.id;
   auth = await cookieFor(7);
 });
 
@@ -62,7 +63,7 @@ const errors = async (res: Response) => {
 
 describe('POST /api/feeds/moves', () => {
   it('files the caller’s feeds under the section, skipping others’, and counts them', async () => {
-    const section = await repo.addSection(7, 'Tech');
+    const section = await repo.subscriptions.addSection(7, 'Tech');
     const res = await post(
       JSON.stringify({
         feed_ids: [String(mine), String(theirs)],
@@ -71,22 +72,22 @@ describe('POST /api/feeds/moves', () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ moved: 1 });
-    const mineFeed = await repo.getFeed(7, mine);
+    const mineFeed = await repo.models.feeds.getFeed(7, mine);
     expect(mineFeed?.section_id).toBe(section.id);
-    const theirFeed = await repo.getFeed(8, theirs);
+    const theirFeed = await repo.models.feeds.getFeed(8, theirs);
     expect(theirFeed?.section_id).toBeNull();
   });
 
   it('takes feeds out of every section with a null section', async () => {
-    const section = await repo.addSection(7, 'Tech');
-    await repo.updateFeed(7, mine, { section_id: section.id });
+    const section = await repo.subscriptions.addSection(7, 'Tech');
+    await repo.models.feeds.updateFeed(7, mine, { section_id: section.id });
     await post(JSON.stringify({ feed_ids: [String(mine)], section_id: null }));
-    const moved = await repo.getFeed(7, mine);
+    const moved = await repo.models.feeds.getFeed(7, mine);
     expect(moved?.section_id).toBeNull();
   });
 
   it('answers 400 naming section_id for another person’s section', async () => {
-    const section = await repo.addSection(8, 'Theirs');
+    const section = await repo.subscriptions.addSection(8, 'Theirs');
     const res = await post(
       JSON.stringify({
         feed_ids: [String(mine)],
@@ -125,7 +126,7 @@ describe('POST /api/feeds/moves', () => {
 
   it('answers 401 when nobody is signed in, moving nothing', async () => {
     auth = {};
-    const section = await repo.addSection(7, 'Tech');
+    const section = await repo.subscriptions.addSection(7, 'Tech');
     const res = await post(
       JSON.stringify({
         feed_ids: [String(mine)],
@@ -133,7 +134,7 @@ describe('POST /api/feeds/moves', () => {
       }),
     );
     expect(res.status).toBe(401);
-    const moved = await repo.getFeed(7, mine);
+    const moved = await repo.models.feeds.getFeed(7, mine);
     expect(moved?.section_id).toBeNull();
   });
 });

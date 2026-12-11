@@ -10,7 +10,7 @@ import { classifierResource } from '@/domain/api/classifier-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -43,12 +43,12 @@ export class ListClassifiersTool extends JsonTool<
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
-    const all = await repo.listClassifiers(uid);
+    const repo = dataServices(db);
+    const all = await repo.filters.listClassifiers(uid);
     if (feed_id === undefined) {
       return { classifiers: all.map((c) => classifierResource(c)) };
     }
-    const feed = await repo.getFeed(uid, feed_id);
+    const feed = await repo.models.feeds.getFeed(uid, feed_id);
     if (!feed) {
       throw new ToolFailureError('There is no such feed.');
     }

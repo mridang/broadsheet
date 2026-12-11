@@ -14,7 +14,7 @@ import {
   stillActive,
   STORIES_PER_FEED,
 } from '@/domain/notify';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { OutboundRepository } from '@/domain/outbound';
 import { base64Url } from '@/domain/outbound/tokens';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
@@ -225,10 +225,14 @@ async function notifying(
   filter: 'unread' | 'focus' = 'unread',
   titles: readonly string[] = ['One', 'Two'],
 ) {
-  const repo = new Repository(db);
-  const user = await repo.upsertUser({ sub: 'g', email: 'me@b.co' });
-  const feed = (await repo.addFeed(user.id, 'https://a.test/f', 'Feed'))!;
-  await repo.writeEdition(
+  const repo = dataServices(db);
+  const user = await repo.identity.upsertUser({ sub: 'g', email: 'me@b.co' });
+  const feed = (await repo.models.feeds.addFeed(
+    user.id,
+    'https://a.test/f',
+    'Feed',
+  ))!;
+  await repo.models.reading.writeEdition(
     feed.source_id,
     '2026-10-02',
     titles.map((t, index) => story(`https://x/${index}`, t)),
@@ -298,8 +302,8 @@ describe('notifyNewStories', () => {
       'Go news',
       'Ads',
     ]);
-    const repo = new Repository(db);
-    await repo.addClassifier(user.id, {
+    const repo = dataServices(db);
+    await repo.filters.addClassifier(user.id, {
       kind: 'title',
       value: 'rust',
       score: 1,
@@ -391,10 +395,14 @@ describe('stillActive', () => {
 describe('notifyNewStories rules and activity', () => {
   /** Person 1 follows one feed with these stories today and no feed notifications. */
   async function following(titles: readonly string[]) {
-    const repo = new Repository(db);
-    const user = await repo.upsertUser({ sub: 'g', email: 'me@b.co' });
-    const feed = (await repo.addFeed(user.id, 'https://a.test/f', 'Feed'))!;
-    await repo.writeEdition(
+    const repo = dataServices(db);
+    const user = await repo.identity.upsertUser({ sub: 'g', email: 'me@b.co' });
+    const feed = (await repo.models.feeds.addFeed(
+      user.id,
+      'https://a.test/f',
+      'Feed',
+    ))!;
+    await repo.models.reading.writeEdition(
       feed.source_id,
       '2026-10-02',
       titles.map((t, index) => story(`https://x/${index}`, t)),

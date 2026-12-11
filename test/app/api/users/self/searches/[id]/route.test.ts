@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../../helpers/db/migrations';
 import {
@@ -26,11 +26,9 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  const { search } = await new Repository(createDatabase(made.d1)).addSearch(
-    7,
-    'rust',
-    null,
-  );
+  const { search } = await dataServices(
+    createDatabase(made.d1),
+  ).filters.addSearch(7, 'rust', null);
   id = search.id;
 });
 

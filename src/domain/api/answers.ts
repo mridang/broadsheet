@@ -24,8 +24,7 @@ import { parseFeedId } from '@/domain/api/feed-resource';
 import { Api, ApiError } from '@/lib/api';
 import { problemResponse } from '@/lib/endpoint';
 import { runtime } from '@/lib/cloudflare';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { logWarn } from '@/utils/log';
 import type { Parse } from '@/lib/endpoint';
 import type { CurrentUserResolver } from '@/domain/api/auth';
@@ -169,10 +168,12 @@ export function createAnswersCollection(
       request,
     }): Promise<AnswerResource | Response> => {
       const { question, history, model, thinking } = input;
-      const repo = new Repository(getDatabase());
+      const repo = services();
       const id = parseFeedId(parentIdOf(request));
       const article =
-        id === undefined ? undefined : await repo.getArticle(uid, id);
+        id === undefined
+          ? undefined
+          : await repo.models.feeds.getArticle(uid, id);
       if (!article) {
         throw ApiError.notFound('article');
       }
@@ -200,10 +201,10 @@ export function createAnswersCollection(
       const key =
         preset && history.length === 0 ? cacheKey(preset.id, input) : undefined;
       const cached = key
-        ? await repo.cachedAnswer(uid, article.id, key)
+        ? await repo.assistant.cachedAnswer(uid, article.id, key)
         : undefined;
       if (cached !== undefined) {
-        await repo.recordUsage(uid, 'answer', true);
+        await repo.assistant.recordUsage(uid, 'answer', true);
         const resource = await answered(cached, true);
         return stream
           ? streamed(
@@ -220,9 +221,9 @@ export function createAnswersCollection(
       }
       const prompt = articlePrompt(article, text, history);
       const keep = async (answer: string): Promise<AnswerResource> => {
-        await repo.recordUsage(uid, 'answer');
+        await repo.assistant.recordUsage(uid, 'answer');
         if (key) {
-          await repo.storeAnswer(uid, article.id, key, answer);
+          await repo.assistant.storeAnswer(uid, article.id, key, answer);
         }
         return answered(answer, false);
       };

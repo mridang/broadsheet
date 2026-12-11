@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../../helpers/db/migrations';
 import {
@@ -35,10 +35,15 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  const repo = new Repository(createDatabase(made.d1));
-  const edition = await repo.addCustomEdition(7, { name: 'Weekend' });
+  const repo = dataServices(createDatabase(made.d1));
+  const edition = await repo.editions.addCustomEdition(7, { name: 'Weekend' });
   mine = edition.id;
-  await repo.saveEditionIssue(mine, DAY, '{"groups":[]}', 'Quiet day.');
+  await repo.editions.saveEditionIssue(
+    mine,
+    DAY,
+    '{"groups":[]}',
+    'Quiet day.',
+  );
   auth = await cookieFor(7);
 });
 

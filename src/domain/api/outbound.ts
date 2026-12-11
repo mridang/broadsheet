@@ -22,7 +22,7 @@ import {
 } from '@/domain/api/outbound-resource';
 import { getDatabase } from '@/domain/db/client';
 import { OutboundRepository } from '@/domain/outbound';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { randomToken, sha256Hex } from '@/domain/outbound/tokens';
 import type { Auth } from '@/lib/endpoint';
 import type { PushSubscription } from '@/domain/outbound';
@@ -201,7 +201,10 @@ export function createTokensCollection(
       const db = getDatabase();
       if (
         input.section_id !== undefined &&
-        !(await new Repository(db).getSection(caller, input.section_id))
+        !(await dataServices(db).subscriptions.getSection(
+          caller,
+          input.section_id,
+        ))
       ) {
         throw ApiError.badRequest('The token is not valid.', [
           'section_id: must name one of your sections.',
@@ -209,7 +212,7 @@ export function createTokensCollection(
       }
       if (
         input.search_id !== undefined &&
-        !(await new Repository(db).getSearch(caller, input.search_id))
+        !(await dataServices(db).filters.getSearch(caller, input.search_id))
       ) {
         throw ApiError.badRequest('The token is not valid.', [
           'search_id: must name one of your saved searches.',

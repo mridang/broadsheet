@@ -17,8 +17,7 @@ import { answerModel, assistantUnavailable } from '@/domain/api/answers';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { overBudget } from '@/domain/api/usage';
 import { Api, ApiError } from '@/lib/api';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** What a recording was heard to say. */
@@ -78,14 +77,14 @@ export function createTranscriptionsCollection(
       caller,
     }): Promise<TranscriptionResource | Response> => {
       const audio = await readAudio(request);
-      const repo = new Repository(getDatabase());
+      const repo = services();
       const refusal = await overBudget(repo, caller.uid, 'transcription');
       if (refusal) {
         return refusal;
       }
       try {
         const text = await transcribe(answerModel(), audio);
-        await repo.recordUsage(caller.uid, 'transcription');
+        await repo.assistant.recordUsage(caller.uid, 'transcription');
         return { text };
       } catch (error) {
         if (error instanceof AnswerUnavailableError) {

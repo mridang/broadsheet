@@ -15,10 +15,9 @@ import { idOf } from '@/domain/api/feeds';
 import { newestPage } from '@/domain/api/paging';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
-import { Repository } from '@/domain/repository';
-import { getDatabase } from '@/domain/db/client';
+import { services } from '@/domain/services';
 import { fireWebhooks } from '@/domain/notify';
-import type { Classifier, ClassifierInput } from '@/domain/repository';
+import type { Classifier, ClassifierInput } from '@/domain/shapes';
 import type { Parse } from '@/lib/endpoint';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
@@ -63,7 +62,7 @@ export function createClassifiersCollection(
       view: (classifier: Classifier) => classifierResource(classifier),
       handle: async ({ caller: uid, page }) =>
         newestPage(
-          await new Repository(getDatabase()).listClassifiers(uid),
+          await services().filters.listClassifiers(uid),
           (c) => ({ key: c.created_at ?? '', id: String(c.id) }),
           { after: page.after, limit: page.limit },
         ),
@@ -78,25 +77,25 @@ export function createClassifiersCollection(
       location: (out: Saved) => classifierPath(out.classifier),
       view: (out: Saved) => classifierResource(out.classifier),
       handle: async ({ input, caller: uid }) => {
-        const repo = new Repository(getDatabase());
+        const repo = services();
         const errors = [
           ...(input.kind === 'feed' &&
-          !(await repo.getFeed(uid, Number(input.value)))
+          !(await repo.models.feeds.getFeed(uid, Number(input.value)))
             ? ['value: no such feed.']
             : []),
           ...(input.scope_feed_id !== undefined &&
-          !(await repo.getFeed(uid, input.scope_feed_id))
+          !(await repo.models.feeds.getFeed(uid, input.scope_feed_id))
             ? ['feed_id: no such feed.']
             : []),
           ...(input.scope_section_id !== undefined &&
-          !(await repo.getSection(uid, input.scope_section_id))
+          !(await repo.subscriptions.getSection(uid, input.scope_section_id))
             ? ['section_id: no such section.']
             : []),
         ];
         if (errors.length > 0) {
           throw ApiError.badRequest('The classifier is not valid.', errors);
         }
-        const result = await repo.addClassifier(uid, input);
+        const result = await repo.filters.addClassifier(uid, input);
         if (result.classifier.score > 0) {
           fireWebhooks(uid, 'like', classifierResource(result.classifier));
         }
@@ -123,7 +122,7 @@ export function createClassifierItem(
       const id = parseFeedId(idOf(request));
       if (
         id === undefined ||
-        !(await new Repository(getDatabase()).removeClassifier(uid, id))
+        !(await services().filters.removeClassifier(uid, id))
       ) {
         throw ApiError.notFound('classifier');
       }

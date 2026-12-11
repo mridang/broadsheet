@@ -10,7 +10,7 @@ import {
 
 import { sql } from 'drizzle-orm';
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 
 import {
   FETCH_FAILED,
@@ -74,8 +74,10 @@ const redirect = (status: number, to: string) => () =>
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  sourceId = (await new Repository(db).addFeed(1, 'https://a.test/f'))!
-    .source_id;
+  sourceId = (await dataServices(db).models.feeds.addFeed(
+    1,
+    'https://a.test/f',
+  ))!.source_id;
   jest.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
@@ -85,7 +87,7 @@ afterEach(() => {
 });
 
 const source = async () => {
-  const sources = await new Repository(db).allSources();
+  const sources = await dataServices(db).models.feeds.allSources();
   return sources.find((s) => s.id === sourceId)!;
 };
 
@@ -99,7 +101,7 @@ describe('scrapeSource', () => {
       '2026-11-01',
     );
     expect(result).toEqual({ articles: 1 });
-    const [article] = await new Repository(db).sourceArticles(
+    const [article] = await dataServices(db).articles.sourceArticles(
       sourceId,
       '2026-11-01',
     );
@@ -124,9 +126,12 @@ describe('scrapeSource', () => {
     await scrapeSource(db, env, { id: sourceId, url: 'https://a.test/f' });
     serve({});
     await refreshSource(db, env, { id: sourceId, url: 'https://a.test/f' });
-    const feeds = await new Repository(db).listFeeds(1);
+    const feeds = await dataServices(db).models.feeds.listFeeds(1);
     const feed = feeds[0]!;
-    const statistics = await new Repository(db).feedStatistics(1, feed.id);
+    const statistics = await dataServices(db).models.feeds.feedStatistics(
+      1,
+      feed.id,
+    );
     const history = statistics!.fetch_history;
     expect(history.map((h) => [h.ok, typeof h.duration_ms])).toEqual([
       [false, 'number'],
@@ -186,7 +191,7 @@ describe('scrapeSource conditional GET', () => {
       'if-modified-since': 'Sun, 01 Nov 2026 05:00:00 GMT',
     });
     expect(
-      await new Repository(db).sourceArticles(sourceId, '2026-11-01'),
+      await dataServices(db).articles.sourceArticles(sourceId, '2026-11-01'),
     ).toHaveLength(1);
   });
 
@@ -322,7 +327,10 @@ describe('scrapeSource fetching', () => {
       'https://a.test/new.xml': FEED,
       'https://a.test/story': PAGE,
     });
-    await new Repository(db).moveSource(sourceId, 'https://a.test/old.xml');
+    await dataServices(db).models.feeds.moveSource(
+      sourceId,
+      'https://a.test/old.xml',
+    );
     expect(
       await scrapeSource(db, env, {
         id: sourceId,
@@ -468,7 +476,7 @@ describe('WebSub', () => {
         '2026-11-01',
       ),
     ).toBe('accepted');
-    const articles = await new Repository(db).sourceArticles(
+    const articles = await dataServices(db).articles.sourceArticles(
       sourceId,
       '2026-11-01',
     );
@@ -492,7 +500,7 @@ describe('WebSub', () => {
       await acceptPush(db, env, sourceId, body, 'sha1=00', '2026-11-01'),
     ).toBe('unsigned');
     expect(
-      await new Repository(db).sourceArticles(sourceId, '2026-11-01'),
+      await dataServices(db).articles.sourceArticles(sourceId, '2026-11-01'),
     ).toHaveLength(1);
   });
 
@@ -505,7 +513,7 @@ describe('WebSub', () => {
 
 describe('notified feeds', () => {
   it('are due again within 30 minutes', async () => {
-    const feeds = await new Repository(db).listFeeds(1);
+    const feeds = await dataServices(db).models.feeds.listFeeds(1);
     const feed = feeds[0]!;
     await db.run(
       sql`INSERT INTO feed_notifications (user_id, subscription_id) VALUES (1, ${feed.id})`,
@@ -591,7 +599,7 @@ describe('withText', () => {
       '2026-11-01',
     );
     jest.restoreAllMocks();
-    const [row] = await new Repository(db).sourceArticles(
+    const [row] = await dataServices(db).articles.sourceArticles(
       sourceId,
       '2026-11-01',
     );
@@ -614,7 +622,7 @@ describe('withText', () => {
     serve({ 'https://a.test/story': PAGE });
     const withBody = await withText(db, row);
     expect(withBody.body_text).toBe(TEXT);
-    const [again] = await new Repository(db).sourceArticles(
+    const [again] = await dataServices(db).articles.sourceArticles(
       sourceId,
       '2026-11-01',
     );

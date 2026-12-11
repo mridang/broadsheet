@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { OutboundRepository } from '@/domain/outbound';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import type { Database } from '@/domain/db/client';
@@ -92,23 +92,23 @@ describe('feed tokens', () => {
 
 describe('editionStories', () => {
   it('lists the newest edition of unmuted feeds, best first, optionally one section', async () => {
-    const main = new Repository(db);
-    const section = await main.addSection(1, 'Tech');
-    const a = (await main.addFeed(1, 'https://a.test/f'))!;
-    const b = (await main.addFeed(1, 'https://b.test/f'))!;
-    const muted = (await main.addFeed(1, 'https://c.test/f'))!;
-    await main.updateFeed(1, a.id, { section_id: section.id });
-    await main.updateFeed(1, muted.id, { muted: true });
-    await main.writeEdition(a.source_id, '2026-10-01', [
+    const main = dataServices(db);
+    const section = await main.subscriptions.addSection(1, 'Tech');
+    const a = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
+    const b = (await main.models.feeds.addFeed(1, 'https://b.test/f'))!;
+    const muted = (await main.models.feeds.addFeed(1, 'https://c.test/f'))!;
+    await main.models.feeds.updateFeed(1, a.id, { section_id: section.id });
+    await main.models.feeds.updateFeed(1, muted.id, { muted: true });
+    await main.models.reading.writeEdition(a.source_id, '2026-10-01', [
       story({ url: 'https://x/old' }),
     ]);
-    await main.writeEdition(a.source_id, '2026-10-02', [
+    await main.models.reading.writeEdition(a.source_id, '2026-10-02', [
       story({ url: 'https://x/a', points: 5 }),
     ]);
-    await main.writeEdition(b.source_id, '2026-10-02', [
+    await main.models.reading.writeEdition(b.source_id, '2026-10-02', [
       story({ url: 'https://x/b', points: 9 }),
     ]);
-    await main.writeEdition(muted.source_id, '2026-10-02', [
+    await main.models.reading.writeEdition(muted.source_id, '2026-10-02', [
       story({ url: 'https://x/m', points: 99 }),
     ]);
     const newest = await repo.editionStories(1);
@@ -119,18 +119,20 @@ describe('editionStories', () => {
   });
 
   it('takes in the sections nested in a section, and feeds filed there among others', async () => {
-    const main = new Repository(db);
-    const tech = await main.addSection(1, 'Tech');
-    const ai = await main.addSection(1, 'AI', undefined, tech.id);
-    const news = await main.addSection(1, 'News');
-    const nested = (await main.addFeed(1, 'https://a.test/f'))!;
-    const both = (await main.addFeed(1, 'https://b.test/f'))!;
-    await main.updateFeed(1, nested.id, { section_id: ai.id });
-    await main.updateFeed(1, both.id, { section_ids: [news.id, tech.id] });
-    await main.writeEdition(nested.source_id, '2026-10-02', [
+    const main = dataServices(db);
+    const tech = await main.subscriptions.addSection(1, 'Tech');
+    const ai = await main.subscriptions.addSection(1, 'AI', undefined, tech.id);
+    const news = await main.subscriptions.addSection(1, 'News');
+    const nested = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
+    const both = (await main.models.feeds.addFeed(1, 'https://b.test/f'))!;
+    await main.models.feeds.updateFeed(1, nested.id, { section_id: ai.id });
+    await main.models.feeds.updateFeed(1, both.id, {
+      section_ids: [news.id, tech.id],
+    });
+    await main.models.reading.writeEdition(nested.source_id, '2026-10-02', [
       story({ url: 'https://x/a', points: 2 }),
     ]);
-    await main.writeEdition(both.source_id, '2026-10-02', [
+    await main.models.reading.writeEdition(both.source_id, '2026-10-02', [
       story({ url: 'https://x/b', points: 1 }),
     ]);
     const techOnly = await repo.editionStories(1, tech.id);
@@ -138,13 +140,13 @@ describe('editionStories', () => {
   });
 
   it('lists a feed again once its timed mute has run out', async () => {
-    const main = new Repository(db);
-    const feed = (await main.addFeed(1, 'https://a.test/f'))!;
-    await main.updateFeed(1, feed.id, {
+    const main = dataServices(db);
+    const feed = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
+    await main.models.feeds.updateFeed(1, feed.id, {
       muted: true,
       muted_until: '2000-01-01 00:00:00',
     });
-    await main.writeEdition(feed.source_id, '2026-10-02', [
+    await main.models.reading.writeEdition(feed.source_id, '2026-10-02', [
       story({ url: 'https://x/a' }),
     ]);
     expect(await repo.editionStories(1)).toHaveLength(1);
@@ -153,9 +155,9 @@ describe('editionStories', () => {
 
 describe('bodies', () => {
   it('finds the kept text of many stories, leaving out those with none', async () => {
-    const main = new Repository(db);
-    const feed = (await main.addFeed(1, 'https://a.test/f'))!;
-    await main.writeEdition(
+    const main = dataServices(db);
+    const feed = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
+    await main.models.reading.writeEdition(
       feed.source_id,
       '2026-10-02',
       Array.from({ length: 95 }, (_, index) =>
@@ -165,7 +167,10 @@ describe('bodies', () => {
         }),
       ),
     );
-    const articles = await main.sourceArticles(feed.source_id, '2026-10-02');
+    const articles = await main.articles.sourceArticles(
+      feed.source_id,
+      '2026-10-02',
+    );
     const ids = articles.map((a) => a.id);
     const bodies = await repo.bodies(ids);
     expect(bodies.size).toBe(94);

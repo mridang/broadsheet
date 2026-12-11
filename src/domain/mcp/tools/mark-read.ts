@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { feedScope, id, MAX_MARK } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -73,7 +73,7 @@ export class MarkReadTool extends JsonTool<'mark_read', typeof SCHEMA> {
         'Send article_ids, feed_id, section_id or older_than_days.',
       );
     }
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     const feeds = await feedScope(repo, uid, {
       ...(feed_id === undefined ? {} : { feed_id }),
       ...(section_id === undefined ? {} : { section_id }),
@@ -86,7 +86,7 @@ export class MarkReadTool extends JsonTool<'mark_read', typeof SCHEMA> {
             .slice(0, 10);
     const found =
       (feeds !== undefined || to !== undefined) && feeds?.length !== 0
-        ? await repo.searchArticles(uid, {
+        ? await repo.models.feeds.searchArticles(uid, {
             limit: MAX_MARK,
             ...(feeds ? { feeds } : {}),
             ...(to ? { to } : {}),
@@ -98,7 +98,7 @@ export class MarkReadTool extends JsonTool<'mark_read', typeof SCHEMA> {
       MAX_MARK,
     );
     const outcomes = await Promise.all(
-      ids.map(async (a) => repo.markRead(uid, a)),
+      ids.map(async (a) => repo.models.reading.markRead(uid, a)),
     );
     return {
       marked: outcomes.filter((o) => o === true).length,

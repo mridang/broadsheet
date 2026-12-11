@@ -11,8 +11,7 @@ import {
 } from '@/domain/site/views/look';
 
 import { getCurrentUser } from '@/domain/session';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { hostOf } from '@/domain/render/tiers';
 import { TagControls } from '@/app/(site)/saved/_components/tag-controls';
 import {
@@ -41,10 +40,10 @@ export default async function SavedPage({
     redirect('/login');
   }
   const { tag } = await searchParams;
-  const repo = new Repository(getDatabase());
+  const repo = services();
   const [saves, tagCounts] = await Promise.all([
-    repo.listSaves(user.id, tag || undefined),
-    repo.savedTagCounts(user.id),
+    repo.models.reading.listSaves(user.id, tag || undefined),
+    repo.reading.savedTagCounts(user.id),
   ]);
 
   const heading = tag ? ` tagged “${tag}”` : '';

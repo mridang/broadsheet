@@ -1,4 +1,4 @@
-import type { Repository } from '@/domain/repository';
+import type { Data } from '@/domain/services';
 import type { Personal } from '@/app/(site)/_components/section';
 
 /**
@@ -6,18 +6,18 @@ import type { Personal } from '@/app/(site)/_components/section';
  * clusters previewed, which mark their cards.
  */
 export async function loadPersonal(
-  repo: Repository,
+  repo: Data,
   userId: number,
 ): Promise<Personal> {
   const [training, saves, reads, prefs, feeds, prompted, shared] =
     await Promise.all([
-      repo.listClassifiers(userId),
-      repo.listSaves(userId),
-      repo.readState(userId),
-      repo.getPreferences(userId),
-      repo.listFeeds(userId),
-      repo.promptMatches(userId),
-      repo.sharedArticleIds(userId),
+      repo.filters.listClassifiers(userId),
+      repo.models.reading.listSaves(userId),
+      repo.models.reading.readState(userId),
+      repo.preferences.get(userId),
+      repo.models.feeds.listFeeds(userId),
+      repo.filters.promptMatches(userId),
+      repo.reading.sharedArticleIds(userId),
     ]);
   return {
     training,

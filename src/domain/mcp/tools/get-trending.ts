@@ -13,7 +13,8 @@ import {
 } from '@/domain/api/article-resource';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { MAX_SEARCH } from '@/domain/mcp/tools/support';
-import { Repository, TRENDING_ORDERS } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
+import { TRENDING_ORDERS } from '@/domain/shapes';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -59,7 +60,7 @@ export class GetTrendingTool extends JsonTool<'get_trending', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const rows = await new Repository(db).trendingArticles(uid, {
+    const rows = await dataServices(db).models.reading.trendingArticles(uid, {
       order,
       since: sqliteSince(new Date(), WINDOWS[window]),
       ...(unread ? { unread } : {}),

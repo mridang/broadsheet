@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -24,7 +24,7 @@ import type { Database } from '@/domain/db/client';
 const collator = new Intl.Collator();
 
 const addFeed = async (d: Database, u: number, url: string, t?: string) =>
-  new Repository(d).addFeed(u, url, t);
+  dataServices(d).models.feeds.addFeed(u, url, t);
 
 /** What each refresh does, by feed address. */
 const outcome = new Map<string, 'ok' | 'empty' | 'throws'>();

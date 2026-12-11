@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../../helpers/db/migrations';
 import {
@@ -36,7 +36,7 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com');
   db = createDatabase(made.d1);
-  await new Repository(db).saveIssue(
+  await dataServices(db).editions.saveIssue(
     7,
     DAY,
     JSON.stringify({
@@ -112,7 +112,7 @@ describe('GET /api/editions/self/issues/:date', () => {
   });
 
   it('marks a copy the person trained the paper on', async () => {
-    await new Repository(db).addClassifier(7, {
+    await dataServices(db).filters.addClassifier(7, {
       kind: 'title',
       value: 'rust',
       score: 1,
@@ -122,7 +122,7 @@ describe('GET /api/editions/self/issues/:date', () => {
   });
 
   it('shows the picture and opening with the expanded preview', async () => {
-    await new Repository(db).updatePreferences(7, {
+    await dataServices(db).preferences.update(7, {
       cluster_preview_style: 'expanded',
     });
     expect(await copyOf(await get(DAY))).toMatchObject({

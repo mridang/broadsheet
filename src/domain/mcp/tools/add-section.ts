@@ -13,7 +13,7 @@ import {
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { checked, dropUndefined, id } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -58,14 +58,18 @@ export class AddSectionTool extends JsonTool<'add_section', typeof SCHEMA> {
         true,
       ),
     );
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     if (
       typeof changes.parent_id === 'number' &&
-      !(await repo.canNestUnder(uid, undefined, changes.parent_id))
+      !(await repo.subscriptions.canNestUnder(
+        uid,
+        undefined,
+        changes.parent_id,
+      ))
     ) {
       throw new ToolFailureError('There is no such parent section.');
     }
-    const section = await repo.addSection(
+    const section = await repo.subscriptions.addSection(
       uid,
       changes.name!,
       changes.position,

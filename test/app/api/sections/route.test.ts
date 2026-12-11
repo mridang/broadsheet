@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
@@ -57,11 +57,13 @@ describe('POST /api/sections', () => {
     expect(res.headers.get('location')).toBe(
       `https://app.test/api/sections/${section.id}`,
     );
-    expect(await new Repository(db).listSections(7)).toHaveLength(1);
+    expect(await dataServices(db).subscriptions.listSections(7)).toHaveLength(
+      1,
+    );
   });
 
   it('nests a new section under one of the caller’s sections', async () => {
-    const parent = await new Repository(db).addSection(7, 'Tech');
+    const parent = await dataServices(db).subscriptions.addSection(7, 'Tech');
     const res = await post(
       JSON.stringify({ name: 'AI', parent_id: String(parent.id) }),
     );
@@ -74,7 +76,9 @@ describe('POST /api/sections', () => {
     expect(res.status).toBe(400);
     const { errors } = await res.json<{ errors: string[] }>();
     expect(errors[0]).toMatch(ANSWERS_400_NAMING_PARENT_ID_PATTERN);
-    expect(await new Repository(db).listSections(7)).toHaveLength(0);
+    expect(await dataServices(db).subscriptions.listSections(7)).toHaveLength(
+      0,
+    );
   });
 
   it('adds a section with its icon and days in one go', async () => {
@@ -109,6 +113,8 @@ describe('POST /api/sections', () => {
     auth = {};
     const res = await post('{"name":"Tech"}');
     expect(res.status).toBe(401);
-    expect(await new Repository(db).listSections(7)).toHaveLength(0);
+    expect(await dataServices(db).subscriptions.listSections(7)).toHaveLength(
+      0,
+    );
   });
 });

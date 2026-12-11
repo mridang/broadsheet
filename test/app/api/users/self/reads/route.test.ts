@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -38,11 +38,11 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  const feed = (await repo.addFeed(7, 'https://a.test/f'))!;
+  const repo = dataServices(db);
+  const feed = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!;
   const sourceId = feed.source_id;
   feedId = feed.id;
-  await repo.writeEdition(sourceId, '2026-10-20', [
+  await repo.models.reading.writeEdition(sourceId, '2026-10-20', [
     {
       url: 'https://x/1',
       title: 'One',
@@ -54,7 +54,7 @@ beforeEach(async () => {
       points: 0,
     },
   ]);
-  const articles = await repo.sourceArticles(sourceId, '2026-10-20');
+  const articles = await repo.articles.sourceArticles(sourceId, '2026-10-20');
   story = articles[0]!.id;
   auth = await cookieFor(7);
 });
@@ -82,7 +82,7 @@ describe('POST /api/users/self/reads', () => {
 
   it('notes the stories as read', async () => {
     await readMany({ article_ids: [String(story)] });
-    const after = await new Repository(db).readState(7);
+    const after = await dataServices(db).models.reading.readState(7);
     expect([...after.ids]).toEqual([story]);
   });
 
@@ -103,9 +103,12 @@ describe('POST /api/users/self/reads', () => {
 
 describe('POST /api/users/self/reads with copies', () => {
   it('marks the other copies read when the person asked for that', async () => {
-    const repo = new Repository(db);
-    const { source_id } = (await repo.addFeed(7, 'https://b.test/f'))!;
-    await repo.writeEdition(source_id, '2026-10-20', [
+    const repo = dataServices(db);
+    const { source_id } = (await repo.models.feeds.addFeed(
+      7,
+      'https://b.test/f',
+    ))!;
+    await repo.models.reading.writeEdition(source_id, '2026-10-20', [
       {
         url: 'https://y/1',
         title: 'One',
@@ -117,12 +120,15 @@ describe('POST /api/users/self/reads with copies', () => {
         points: 0,
       },
     ]);
-    const articles = await repo.sourceArticles(source_id, '2026-10-20');
+    const articles = await repo.articles.sourceArticles(
+      source_id,
+      '2026-10-20',
+    );
     const copy = articles[0]!.id;
-    await repo.writeClusters('2026-10-20', [[story, copy]]);
-    await repo.updatePreferences(7, { cluster_mark_read: true });
+    await repo.articles.writeClusters('2026-10-20', [[story, copy]]);
+    await repo.preferences.update(7, { cluster_mark_read: true });
     await readMany({ article_ids: [String(story)] });
-    const marked = await repo.readState(7);
+    const marked = await repo.models.reading.readState(7);
     expect([...marked.ids].toSorted((a, b) => a - b)).toEqual(
       [story, copy].toSorted((a, b) => a - b),
     );
@@ -154,7 +160,7 @@ describe('POST /api/users/self/reads with a scope', () => {
   });
 
   it('marks nothing in an empty section', async () => {
-    const section = await new Repository(db).addSection(7, 'Tech');
+    const section = await dataServices(db).subscriptions.addSection(7, 'Tech');
     expect(await items({ section_id: String(section.id) })).toEqual([]);
   });
 

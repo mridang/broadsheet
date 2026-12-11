@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -42,14 +42,14 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const section = await new Repository(db).addSection(7, 'Tech');
+  const section = await dataServices(db).subscriptions.addSection(7, 'Tech');
   mine = section.id;
   auth = await cookieFor(7);
 });
 
 afterEach(() => restore());
 
-const sections = async () => new Repository(db).listSections(7);
+const sections = async () => dataServices(db).subscriptions.listSections(7);
 
 const patch = async (id: string | number, body: string, headers = {}) =>
   PATCH(
@@ -81,7 +81,10 @@ describe('PATCH /api/sections/:id', () => {
   });
 
   it('moves the section under another of the caller’s sections', async () => {
-    const parent = await new Repository(db).addSection(7, 'Science');
+    const parent = await dataServices(db).subscriptions.addSection(
+      7,
+      'Science',
+    );
     const res = await patch(
       mine,
       JSON.stringify({ parent_id: String(parent.id) }),
@@ -90,7 +93,12 @@ describe('PATCH /api/sections/:id', () => {
   });
 
   it('answers 400 naming parent_id for a section inside this one', async () => {
-    const child = await new Repository(db).addSection(7, 'AI', undefined, mine);
+    const child = await dataServices(db).subscriptions.addSection(
+      7,
+      'AI',
+      undefined,
+      mine,
+    );
     const res = await patch(
       mine,
       JSON.stringify({ parent_id: String(child.id) }),
@@ -101,7 +109,7 @@ describe('PATCH /api/sections/:id', () => {
   });
 
   it('answers 400 for another person’s section as the parent', async () => {
-    const theirs = await new Repository(db).addSection(8, 'Theirs');
+    const theirs = await dataServices(db).subscriptions.addSection(8, 'Theirs');
     const res = await patch(
       mine,
       JSON.stringify({ parent_id: String(theirs.id) }),
@@ -143,22 +151,22 @@ describe('PATCH /api/sections/:id', () => {
 
 describe('DELETE /api/sections/:id', () => {
   it('keeps the section’s feeds by default, under no section', async () => {
-    const repo = new Repository(db);
-    const feed = (await repo.addFeed(7, 'https://a.test/f'))!;
-    await repo.updateFeed(7, feed.id, { section_id: mine });
+    const repo = dataServices(db);
+    const feed = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!;
+    await repo.models.feeds.updateFeed(7, feed.id, { section_id: mine });
     const res = await remove(mine, '?feeds=keep');
     expect(res.status).toBe(204);
-    const kept = await repo.getFeed(7, feed.id);
+    const kept = await repo.models.feeds.getFeed(7, feed.id);
     expect(kept?.section_ids).toEqual([]);
   });
 
   it('unfollows the feeds only in the section with ?feeds=unfollow', async () => {
-    const repo = new Repository(db);
-    const feed = (await repo.addFeed(7, 'https://a.test/f'))!;
-    await repo.updateFeed(7, feed.id, { section_id: mine });
+    const repo = dataServices(db);
+    const feed = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!;
+    await repo.models.feeds.updateFeed(7, feed.id, { section_id: mine });
     const res = await remove(mine, '?feeds=unfollow');
     expect(res.status).toBe(204);
-    expect(await repo.listFeeds(7)).toEqual([]);
+    expect(await repo.models.feeds.listFeeds(7)).toEqual([]);
   });
 
   it('answers 400 naming feeds for another value, removing nothing', async () => {

@@ -1,8 +1,7 @@
 import { ensurePublicUser } from '@/domain/account';
 import { parseArticleQuery } from '@/domain/api/article-resource';
-import { getDatabase } from '@/domain/db/client';
 import { ago, hostOf } from '@/domain/render/tiers';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import { paging } from '@/lib/api/paging';
 import { StoryRow, ROW_LINK } from '@/domain/stories/views';
@@ -44,11 +43,9 @@ export default async function SearchPage({
   const user = await getCurrentUser();
   const ownerId = user ? user.id : await ensurePublicUser();
   const rows = query.q
-    ? await new Repository(getDatabase()).searchArticles(ownerId, query)
+    ? await services().models.feeds.searchArticles(ownerId, query)
     : [];
-  const saved = user
-    ? await new Repository(getDatabase()).listSearches(user.id)
-    : [];
+  const saved = user ? await services().filters.listSearches(user.id) : [];
   const items = rows.slice(0, query.limit);
   const feedProps =
     query.feed === undefined ? {} : { feedId: String(query.feed) };

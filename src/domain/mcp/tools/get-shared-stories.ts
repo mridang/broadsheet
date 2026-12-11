@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { collect, MAX_SEARCH, shareResource } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { ShareRepository } from '@/domain/shares';
 import { READS } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -69,7 +69,7 @@ export class GetSharedStoriesTool extends JsonTool<
     const read =
       read_filter === 'all'
         ? undefined
-        : await new Repository(db).readState(uid);
+        : await dataServices(db).models.reading.readState(uid);
     const shares = new ShareRepository(db);
     const { items, next } = await collect(
       async (after, batch) =>

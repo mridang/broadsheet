@@ -2,9 +2,8 @@ import { notFound, redirect } from 'next/navigation';
 
 import { FeedMetadata, FeedSummary } from '@/domain/feeds/views';
 import { feedResource, parseFeedId } from '@/domain/api/feed-resource';
-import { getDatabase } from '@/domain/db/client';
 import { ago, hostOf } from '@/domain/render/tiers';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import { StoryRow, ROW_LINK } from '@/domain/stories/views';
 import { buttonClass } from '@/lib/ui';
@@ -40,14 +39,14 @@ export default async function FeedPage({
   if (id === undefined) {
     notFound();
   }
-  const repo = new Repository(getDatabase());
-  const feed = await repo.getFeed(user.id, id);
+  const repo = services();
+  const feed = await repo.models.feeds.getFeed(user.id, id);
   if (!feed) {
     notFound();
   }
   const query = await searchParams;
   const before = parseFeedId(query.before ?? '');
-  const rows = await repo.searchArticles(user.id, {
+  const rows = await repo.models.feeds.searchArticles(user.id, {
     feed: id,
     byDate: true,
     ...(before === undefined ? {} : { before }),

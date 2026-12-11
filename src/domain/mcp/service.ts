@@ -25,7 +25,7 @@ import { callToolOrExplain } from './tool-calls';
 import { extraOrigins } from './env';
 import type { Token } from '@/lib/mcp';
 import type { AuthService } from '@/domain/auth/service';
-import type { User } from '@/domain/repository';
+import type { User } from '@/domain/shapes';
 
 /** Hosts of the assistants that connect to the endpoint, which may call it from a browser. */
 const ASSISTANT_HOSTS: readonly string[] = [

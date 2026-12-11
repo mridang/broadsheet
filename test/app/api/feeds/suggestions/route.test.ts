@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -33,10 +33,10 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  const repo = new Repository(createDatabase(made.d1));
-  await repo.addFeed(7, 'https://shared.test/f');
-  await repo.addFeed(8, 'https://shared.test/f');
-  await repo.addFeed(8, 'https://other.test/f');
+  const repo = dataServices(createDatabase(made.d1));
+  await repo.models.feeds.addFeed(7, 'https://shared.test/f');
+  await repo.models.feeds.addFeed(8, 'https://shared.test/f');
+  await repo.models.feeds.addFeed(8, 'https://other.test/f');
   auth = {
     cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };

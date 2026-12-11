@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -12,13 +12,14 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
 
 const { POST } = await import('@/app/api/feeds/removals/route');
 
 let restore: () => void;
 let db: Database;
-let repo: Repository;
+let repo: Data;
 let mine: number;
 let theirs: number;
 let auth: Record<string, string>;
@@ -38,9 +39,9 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  repo = new Repository(db);
-  mine = (await repo.addFeed(7, 'https://a.test/f'))!.id;
-  theirs = (await repo.addFeed(8, 'https://b.test/f'))!.id;
+  repo = dataServices(db);
+  mine = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!.id;
+  theirs = (await repo.models.feeds.addFeed(8, 'https://b.test/f'))!.id;
   auth = await cookieFor(7);
 });
 
@@ -67,8 +68,8 @@ describe('POST /api/feeds/removals', () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ removed: 1 });
-    expect(await repo.listFeeds(7)).toEqual([]);
-    expect(await repo.listFeeds(8)).toHaveLength(1);
+    expect(await repo.models.feeds.listFeeds(7)).toEqual([]);
+    expect(await repo.models.feeds.listFeeds(8)).toHaveLength(1);
   });
 
   it.each([
@@ -97,6 +98,6 @@ describe('POST /api/feeds/removals', () => {
     auth = {};
     const res = await post(JSON.stringify({ feed_ids: [String(mine)] }));
     expect(res.status).toBe(401);
-    expect(await repo.listFeeds(7)).toHaveLength(1);
+    expect(await repo.models.feeds.listFeeds(7)).toHaveLength(1);
   });
 });

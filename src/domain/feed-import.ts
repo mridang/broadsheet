@@ -8,7 +8,8 @@
 
 import { parseFeedInput, MAX_NAME_LENGTH } from '@/domain/api/feed-resource';
 import type { OpmlFeed } from '@/domain/api/opml';
-import type { Feed, Repository } from '@/domain/repository';
+import type { Data } from '@/domain/services';
+import type { Feed } from '@/domain/shapes';
 
 const COMPARABLE_PATTERN = /^www\./u;
 
@@ -51,16 +52,16 @@ export function comparable(address?: string | null): string {
 
 /** Follow every valid entry the person does not already follow. */
 export async function importFeeds(
-  repo: Repository,
+  repo: Data,
   uid: number,
   entries: readonly OpmlFeed[],
 ): Promise<ImportSummary> {
-  const all = await repo.listSections(uid);
+  const all = await repo.subscriptions.listSections(uid);
   /** Section ids by parent and lower-cased name. */
   const sectionIds = new Map(
     all.map((s) => [`${s.parent_id ?? ''}/${s.name.toLowerCase()}`, s.id]),
   );
-  const followed = await repo.listFeeds(uid);
+  const followed = await repo.models.feeds.listFeeds(uid);
   const addresses = new Set(followed.map((f) => comparable(f.url)));
   const sites = new Set(
     followed.flatMap((f) => (f.site_url ? [comparable(f.site_url)] : [])),
@@ -96,7 +97,12 @@ export async function importFeeds(
         if (known !== undefined) {
           return [known, current];
         }
-        const section = await repo.addSection(uid, name, undefined, parent);
+        const section = await repo.subscriptions.addSection(
+          uid,
+          name,
+          undefined,
+          parent,
+        );
         return [
           section.id,
           {
@@ -137,7 +143,7 @@ export async function importFeeds(
       );
       if (sectionId !== null && !again.section_ids.includes(sectionId)) {
         const filed =
-          (await repo.updateFeed(uid, again.id, {
+          (await repo.models.feeds.updateFeed(uid, again.id, {
             section_ids: [...again.section_ids, sectionId],
           })) ?? again;
         return {
@@ -155,12 +161,12 @@ export async function importFeeds(
     if (
       knownFeed ||
       (name !== '' && progress.titles.has(name)) ||
-      (await repo.getFeedByUrl(uid, checked.url))
+      (await repo.models.feeds.getFeedByUrl(uid, checked.url))
     ) {
       return { ...progress, skipped: progress.skipped + 1 };
     }
     const title = entry.title?.slice(0, MAX_NAME_LENGTH);
-    const feed = await repo.addFeed(uid, checked.url, title);
+    const feed = await repo.models.feeds.addFeed(uid, checked.url, title);
     if (!feed) {
       return {
         ...progress,
@@ -185,7 +191,7 @@ export async function importFeeds(
     };
     const filed =
       Object.keys(changes).length > 0
-        ? ((await repo.updateFeed(uid, feed.id, changes)) ?? feed)
+        ? ((await repo.models.feeds.updateFeed(uid, feed.id, changes)) ?? feed)
         : feed;
     return {
       ...after,

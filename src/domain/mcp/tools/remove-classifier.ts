@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -40,7 +40,9 @@ export class RemoveClassifierTool extends JsonTool<
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    if (!(await new Repository(db).removeClassifier(uid, classifier_id))) {
+    if (
+      !(await dataServices(db).filters.removeClassifier(uid, classifier_id))
+    ) {
       throw new ToolFailureError('There is no such classifier.');
     }
     return { removed: true };

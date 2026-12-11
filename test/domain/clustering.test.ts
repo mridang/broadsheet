@@ -11,10 +11,11 @@ import {
   clusterGroups,
 } from '@/domain/clustering';
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import { fixtureEnv } from './fixtures';
+import type { Data } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
 
 describe('cosine', () => {
@@ -222,15 +223,18 @@ describe('embeddingText', () => {
 
 describe('clusterEdition', () => {
   let db: Database;
-  let repo: Repository;
+  let repo: Data;
 
   beforeEach(async () => {
     db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-    repo = new Repository(db);
-    const user = await repo.upsertUser({ sub: 'g', email: 'a@b.c' });
+    repo = dataServices(db);
+    const user = await repo.identity.upsertUser({ sub: 'g', email: 'a@b.c' });
     for (const n of [1, 2]) {
-      const f = await repo.addFeed(user.id, `https://s${n}.test/rss`);
-      await repo.writeEdition(f!.source_id, '2026-11-01', [
+      const f = await repo.models.feeds.addFeed(
+        user.id,
+        `https://s${n}.test/rss`,
+      );
+      await repo.models.reading.writeEdition(f!.source_id, '2026-11-01', [
         {
           url: `https://s${n}.test/quake`,
           title: 'Earthquake hits city',
@@ -296,8 +300,10 @@ describe('clusterEdition', () => {
       articles: 4,
       clusters: 1,
     });
-    const editionRows = await repo.editionArticles('2026-11-01');
-    const rows = await repo.articlesByIds(editionRows.map((a) => a.id));
+    const editionRows = await repo.models.feeds.editionArticles('2026-11-01');
+    const rows = await repo.articles.articlesByIds(
+      editionRows.map((a) => a.id),
+    );
     const quakes = rows.filter((a) => a.title === 'Earthquake hits city');
     expect(new Set(quakes.map((a) => a.cluster_id)).size).toBe(1);
     expect(quakes[0]?.cluster_id).not.toBeNull();
@@ -315,8 +321,8 @@ describe('clusterEdition', () => {
 
   it('finds a copy published days before, within the lookback', async () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    const feed = await repo.addFeed(1, 'https://s3.test/rss');
-    await repo.writeEdition(feed!.source_id, '2026-11-03', [
+    const feed = await repo.models.feeds.addFeed(1, 'https://s3.test/rss');
+    await repo.models.reading.writeEdition(feed!.source_id, '2026-11-03', [
       {
         url: 'https://s3.test/quake',
         title: 'Earthquake hits city',
@@ -329,11 +335,14 @@ describe('clusterEdition', () => {
       },
     ]);
     await clusterEdition(db, env().env, '2026-11-03');
-    const windowRows = await repo.windowArticles('2026-11-01', '2026-11-03');
+    const windowRows = await repo.models.feeds.windowArticles(
+      '2026-11-01',
+      '2026-11-03',
+    );
     const quakes = windowRows
       .filter((a) => a.title === 'Earthquake hits city')
       .map((a) => a.id);
-    const rows = await repo.articlesByIds(quakes);
+    const rows = await repo.articles.articlesByIds(quakes);
     expect(new Set(rows.map((a) => a.cluster_id)).size).toBe(1);
     expect(rows).toHaveLength(3);
   });
@@ -343,8 +352,10 @@ describe('clusterEdition', () => {
     await clusterEdition(db, env().env, '2026-11-01');
     const later = daysBefore('2026-11-01', -CLUSTER_TTL_DAYS - 1);
     await clusterEdition(db, env().env, later);
-    const editionRows = await repo.editionArticles('2026-11-01');
-    const rows = await repo.articlesByIds(editionRows.map((a) => a.id));
+    const editionRows = await repo.models.feeds.editionArticles('2026-11-01');
+    const rows = await repo.articles.articlesByIds(
+      editionRows.map((a) => a.id),
+    );
     expect(rows.every((a) => a.cluster_id === null)).toBe(true);
   });
 

@@ -16,13 +16,14 @@ import {
 import { Api, ApiError } from '@/lib/api';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { idOf } from '@/domain/api/feeds';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { getDatabase } from '@/domain/db/client';
 import { isIssueDate, publishIssue, storedIssue } from '@/domain/issues';
 import { runtime } from '@/lib/cloudflare';
+import type { Data } from '@/domain/services';
 import type { Slice } from '@/lib/api';
 import type { Issue } from '@/domain/issues';
-import type { IssueListing } from '@/domain/repository';
+import type { IssueListing } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { IssueView } from '@/domain/api/issue-resource';
 import type { Parsed } from '@/lib/endpoint';
@@ -36,11 +37,11 @@ const publishWithEnv: Publisher = async (userId, date) => {
 };
 
 /** What `uid` has done that marks an issue's copies. */
-async function viewFor(repo: Repository, uid: number): Promise<IssueView> {
+async function viewFor(repo: Data, uid: number): Promise<IssueView> {
   const [reads, training, prefs] = await Promise.all([
-    repo.readState(uid),
-    repo.listClassifiers(uid),
-    repo.getPreferences(uid),
+    repo.models.reading.readState(uid),
+    repo.filters.listClassifiers(uid),
+    repo.preferences.get(uid),
   ]);
   return {
     read: reads.ids,
@@ -79,7 +80,7 @@ export function createIssueItem(
       if (!isIssueDate(date)) {
         return undefined;
       }
-      const repo = new Repository(getDatabase());
+      const repo = services();
       const issue = await storedIssue(repo, caller, date);
       return issue ? { issue, view: await viewFor(repo, caller) } : undefined;
     },
@@ -122,7 +123,7 @@ export function createIssuesCollection(
         if (!query.ok) {
           throw ApiError.badRequest('The list is not valid.', query.errors);
         }
-        const rows = await new Repository(getDatabase()).listIssues(
+        const rows = await services().editions.listIssues(
           caller,
           query.query.limit + 1,
           query.query.before,
@@ -146,12 +147,13 @@ export function createIssuesCollection(
         input: date,
         caller,
       }): Promise<Published | undefined> => {
-        const repo = new Repository(getDatabase());
-        const editions = await repo.listEditions(caller);
+        const repo = services();
+        const editions = await repo.models.feeds.listEditions(caller);
         if (!editions.includes(date)) {
           return undefined;
         }
-        const replaced = (await repo.getIssue(caller, date)) !== undefined;
+        const replaced =
+          (await repo.editions.getIssue(caller, date)) !== undefined;
         await publish(caller, date);
         const issue = await storedIssue(repo, caller, date);
         return issue

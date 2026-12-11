@@ -10,7 +10,7 @@ import { issueResource } from '@/domain/api/issue-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { isIssueDate, issueFor } from '@/domain/issues';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { todayEdition } from '@/domain/scraping/index';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -43,8 +43,9 @@ export class GetBriefingTool extends JsonTool<'get_briefing', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
-    const editions = date === undefined ? await repo.listEditions(uid) : [];
+    const repo = dataServices(db);
+    const editions =
+      date === undefined ? await repo.models.feeds.listEditions(uid) : [];
     const day = date ?? editions[0] ?? todayEdition();
     if (!isIssueDate(day)) {
       throw new ToolFailureError('That is not a calendar date.');

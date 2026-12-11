@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '@/domain/session';
-import { getDatabase } from '@/domain/db/client';
-import { Repository, sectionPath } from '@/domain/repository';
+import { services } from '@/domain/services';
+import { sectionPath } from '@/domain/shapes';
 import { FeedRowFacts, FeedIcon, FeedSummary } from '@/domain/feeds/views';
 import { countOf } from '@/domain/intl';
 import {
@@ -57,18 +57,18 @@ export default async function FeedsPage({
   if (!user) {
     redirect('/login');
   }
-  const repo = new Repository(getDatabase());
+  const repo = services();
   const [feeds, sections, suggestions] = await Promise.all([
-    repo.listFeeds(user.id),
-    repo.listSections(user.id),
-    repo.suggestSources(user.id),
+    repo.models.feeds.listFeeds(user.id),
+    repo.subscriptions.listSections(user.id),
+    repo.models.feeds.suggestSources(user.id),
   ]);
   const followed = new Set(feeds.map((f) => f.url));
   const trendingQuery = parseSourceQuery(
     new URLSearchParams({ order: 'reads' }),
   );
   const ranked = trendingQuery.ok
-    ? await repo.trendingSources({
+    ? await repo.models.reading.trendingSources({
         ...trendingQuery.query,
         limit: TRENDING_FEEDS + feeds.length,
       })
@@ -81,13 +81,16 @@ export default async function FeedsPage({
     await Promise.all(
       feeds.map(
         async (f) =>
-          [f.id, await repo.feedStatistics(user.id, f.id, 7)] as const,
+          [
+            f.id,
+            await repo.models.feeds.feedStatistics(user.id, f.id, 7),
+          ] as const,
       ),
     ),
   );
   const [training, prompted] = await Promise.all([
-    repo.listClassifiers(user.id),
-    repo.promptMatches(user.id),
+    repo.filters.listClassifiers(user.id),
+    repo.filters.promptMatches(user.id),
   ]);
   const counts = new Map(
     await Promise.all(
@@ -96,7 +99,10 @@ export default async function FeedsPage({
           [
             f.id,
             feedVerdictCounts(
-              await repo.unreadSourceArticles(user.id, f.source_id),
+              await repo.models.reading.unreadSourceArticles(
+                user.id,
+                f.source_id,
+              ),
               f,
               training,
               prompted,

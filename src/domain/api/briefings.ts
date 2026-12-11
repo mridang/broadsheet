@@ -20,10 +20,11 @@ import {
   writeScheduledBriefing,
 } from '@/domain/briefings';
 import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices, services } from '@/domain/services';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins, runtime } from '@/lib/cloudflare';
-import type { Article, StoredBriefing } from '@/domain/repository';
+import type { Data } from '@/domain/services';
+import type { Article, StoredBriefing } from '@/domain/shapes';
 import type { Written } from '@/domain/briefings';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { BriefingQuery } from '@/domain/api/briefing-resource';
@@ -35,7 +36,7 @@ export type BriefingWriter = (userId: number) => Promise<Written>;
 const writeNow: BriefingWriter = async (userId) => {
   const db = getDatabase();
   const now = new Date();
-  const { timezone } = await new Repository(db).getPreferences(userId);
+  const { timezone } = await dataServices(db).preferences.get(userId);
   return writeScheduledBriefing(
     db,
     runtime.env(),
@@ -55,7 +56,7 @@ interface Shown {
 
 /** What the API shows of these briefings, for the person `uid`. */
 async function show(
-  repo: Repository,
+  repo: Data,
   uid: number,
   list: readonly StoredBriefing[],
 ): Promise<Shown[]> {
@@ -63,8 +64,8 @@ async function show(
     parseBriefedStories(b.stories).map((s) => s.id),
   );
   const [rows, reads] = await Promise.all([
-    repo.articlesByIds(ids),
-    repo.readState(uid),
+    repo.articles.articlesByIds(ids),
+    repo.models.reading.readState(uid),
   ]);
   const articles = new Map(rows.map((a) => [a.id, a]));
   return list.map((briefing) => ({ briefing, articles, read: reads.ids }));
@@ -84,11 +85,15 @@ interface BriefingPage {
 
 /** Ask the repository for one more than a page, to know if more follow. */
 async function pageOf(
-  repo: Repository,
+  repo: Data,
   userId: number,
   query: BriefingQuery,
 ): Promise<{ items: StoredBriefing[]; last?: StoredBriefing }> {
-  const rows = await repo.listBriefings(userId, query.limit + 1, query.before);
+  const rows = await repo.editions.listBriefings(
+    userId,
+    query.limit + 1,
+    query.before,
+  );
   const items = rows.slice(0, query.limit);
   return rows.length > query.limit ? { items, last: items.at(-1) } : { items };
 }
@@ -134,7 +139,7 @@ export function createBriefingsCollection(
       view: (shown: Shown) =>
         briefingResource(shown.briefing, shown.articles, shown.read),
       handle: async ({ caller: uid, request }): Promise<BriefingPage> => {
-        const repo = new Repository(getDatabase());
+        const repo = services();
         const { items, last } = await pageOf(repo, uid, decodeQuery(request));
         return { items: await show(repo, uid, items), next: after(last) };
       },
@@ -150,9 +155,7 @@ export function createBriefingsCollection(
         ),
       handle: async ({ caller: uid }) => {
         const { briefing, replaced } = await write(uid);
-        const shows = briefing
-          ? await show(new Repository(getDatabase()), uid, [briefing])
-          : [];
+        const shows = briefing ? await show(services(), uid, [briefing]) : [];
         const [shown] = shows;
         if (!shown) {
           throw ApiError.notFound('stories for a briefing');
@@ -184,8 +187,8 @@ export function createBriefingItem(
       if (id === undefined) {
         return undefined;
       }
-      const repo = new Repository(getDatabase());
-      const briefing = await repo.getBriefing(uid, id);
+      const repo = services();
+      const briefing = await repo.editions.getBriefing(uid, id);
       if (!briefing) {
         return undefined;
       }

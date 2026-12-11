@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { READS } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -34,13 +34,13 @@ export class GetAccountTool extends JsonTool<'get_account', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     const [account, feeds, sections, saves, training] = await Promise.all([
-      repo.getUser(uid),
-      repo.listFeeds(uid),
-      repo.listSections(uid),
-      repo.listSaves(uid),
-      repo.listClassifiers(uid),
+      repo.identity.getUser(uid),
+      repo.models.feeds.listFeeds(uid),
+      repo.subscriptions.listSections(uid),
+      repo.models.reading.listSaves(uid),
+      repo.filters.listClassifiers(uid),
     ]);
     if (!account) {
       throw new ToolFailureError('There is no such account.');

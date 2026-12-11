@@ -8,8 +8,7 @@ import {
 } from '@/domain/site/views/look';
 
 import { getCurrentUser } from '@/domain/session';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { parseBriefedStories } from '@/domain/briefing';
 import { briefingResource } from '@/domain/api/briefing-resource';
 import {
@@ -46,14 +45,16 @@ export default async function BriefingPage({
   if (!BRIEFING_PAGE_PATTERN.test(id)) {
     notFound();
   }
-  const repo = new Repository(getDatabase());
-  const stored = await repo.getBriefing(user.id, Number(id));
+  const repo = services();
+  const stored = await repo.editions.getBriefing(user.id, Number(id));
   if (!stored) {
     notFound();
   }
   const [rows, reads] = await Promise.all([
-    repo.articlesByIds(parseBriefedStories(stored.stories).map((s) => s.id)),
-    repo.readState(user.id),
+    repo.articles.articlesByIds(
+      parseBriefedStories(stored.stories).map((s) => s.id),
+    ),
+    repo.models.reading.readState(user.id),
   ]);
   const articles = new Map(rows.map((a) => [a.id, a]));
   const b = briefingResource(stored, articles, reads.ids);

@@ -2,20 +2,21 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { comparable, importFeeds } from '@/domain/feed-import';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import insecure from '../fixtures/insecure-urls.json';
+import type { Data } from '@/domain/services';
 
-let repo: Repository;
+let repo: Data;
 
 beforeEach(() => {
-  repo = new Repository(createDatabase(sqliteD1(...APP_MIGRATIONS).d1));
+  repo = dataServices(createDatabase(sqliteD1(...APP_MIGRATIONS).d1));
 });
 
 describe('importFeeds', () => {
   it('follows new feeds, filing them under sections it creates or reuses', async () => {
-    await repo.addSection(1, 'tech');
+    await repo.subscriptions.addSection(1, 'tech');
     const summary = await importFeeds(repo, 1, [
       { url: 'https://a.test/1', title: 'One', sections: ['Tech'] },
       { url: 'https://a.test/2', sections: ['News'] },
@@ -27,14 +28,14 @@ describe('importFeeds', () => {
       sections_added: 1,
       rejected: [],
     });
-    const sectionsAfter = await repo.listSections(1);
+    const sectionsAfter = await repo.subscriptions.listSections(1);
     expect(sectionsAfter.map((s) => s.name)).toEqual(['tech', 'News']);
-    const feedsAfter = await repo.listFeeds(1);
+    const feedsAfter = await repo.models.feeds.listFeeds(1);
     expect(feedsAfter.map((f) => f.section_id)).toEqual([1, 2, 2]);
   });
 
   it('skips feeds already followed and rejects invalid ones', async () => {
-    await repo.addFeed(1, 'https://a.test/1');
+    await repo.models.feeds.addFeed(1, 'https://a.test/1');
     const summary = await importFeeds(repo, 1, [
       { url: 'https://a.test/1', sections: ['Ignored'] },
       { url: 'ftp://a.test/2' },
@@ -45,7 +46,7 @@ describe('importFeeds', () => {
       'ftp://a.test/2',
       'nonsense',
     ]);
-    expect(await repo.listSections(1)).toEqual([]);
+    expect(await repo.subscriptions.listSections(1)).toEqual([]);
   });
 });
 
@@ -56,12 +57,12 @@ describe('importFeeds nesting, matching and names', () => {
       { url: 'https://a.test/2', sections: ['a', 'B'] },
       { url: 'https://a.test/3', sections: ['A'] },
     ]);
-    const sections = await repo.listSections(1);
+    const sections = await repo.subscriptions.listSections(1);
     expect(sections.map((s) => [s.name, s.parent_id])).toEqual([
       ['A', null],
       ['B', sections[0]!.id],
     ]);
-    const feeds = await repo.listFeeds(1);
+    const feeds = await repo.models.feeds.listFeeds(1);
     expect(feeds.map((f) => f.section_id)).toEqual([
       sections[1]!.id,
       sections[1]!.id,
@@ -70,7 +71,7 @@ describe('importFeeds nesting, matching and names', () => {
   });
 
   it('treats the same feed under another scheme, www or slash as already followed', async () => {
-    await repo.addFeed(1, 'https://www.a.test/feed/');
+    await repo.models.feeds.addFeed(1, 'https://www.a.test/feed/');
     const summary = await importFeeds(repo, 1, [
       { url: insecure.httpFeedOtherScheme },
       { url: 'https://a.test/feed#top' },
@@ -79,8 +80,8 @@ describe('importFeeds nesting, matching and names', () => {
   });
 
   it('treats a feed whose website the person already follows as followed', async () => {
-    const feed = (await repo.addFeed(1, 'https://a.test/feed'))!;
-    await repo.recordDetails(
+    const feed = (await repo.models.feeds.addFeed(1, 'https://a.test/feed'))!;
+    await repo.sources.recordDetails(
       feed.source_id,
       {
         title: 'A feed',
@@ -99,10 +100,10 @@ describe('importFeeds nesting, matching and names', () => {
   });
 
   it('keeps the name in the file as the person’s own when the feed is named otherwise', async () => {
-    await repo.addFeed(2, 'https://a.test/f', 'The Source Name');
+    await repo.models.feeds.addFeed(2, 'https://a.test/f', 'The Source Name');
     await importFeeds(repo, 1, [{ url: 'https://a.test/f', title: 'My Name' }]);
-    const [mine] = await repo.listFeeds(1);
-    const [theirs] = await repo.listFeeds(2);
+    const [mine] = await repo.models.feeds.listFeeds(1);
+    const [theirs] = await repo.models.feeds.listFeeds(2);
     expect(mine?.title).toBe('My Name');
     expect(theirs?.title).toBe('The Source Name');
   });
@@ -110,7 +111,7 @@ describe('importFeeds nesting, matching and names', () => {
 
 describe('importFeeds by name', () => {
   it('skips a feed that carries the name of one already followed, ignoring case', async () => {
-    await repo.addFeed(1, 'https://a.test/f', 'The Daily');
+    await repo.models.feeds.addFeed(1, 'https://a.test/f', 'The Daily');
     const summary = await importFeeds(repo, 1, [
       { url: 'https://b.test/other', title: ' the daily ' },
       { url: 'https://b.test/one', title: 'Same' },
@@ -137,8 +138,8 @@ describe('comparable', () => {
       { url: 'https://a.test/1', sections: ['News'] },
     ]);
     expect(summary).toMatchObject({ added: 1, skipped: 0, sections_added: 2 });
-    const [tech, news] = await repo.listSections(1);
-    const [listed] = await repo.listFeeds(1);
+    const [tech, news] = await repo.subscriptions.listSections(1);
+    const [listed] = await repo.models.feeds.listFeeds(1);
     expect(listed?.section_ids).toEqual([tech!.id, news!.id]);
     expect(summary.feeds[0]?.section_ids).toEqual([tech!.id, news!.id]);
   });

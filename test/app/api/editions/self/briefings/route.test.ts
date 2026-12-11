@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -47,9 +47,12 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  const { source_id } = (await repo.addFeed(7, 'https://a.test/f'))!;
-  await repo.writeEdition(
+  const repo = dataServices(db);
+  const { source_id } = (await repo.models.feeds.addFeed(
+    7,
+    'https://a.test/f',
+  ))!;
+  await repo.models.reading.writeEdition(
     source_id,
     new Date().toISOString().slice(0, 10),
     [1, 2, 3].map((n) => ({
@@ -101,7 +104,7 @@ describe('POST /api/editions/self/briefings', () => {
   });
 
   it('answers 404 when too few stories qualify', async () => {
-    await new Repository(db).updatePreferences(7, {
+    await dataServices(db).preferences.update(7, {
       briefing_read_filter: 'focus',
     });
     const res = await write();

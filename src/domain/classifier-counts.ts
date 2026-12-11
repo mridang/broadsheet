@@ -8,7 +8,8 @@
 
 import { verdict } from '@/domain/render/tiers';
 import type { Classifiable, Training } from '@/domain/render/tiers';
-import type { Article, Feed, Repository } from '@/domain/repository';
+import type { Data } from '@/domain/services';
+import type { Article, Feed } from '@/domain/shapes';
 
 /** A feed's unread stories by verdict. */
 export interface ClassifierCounts {
@@ -53,14 +54,14 @@ export function feedVerdictCounts(
 
 /** The person's unread stories in one of their feeds, by verdict. */
 export async function feedClassifierCounts(
-  repo: Repository,
+  repo: Data,
   userId: number,
   feed: Pick<Feed, 'id' | 'source_id' | 'section_id'>,
 ): Promise<ClassifierCounts> {
   const [stories, training, prompted] = await Promise.all([
-    repo.unreadSourceArticles(userId, feed.source_id),
-    repo.listClassifiers(userId),
-    repo.promptMatches(userId),
+    repo.models.reading.unreadSourceArticles(userId, feed.source_id),
+    repo.filters.listClassifiers(userId),
+    repo.filters.promptMatches(userId),
   ]);
   return feedVerdictCounts(stories, feed, training, prompted);
 }

@@ -17,16 +17,17 @@ import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
-import { Repository } from '@/domain/repository';
+import { dataServices, services } from '@/domain/services';
 import { getDatabase } from '@/domain/db/client';
 import { withText } from '@/domain/scraping/index';
+import type { Data } from '@/domain/services';
 import type {
   Article,
   ArticleQuery,
   ArticleSummary,
   DiscoveredArticle,
   TrendingQuery,
-} from '@/domain/repository';
+} from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type {
   ArticleResource,
@@ -58,11 +59,11 @@ function decodeQuery(request: Request): CheckedQuery {
 
 /** The newest-first page of a search. */
 async function searchPage(
-  repo: Repository,
+  repo: Data,
   uid: number,
   query: ArticleQuery,
 ): Promise<ArticlePage> {
-  const rows = await repo.searchArticles(uid, query);
+  const rows = await repo.models.feeds.searchArticles(uid, query);
   const items: ArticleSummary[] = rows.slice(0, query.limit);
   const last = items.at(-1);
   return {
@@ -75,11 +76,11 @@ async function searchPage(
 
 /** A page of the articles most read or saved in the window. */
 async function trendingPage(
-  repo: Repository,
+  repo: Data,
   uid: number,
   trending: TrendingQuery,
 ): Promise<ArticlePage> {
-  const rows = await repo.trendingArticles(uid, trending);
+  const rows = await repo.models.reading.trendingArticles(uid, trending);
   const items = rows.slice(0, trending.limit);
   const last = items.at(-1);
   return {
@@ -110,7 +111,7 @@ export function createArticlesCollection(
     headers: { 'Cache-Control': 'private, no-cache' },
     handle: async ({ request, caller: uid }): Promise<ArticlePage> => {
       const { query, trending } = decodeQuery(request);
-      const repo = new Repository(getDatabase());
+      const repo = services();
       return trending
         ? trendingPage(repo, uid, trending)
         : searchPage(repo, uid, query);
@@ -139,7 +140,7 @@ export function createArticleItem(
         return undefined;
       }
       const db = getDatabase();
-      const article = await new Repository(db).getArticle(uid, id);
+      const article = await dataServices(db).models.feeds.getArticle(uid, id);
       return article && withText(db, article);
     },
   });
@@ -224,20 +225,30 @@ export function createSimilarArticles(
     }> => {
       const scope = similarScope(request);
       const id = articleIdOf(request);
-      const repo = new Repository(getDatabase());
+      const repo = services();
       const article =
-        id === undefined ? undefined : await repo.getArticle(uid, id);
+        id === undefined
+          ? undefined
+          : await repo.models.feeds.getArticle(uid, id);
       if (!article) {
         throw ApiError.notFound('article');
       }
       if (scope === 'all') {
         const discovered =
-          (await repo.discoverArticles(uid, article.id, MAX_DISCOVERED)) ?? [];
+          (await repo.models.reading.discoverArticles(
+            uid,
+            article.id,
+            MAX_DISCOVERED,
+          )) ?? [];
         return {
           items: discovered.map((item) => discoveredArticleResource(item)),
         };
       }
-      const similar = await repo.similarArticles(uid, article, SIMILAR);
+      const similar = await repo.models.feeds.similarArticles(
+        uid,
+        article,
+        SIMILAR,
+      );
       return { items: similar.map((item) => articleResource(item)) };
     },
   });
@@ -266,7 +277,7 @@ export function createArticleExtractions(
         return undefined;
       }
       const db = getDatabase();
-      const article = await new Repository(db).getArticle(uid, id);
+      const article = await dataServices(db).models.feeds.getArticle(uid, id);
       return article && withText(db, article, true);
     },
   });

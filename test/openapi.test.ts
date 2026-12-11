@@ -14,7 +14,7 @@ import { z } from 'zod';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { FeedImportRuns } from '@/domain/feed-import-runs';
 import { isMember } from '@/domain/members';
 import { isObject } from '@/domain/json';
@@ -1199,9 +1199,12 @@ async function world(): Promise<World> {
     )
     .run('g7', 'a@example.org', 'g8', 'b@example.org');
   cookie = await tokenFor({ id: ME });
-  const repo = new Repository(createDatabase(made.d1));
-  const feed = (await repo.addFeed(ME, 'https://a.example.org/feed'))!;
-  await repo.writeEdition(feed.source_id, DAY, [
+  const repo = dataServices(createDatabase(made.d1));
+  const feed = (await repo.models.feeds.addFeed(
+    ME,
+    'https://a.example.org/feed',
+  ))!;
+  await repo.models.reading.writeEdition(feed.source_id, DAY, [
     {
       url: 'https://a.example.org/1',
       title: 'Rust ships',
@@ -1214,9 +1217,9 @@ async function world(): Promise<World> {
       body_text: 'All about rust and its release.',
     },
   ]);
-  const articles = await repo.sourceArticles(feed.source_id, DAY);
+  const articles = await repo.articles.sourceArticles(feed.source_id, DAY);
   const article = articles[0]!;
-  const briefing = await repo.saveBriefing({
+  const briefing = await repo.editions.saveBriefing({
     user_id: ME,
     slot: 'morning',
     local_date: DAY,
@@ -1232,13 +1235,13 @@ async function world(): Promise<World> {
     tokens: null,
     seconds: null,
   });
-  await repo.saveIssue(
+  await repo.editions.saveIssue(
     ME,
     EARLIER,
     JSON.stringify({ groups: [{ name: null, desks: [] }] }),
     'Note.',
   );
-  const conversation = await repo.addConversation(ME);
+  const conversation = await repo.assistant.addConversation(ME);
   const id = (thing: Json) => String(thing['id']);
   const section = await make('POST /api/sections', { name: 'Tech' });
   const classifier = await make('POST /api/users/self/classifiers', {
@@ -1271,7 +1274,7 @@ async function world(): Promise<World> {
     url: 'https://r.example.org/feed',
     description: 'Good.',
   });
-  await repo.saveEditionIssue(
+  await repo.editions.saveEditionIssue(
     Number(edition['id']),
     EARLIER,
     JSON.stringify({ groups: [{ name: null, desks: [] }] }),

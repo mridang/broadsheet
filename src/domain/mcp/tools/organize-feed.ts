@@ -10,7 +10,7 @@ import { feedResource, parseFeedChanges } from '@/domain/api/feed-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { checked, dropUndefined, id } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -71,17 +71,17 @@ export class OrganizeFeedTool extends JsonTool<'organize_feed', typeof SCHEMA> {
           : { section_id: section_id === null ? null : String(section_id) }),
       }),
     );
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     if (
       typeof changes.section_id === 'number' &&
-      !(await repo.getSection(uid, changes.section_id))
+      !(await repo.subscriptions.getSection(uid, changes.section_id))
     ) {
       throw new ToolFailureError('There is no such section.');
     }
-    if (!(await repo.getFeed(uid, feed_id))) {
+    if (!(await repo.models.feeds.getFeed(uid, feed_id))) {
       throw new ToolFailureError('There is no such feed.');
     }
-    const feed = await repo.updateFeed(uid, feed_id, changes);
+    const feed = await repo.models.feeds.updateFeed(uid, feed_id, changes);
     return { feed: feedResource(feed!) };
   }
 }

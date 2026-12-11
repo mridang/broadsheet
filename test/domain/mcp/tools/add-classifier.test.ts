@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createDatabase } from '@/domain/db/client';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { callTool } from '@/domain/mcp/tool-calls';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { fixtureUser } from '../../fixtures';
@@ -25,9 +25,9 @@ const asCaller = (uid: number, model?: AnswerModel): ToolContext => ({
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  const repo = new Repository(db);
-  await repo.upsertUser({ sub: 'g1', email: 'a@b.com' });
-  await repo.upsertUser({ sub: 'g2', email: 'c@d.com' });
+  const repo = dataServices(db);
+  await repo.identity.upsertUser({ sub: 'g1', email: 'a@b.com' });
+  await repo.identity.upsertUser({ sub: 'g2', email: 'c@d.com' });
   refresh = jest.fn<ToolServices['refresh']>();
   ctx = asCaller(1);
 });

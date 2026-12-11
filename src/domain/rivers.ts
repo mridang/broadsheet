@@ -13,9 +13,9 @@ import { and, asc, eq } from 'drizzle-orm';
 import { rivers } from '@/domain/db/schema';
 import { editionIssueFor } from '@/domain/issues';
 import { storyIds } from '@/domain/render/layout';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { isMember } from '@/domain/members';
-import type { ArticleSummary } from '@/domain/repository';
+import type { ArticleSummary } from '@/domain/shapes';
 import type { Database } from '@/domain/db/client';
 
 const PARSE_RIVER_ID_PATTERN =
@@ -164,23 +164,23 @@ export async function ownsTarget(
   userId: number,
   target: RiverTarget,
 ): Promise<boolean> {
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   switch (target.kind) {
     case 'all':
     case 'saves': {
       return true;
     }
     case 'feed': {
-      return !!(await repo.getFeed(userId, target.id));
+      return !!(await repo.models.feeds.getFeed(userId, target.id));
     }
     case 'section': {
-      return !!(await repo.getSection(userId, target.id));
+      return !!(await repo.subscriptions.getSection(userId, target.id));
     }
     case 'search': {
-      return !!(await repo.getSearch(userId, target.id));
+      return !!(await repo.filters.getSearch(userId, target.id));
     }
     case 'edition': {
-      return !!(await repo.getCustomEdition(userId, target.id));
+      return !!(await repo.editions.getCustomEdition(userId, target.id));
     }
     default: {
       return false;
@@ -202,29 +202,29 @@ export async function riverStories(
   if (!target || !(await ownsTarget(db, userId, target))) {
     return [];
   }
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   switch (target.kind) {
     case 'all': {
-      const found = await repo.searchArticles(userId, { limit });
+      const found = await repo.models.feeds.searchArticles(userId, { limit });
       return found.slice(0, limit);
     }
     case 'saves': {
-      const saves = await repo.listSaves(userId);
+      const saves = await repo.models.reading.listSaves(userId);
       return saves.slice(0, limit).map((s) => s.article);
     }
     case 'feed': {
-      const found = await repo.searchArticles(userId, {
+      const found = await repo.models.feeds.searchArticles(userId, {
         feed: target.id,
         limit,
       });
       return found.slice(0, limit);
     }
     case 'section': {
-      const allFeeds = await repo.listFeeds(userId);
+      const allFeeds = await repo.models.feeds.listFeeds(userId);
       const feeds = allFeeds.filter((f) => f.section_id === target.id);
       const lists = await Promise.all(
         feeds.map(async (f) =>
-          repo.searchArticles(userId, { feed: f.id, limit }),
+          repo.models.feeds.searchArticles(userId, { feed: f.id, limit }),
         ),
       );
       return lists
@@ -233,8 +233,8 @@ export async function riverStories(
         .slice(0, limit);
     }
     case 'search': {
-      const search = await repo.getSearch(userId, target.id);
-      const found = await repo.searchArticles(userId, {
+      const search = await repo.filters.getSearch(userId, target.id);
+      const found = await repo.models.feeds.searchArticles(userId, {
         q: search!.query,
         ...(search!.feed_id === null ? {} : { feed: search!.feed_id }),
         limit,
@@ -242,13 +242,15 @@ export async function riverStories(
       return found.slice(0, limit);
     }
     case 'edition': {
-      const edition = await repo.getCustomEdition(userId, target.id);
-      const [latest] = await repo.listEditions(userId);
+      const edition = await repo.editions.getCustomEdition(userId, target.id);
+      const [latest] = await repo.models.feeds.listEditions(userId);
       if (!edition || !latest) {
         return [];
       }
       const issue = await editionIssueFor(repo, edition, latest);
-      return repo.articlesByIds(storyIds(issue.layout).slice(0, limit));
+      return repo.articles.articlesByIds(
+        storyIds(issue.layout).slice(0, limit),
+      );
     }
     default: {
       return [];
@@ -267,12 +269,12 @@ export async function riverChoices(
   db: Database,
   userId: number,
 ): Promise<RiverChoice[]> {
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   const [feeds, sections, searches, editions] = await Promise.all([
-    repo.listFeeds(userId),
-    repo.listSections(userId),
-    repo.listSearches(userId),
-    repo.listCustomEditions(userId),
+    repo.models.feeds.listFeeds(userId),
+    repo.subscriptions.listSections(userId),
+    repo.filters.listSearches(userId),
+    repo.editions.listCustomEditions(userId),
   ]);
   return [
     { river_id: 'all', label: 'All stories' },

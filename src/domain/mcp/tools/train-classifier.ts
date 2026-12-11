@@ -13,7 +13,7 @@ import {
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { checked, id, TRAINABLE } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -66,8 +66,8 @@ export class TrainClassifierTool extends JsonTool<
     const uid = user.id;
     const db = services.openDatabase();
     const input = args as Record<string, unknown> & { feed_id: number };
-    const repo = new Repository(db);
-    const feed = await repo.getFeed(uid, input.feed_id);
+    const repo = dataServices(db);
+    const feed = await repo.models.feeds.getFeed(uid, input.feed_id);
     if (!feed) {
       throw new ToolFailureError('There is no such feed.');
     }
@@ -101,7 +101,7 @@ export class TrainClassifierTool extends JsonTool<
     const trained = [];
     // eslint-disable-next-line functional/no-loop-statements -- classifiers are added one after another, in order
     for (const one of inputs) {
-      const added = await repo.addClassifier(uid, one);
+      const added = await repo.filters.addClassifier(uid, one);
       // eslint-disable-next-line functional/immutable-data -- collects the classifiers as they are added
       trained.push(added.classifier);
     }

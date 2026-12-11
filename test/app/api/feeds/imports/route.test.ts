@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { createDatabase } from '@/domain/db/client';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -20,6 +20,7 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 
 const POST_API_FEEDS_IMPORTS_PATTERN = /^topic_ids:/u;
 
@@ -41,7 +42,7 @@ const create = jest.fn<(options: unknown) => Promise<{ id: string }>>(
 
 let restore: () => void;
 let made: ReturnType<typeof sqliteD1>;
-let repo: Repository;
+let repo: Data;
 /** The Cookie header of the signed-in caller; empty for a signed-out one. */
 interface CallerCookie {
   [name: string]: string;
@@ -62,7 +63,7 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  repo = new Repository(createDatabase(made.d1));
+  repo = dataServices(createDatabase(made.d1));
   auth = {
     cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
@@ -87,7 +88,7 @@ const opml = (body: string) =>
 
 describe('POST /api/feeds/imports', () => {
   it('imports an OPML upload, answering 201 with Location and a summary', async () => {
-    await repo.addFeed(7, 'https://a.test/old');
+    await repo.models.feeds.addFeed(7, 'https://a.test/old');
     const res = await post(
       opml(
         '<outline text="Tech"><outline xmlUrl="https://a.test/1" text="One"/></outline><outline xmlUrl="https://a.test/old"/><outline xmlUrl="javascript:x"/>',
@@ -108,7 +109,7 @@ describe('POST /api/feeds/imports', () => {
         },
       ],
     });
-    const feeds = await repo.listFeeds(7);
+    const feeds = await repo.models.feeds.listFeeds(7);
     expect(feeds.map((f) => [f.url, f.section_id])).toEqual([
       ['https://a.test/old', null],
       ['https://a.test/1', 1],
@@ -124,7 +125,7 @@ describe('POST /api/feeds/imports', () => {
     );
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({ added: 2, sections_added: 1 });
-    const sections = await repo.listSections(7);
+    const sections = await repo.subscriptions.listSections(7);
     expect(sections.map((s) => s.name)).toEqual(['Design']);
   });
 
@@ -154,7 +155,7 @@ describe('POST /api/feeds/imports', () => {
       'text/x-opml',
     );
     expect(res.status).toBe(400);
-    expect(await repo.listFeeds(7)).toEqual([]);
+    expect(await repo.models.feeds.listFeeds(7)).toEqual([]);
   });
 
   it('creates nested sections for nested folders', async () => {
@@ -164,12 +165,12 @@ describe('POST /api/feeds/imports', () => {
       ),
       'text/x-opml',
     );
-    const sections = await repo.listSections(7);
+    const sections = await repo.subscriptions.listSections(7);
     expect(sections.map((s) => [s.name, s.parent_id])).toEqual([
       ['A', null],
       ['B', sections[0]!.id],
     ]);
-    const feeds = await repo.listFeeds(7);
+    const feeds = await repo.models.feeds.listFeeds(7);
     expect(feeds[0]?.section_id).toBe(sections[1]!.id);
   });
 
@@ -180,7 +181,7 @@ describe('POST /api/feeds/imports', () => {
     ).join('');
     const res = await post(opml(many), 'text/x-opml');
     expect(res.status).toBe(400);
-    expect(await repo.listFeeds(7)).toEqual([]);
+    expect(await repo.models.feeds.listFeeds(7)).toEqual([]);
   });
 
   it('starts a Workflow for more than 50 feeds, answering 202 with where to watch it', async () => {
@@ -212,7 +213,7 @@ describe('POST /api/feeds/imports', () => {
         feeds: expect.arrayContaining([{ url: 'https://a.test/50' }]),
       },
     });
-    expect(await repo.listFeeds(7)).toEqual([]);
+    expect(await repo.models.feeds.listFeeds(7)).toEqual([]);
   });
 
   it('marks the import failed when its Workflow cannot start', async () => {
@@ -253,6 +254,6 @@ describe('POST /api/feeds/imports', () => {
   it('answers 401 when nobody is signed in', async () => {
     const res = await post('{"topic_ids":["design"]}', 'application/json', {});
     expect(res.status).toBe(401);
-    expect(await repo.listFeeds(7)).toEqual([]);
+    expect(await repo.models.feeds.listFeeds(7)).toEqual([]);
   });
 });

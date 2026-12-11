@@ -15,12 +15,12 @@ import { parseEmailInput } from '@/domain/api/outbound-resource';
 import { escapeXml } from '@/domain/atom';
 import { getDatabase } from '@/domain/db/client';
 import { NotificationRepository } from '@/domain/notifications';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { BRAND_NAME } from '@/app/_brand';
 import { Api, ApiError } from '@/lib/api';
 import { runtime } from '@/lib/cloudflare';
 import { errorMessage, logError } from '@/utils/log';
-import type { Article, User } from '@/domain/repository';
+import type { Article, User } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The binding and sender address an email needs. */
@@ -134,7 +134,7 @@ export function createArticleEmails(
       const article =
         id === undefined
           ? undefined
-          : await new Repository(db).getArticle(user.id, id);
+          : await dataServices(db).models.feeds.getArticle(user.id, id);
       if (!article) {
         throw ApiError.notFound('article');
       }

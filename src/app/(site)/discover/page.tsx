@@ -7,13 +7,12 @@ import {
 } from '@/app/(site)/discover/_components/discover-tabs';
 import { SearchForm } from '@/app/(site)/discover/_components/search-form';
 import { fetchJson } from '@/domain/api/discover';
-import { getDatabase } from '@/domain/db/client';
 import {
   GOOGLE_NEWS_TOPICS,
   googleNewsFeed,
   podcastsFrom,
 } from '@/domain/discover';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { pictureSrc } from '@/domain/render/pictures';
 import { getCurrentUser } from '@/domain/session';
 import { imageSigner } from '@/domain/images/runtime';
@@ -26,7 +25,7 @@ import {
   PageSection,
 } from '@/domain/site/views/look';
 import { countOf } from '@/domain/intl';
-import type { TrendingKind } from '@/domain/repository';
+import type { TrendingKind } from '@/domain/shapes';
 import type { Tab } from '@/app/(site)/discover/_components/discover-tabs';
 import type { DiscoveredFeed } from '@/app/(site)/discover/_components/discover-list';
 import type { ReactElement } from 'react';
@@ -74,7 +73,7 @@ interface Found {
 
 /** The trending sites of one kind, from the reader's view. */
 async function trendingSites(uid: number, kind: TrendingKind): Promise<Found> {
-  const sites = await new Repository(getDatabase()).trendingSites(
+  const sites = await services().models.reading.trendingSites(
     uid,
     kind,
     7,
@@ -92,9 +91,7 @@ async function trendingSites(uid: number, kind: TrendingKind): Promise<Found> {
 
 /** The feeds editors put forward for everyone. */
 async function recommended(followed: ReadonlySet<string>): Promise<Found> {
-  const picks = await new Repository(getDatabase()).listRecommendations(
-    'approved',
-  );
+  const picks = await services().subscriptions.listRecommendations('approved');
   return {
     feeds: picks.slice(0, LIMIT).map((r) => ({
       url: r.url,
@@ -213,7 +210,7 @@ export default async function DiscoverPage({
     );
   }
 
-  const feeds = await new Repository(getDatabase()).listFeeds(user.id);
+  const feeds = await services().models.feeds.listFeeds(user.id);
   const followed = new Set(feeds.map((f) => f.url));
   const found: Found = await {
     sites: async () => trendingSites(user.id, kind),

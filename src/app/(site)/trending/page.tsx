@@ -1,14 +1,13 @@
 import { ensurePublicUser } from '@/domain/account';
 import { parseArticleQuery } from '@/domain/api/article-resource';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import { paging } from '@/lib/api/paging';
 import { hostOf } from '@/domain/render/tiers';
 import { StoryRow } from '@/domain/stories/views';
 import { buttonClass } from '@/lib/ui';
 import { CHECK_LABEL, EmptyState, PageHeader } from '@/domain/site/views/look';
-import type { TrendingOrder } from '@/domain/repository';
+import type { TrendingOrder } from '@/domain/shapes';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 
@@ -56,7 +55,7 @@ export default async function TrendingPage({
   const user = await getCurrentUser();
   const ownerId = user ? user.id : await ensurePublicUser();
   const rows = trending
-    ? await new Repository(getDatabase()).trendingArticles(ownerId, {
+    ? await services().models.reading.trendingArticles(ownerId, {
         ...trending,
         ...(user ? {} : { unread: false }),
       })

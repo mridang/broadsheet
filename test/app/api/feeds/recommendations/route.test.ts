@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -19,11 +19,12 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 
 const { GET, POST } = await import('@/app/api/feeds/recommendations/route');
 
 let restore: () => void;
-let repo: Repository;
+let repo: Data;
 /** The Cookie header of the signed-in caller; empty for a signed-out one. */
 interface CallerCookie {
   [name: string]: string;
@@ -51,7 +52,7 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  repo = new Repository(createDatabase(made.d1));
+  repo = dataServices(createDatabase(made.d1));
   auth = await cookieFor(7);
 });
 
@@ -104,12 +105,15 @@ describe('POST /api/feeds/recommendations', () => {
 
 describe('GET /api/feeds/recommendations', () => {
   it('lists approved recommendations only by default', async () => {
-    const a = await repo.addRecommendation(8, {
+    const a = await repo.subscriptions.addRecommendation(8, {
       url: 'https://a',
       description: 'd',
     });
-    await repo.addRecommendation(8, { url: 'https://b', description: 'd' });
-    await repo.decideRecommendation(a.id, 'approved');
+    await repo.subscriptions.addRecommendation(8, {
+      url: 'https://b',
+      description: 'd',
+    });
+    await repo.subscriptions.decideRecommendation(a.id, 'approved');
     const res = await list();
     expect(res.status).toBe(200);
     const { items } = await res.json<{ items: { url: string }[] }>();
@@ -117,7 +121,10 @@ describe('GET /api/feeds/recommendations', () => {
   });
 
   it('lets a curator list pending ones', async () => {
-    await repo.addRecommendation(8, { url: 'https://b', description: 'd' });
+    await repo.subscriptions.addRecommendation(8, {
+      url: 'https://b',
+      description: 'd',
+    });
     const listed = await list('?status=pending');
     const { items } = await listed.json<{ items: unknown[] }>();
     expect(items).toHaveLength(1);

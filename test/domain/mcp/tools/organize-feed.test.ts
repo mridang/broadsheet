@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createDatabase } from '@/domain/db/client';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { callTool } from '@/domain/mcp/tool-calls';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { fixtureUser } from '../../fixtures';
@@ -39,9 +39,9 @@ const item = (url: string, title: string): ScrapedItem => ({
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  const repo = new Repository(db);
-  await repo.upsertUser({ sub: 'g1', email: 'a@b.com' });
-  await repo.upsertUser({ sub: 'g2', email: 'c@d.com' });
+  const repo = dataServices(db);
+  await repo.identity.upsertUser({ sub: 'g1', email: 'a@b.com' });
+  await repo.identity.upsertUser({ sub: 'g2', email: 'c@d.com' });
   refresh = jest.fn<ToolServices['refresh']>();
   ctx = asCaller(1);
 });
@@ -61,20 +61,23 @@ async function run(name: string, args: Record<string, unknown> = {}) {
 
 /** Follow a feed for person 1 with one edition of stories. */
 async function seed(): Promise<{ feedId: number; articleId: number }> {
-  const repo = new Repository(db);
-  const feed = (await repo.addFeed(1, 'https://a.test/feed'))!;
-  await repo.writeEdition(feed.source_id, '2026-11-01', [
+  const repo = dataServices(db);
+  const feed = (await repo.models.feeds.addFeed(1, 'https://a.test/feed'))!;
+  await repo.models.reading.writeEdition(feed.source_id, '2026-11-01', [
     item('https://a.test/1', 'Rust ships'),
     item('https://a.test/2', 'Go ships'),
   ]);
-  const [article] = await repo.searchArticles(1, { q: 'Rust', limit: 1 });
+  const [article] = await repo.models.feeds.searchArticles(1, {
+    q: 'Rust',
+    limit: 1,
+  });
   return { feedId: feed.id, articleId: article!.id };
 }
 
 describe('organize_feed', () => {
   it('renames, mutes and files a feed', async () => {
     const { feedId } = await seed();
-    const section = await new Repository(db).addSection(1, 'Tech');
+    const section = await dataServices(db).subscriptions.addSection(1, 'Tech');
     expect(
       await run('organize_feed', {
         feed_id: feedId,
@@ -89,7 +92,7 @@ describe('organize_feed', () => {
 
   it('takes a feed out of its section', async () => {
     const { feedId } = await seed();
-    const section = await new Repository(db).addSection(1, 'Tech');
+    const section = await dataServices(db).subscriptions.addSection(1, 'Tech');
     await run('organize_feed', { feed_id: feedId, section_id: section.id });
     const { feed } = z.looseObject({ feed: z.looseObject({}) }).parse(
       await run('organize_feed', {
@@ -101,7 +104,10 @@ describe('organize_feed', () => {
   });
 
   it("refuses another person's feed", async () => {
-    const other = (await new Repository(db).addFeed(2, 'https://o.test/f'))!;
+    const other = (await dataServices(db).models.feeds.addFeed(
+      2,
+      'https://o.test/f',
+    ))!;
     await expect(
       run('organize_feed', { feed_id: other.id, muted: true }),
     ).rejects.toThrow('There is no such feed.');
@@ -109,7 +115,10 @@ describe('organize_feed', () => {
 
   it("refuses another person's section", async () => {
     const { feedId } = await seed();
-    const section = await new Repository(db).addSection(2, 'Theirs');
+    const section = await dataServices(db).subscriptions.addSection(
+      2,
+      'Theirs',
+    );
     await expect(
       run('organize_feed', { feed_id: feedId, section_id: section.id }),
     ).rejects.toThrow('There is no such section.');

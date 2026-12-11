@@ -11,8 +11,7 @@ import { MAX_LIMIT } from '@/lib/api/paging';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseSourceQuery, sourceResource } from '@/domain/api/source-resource';
 import { rankedSourceResource } from '@/domain/api/discover';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** A search of the sources anyone follows: its text and how many to list. */
@@ -77,13 +76,13 @@ export function createSourcesCollection(
     headers: { 'Cache-Control': 'private, no-cache' },
     handle: async ({ request, caller }) => {
       const params = new URL(request.url).searchParams;
-      const repo = new Repository(getDatabase());
+      const repo = services();
       if (params.has('q')) {
         const search = parseSourceSearch(params);
         if (!search.ok) {
           throw ApiError.badRequest('The search is not valid.', search.errors);
         }
-        const found = await repo.searchSources(
+        const found = await repo.models.feeds.searchSources(
           caller.uid,
           search.search.q,
           search.search.limit,
@@ -95,7 +94,7 @@ export function createSourcesCollection(
         throw ApiError.badRequest('The list is not valid.', input.errors);
       }
       const { query } = input;
-      const rows = await repo.trendingSources(query);
+      const rows = await repo.models.reading.trendingSources(query);
       const items = rows.slice(0, query.limit);
       const last = rows.length > query.limit ? items.at(-1) : undefined;
       return {

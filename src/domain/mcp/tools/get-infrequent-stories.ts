@@ -10,7 +10,7 @@ import { articleResource } from '@/domain/api/article-resource';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { collect, MAX_SEARCH } from '@/domain/mcp/tools/support';
 import { verdict } from '@/domain/render/tiers';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -76,8 +76,8 @@ export class GetInfrequentStoriesTool extends JsonTool<
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
-    const monthly = await repo.storiesPerMonth(uid);
+    const repo = dataServices(db);
+    const monthly = await repo.models.feeds.storiesPerMonth(uid);
     const quiet = [...monthly].flatMap(([f, n]) =>
       n <= args.stories_per_month ? [f] : [],
     );
@@ -85,12 +85,14 @@ export class GetInfrequentStoriesTool extends JsonTool<
       return { feed_ids: [], articles: [] };
     }
     const [read, training] = await Promise.all([
-      args.read_filter === 'all' ? undefined : repo.readState(uid),
-      args.include_hidden ? [] : repo.listClassifiers(uid),
+      args.read_filter === 'all'
+        ? undefined
+        : repo.models.reading.readState(uid),
+      args.include_hidden ? [] : repo.filters.listClassifiers(uid),
     ]);
     const { items, next } = await collect(
       async (before, limit) =>
-        repo.searchArticles(uid, {
+        repo.models.feeds.searchArticles(uid, {
           feeds: quiet,
           limit,
           oldest: args.order === 'oldest',

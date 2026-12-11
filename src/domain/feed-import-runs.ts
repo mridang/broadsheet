@@ -10,7 +10,7 @@ import { and, eq, isNotNull, lt, sql } from 'drizzle-orm';
 
 import { feedImports } from '@/domain/db/schema';
 import { importFeeds } from '@/domain/feed-import';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
 import type { OpmlFeed } from '@/domain/api/opml';
 
@@ -107,7 +107,7 @@ export class FeedImportRuns {
     uid: number,
     entries: readonly OpmlFeed[],
   ): Promise<{ readonly id: number; readonly url: string }[]> {
-    const summary = await importFeeds(new Repository(this.#db), uid, entries);
+    const summary = await importFeeds(dataServices(this.#db), uid, entries);
     const [row] = await this.#db
       .select({ rejected: feedImports.rejected })
       .from(feedImports)

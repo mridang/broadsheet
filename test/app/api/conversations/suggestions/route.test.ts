@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -12,11 +12,12 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 
 const { GET } = await import('@/app/api/conversations/suggestions/route');
 
 let restore: () => void;
-let repo: Repository;
+let repo: Data;
 let auth: Record<string, string>;
 
 async function cookieFor(uid: number): Promise<Record<string, string>> {
@@ -33,7 +34,7 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  repo = new Repository(createDatabase(made.d1));
+  repo = dataServices(createDatabase(made.d1));
   auth = await cookieFor(7);
 });
 
@@ -48,8 +49,11 @@ const list = async () =>
 
 describe('GET /api/conversations/suggestions', () => {
   it('answers 200 with starter questions from the person’s saves', async () => {
-    const { source_id } = (await repo.addFeed(7, 'https://a.test/f'))!;
-    await repo.writeEdition(source_id, '2026-10-20', [
+    const { source_id } = (await repo.models.feeds.addFeed(
+      7,
+      'https://a.test/f',
+    ))!;
+    await repo.models.reading.writeEdition(source_id, '2026-10-20', [
       {
         url: 'https://x/1',
         title: 'One',
@@ -61,8 +65,8 @@ describe('GET /api/conversations/suggestions', () => {
         points: 0,
       },
     ]);
-    const [a] = await repo.sourceArticles(source_id, '2026-10-20');
-    await repo.saveArticle(7, a!.id, ['rust']);
+    const [a] = await repo.articles.sourceArticles(source_id, '2026-10-20');
+    await repo.models.reading.saveArticle(7, a!.id, ['rust']);
     const res = await list();
     expect(res.status).toBe(200);
     const { items } = await res.json<{ items: string[] }>();

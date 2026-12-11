@@ -10,7 +10,7 @@ import { MAX_QUERY_LENGTH } from '@/domain/api/article-resource';
 import { saveResource } from '@/domain/api/save-resource';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { MAX_SEARCH } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -45,10 +45,12 @@ export class ListSavedTool extends JsonTool<'list_saved', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     const [shown, all] = await Promise.all([
-      repo.listSaves(uid, tag, undefined, query),
-      tag === undefined && !query ? undefined : repo.listSaves(uid),
+      repo.models.reading.listSaves(uid, tag, undefined, query),
+      tag === undefined && !query
+        ? undefined
+        : repo.models.reading.listSaves(uid),
     ]);
     return {
       saves: shown.slice(0, MAX_SEARCH).map((s) => saveResource(s)),

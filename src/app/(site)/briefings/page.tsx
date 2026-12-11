@@ -2,8 +2,7 @@ import { redirect } from 'next/navigation';
 import { Badge, EmptyState, PageHeader } from '@/domain/site/views/look';
 
 import { getCurrentUser } from '@/domain/session';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { parseBriefedStories } from '@/domain/briefing';
 import { paragraphs } from '@/app/(site)/briefings/_components/briefing-view';
 import { WriteBriefing } from '@/app/(site)/briefings/_components/write-briefing';
@@ -42,7 +41,7 @@ export default async function BriefingsPage({
   }
   const query = await searchParams;
   const before = beforeOf(query.before);
-  const rows = await new Repository(getDatabase()).listBriefings(
+  const rows = await services().editions.listBriefings(
     user.id,
     PAGE + 1,
     before,

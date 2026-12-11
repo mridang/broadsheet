@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db/client';
 import { highlightsText, keeps, serveFeed } from '@/domain/feed-out';
 import { OutboundRepository } from '@/domain/outbound';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { sha256Hex } from '@/domain/outbound/tokens';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
@@ -46,26 +46,29 @@ const fetchFeed = async (query: string) =>
 
 /** Person 1 follows two feeds, one in a section, with today's stories. */
 async function paper(): Promise<{ sectionId: number; articleId: number }> {
-  const repo = new Repository(db);
-  const section = await repo.addSection(1, 'Tech');
-  const a = (await repo.addFeed(1, 'https://a.test/f'))!;
-  const b = (await repo.addFeed(1, 'https://b.test/f'))!;
-  await repo.updateFeed(1, a.id, { section_id: section.id });
-  await repo.writeEdition(a.source_id, '2026-10-02', [
+  const repo = dataServices(db);
+  const section = await repo.subscriptions.addSection(1, 'Tech');
+  const a = (await repo.models.feeds.addFeed(1, 'https://a.test/f'))!;
+  const b = (await repo.models.feeds.addFeed(1, 'https://b.test/f'))!;
+  await repo.models.feeds.updateFeed(1, a.id, { section_id: section.id });
+  await repo.models.reading.writeEdition(a.source_id, '2026-10-02', [
     story('https://x/a', 'Alpha', 'Alpha body.'),
   ]);
-  await repo.writeEdition(b.source_id, '2026-10-02', [
+  await repo.models.reading.writeEdition(b.source_id, '2026-10-02', [
     story('https://x/b', 'Beta'),
   ]);
-  const [article] = await repo.sourceArticles(a.source_id, '2026-10-02');
+  const [article] = await repo.articles.sourceArticles(
+    a.source_id,
+    '2026-10-02',
+  );
   return { sectionId: section.id, articleId: article!.id };
 }
 
 describe('serveFeed', () => {
   it('serves the saves with one tag as Atom', async () => {
     const { articleId } = await paper();
-    const repo = new Repository(db);
-    await repo.saveArticle(1, articleId, ['rust']);
+    const repo = dataServices(db);
+    await repo.models.reading.saveArticle(1, articleId, ['rust']);
     const res = await fetchFeed(
       `?token=${await token({ scope: 'saves', tag: 'rust' })}`,
     );
@@ -99,11 +102,14 @@ describe('serveFeed', () => {
 
   it('serves only the saves with highlights, quoting them', async () => {
     const { articleId } = await paper();
-    const repo = new Repository(db);
-    const [beta] = await repo.searchArticles(1, { q: 'Beta', limit: 1 });
-    await repo.saveArticle(1, articleId, []);
-    await repo.saveArticle(1, beta!.id, []);
-    await repo.annotateSave(1, articleId, {
+    const repo = dataServices(db);
+    const [beta] = await repo.models.feeds.searchArticles(1, {
+      q: 'Beta',
+      limit: 1,
+    });
+    await repo.models.reading.saveArticle(1, articleId, []);
+    await repo.models.reading.saveArticle(1, beta!.id, []);
+    await repo.models.reading.annotateSave(1, articleId, {
       highlights: ['Alpha body'],
       notes: 'Worth it',
     });
@@ -130,7 +136,11 @@ describe('serveFeed', () => {
 
   it('serves what a saved search finds', async () => {
     await paper();
-    const { search } = await new Repository(db).addSearch(1, 'alpha', null);
+    const { search } = await dataServices(db).filters.addSearch(
+      1,
+      'alpha',
+      null,
+    );
     const res = await fetchFeed(
       `?token=${await token({ scope: 'search', search_id: search.id })}`,
     );
@@ -141,9 +151,13 @@ describe('serveFeed', () => {
   });
 
   it('answers 404 when the saved search has gone', async () => {
-    const { search } = await new Repository(db).addSearch(1, 'alpha', null);
+    const { search } = await dataServices(db).filters.addSearch(
+      1,
+      'alpha',
+      null,
+    );
     const t = await token({ scope: 'search', search_id: search.id });
-    await new Repository(db).removeSearch(1, search.id);
+    await dataServices(db).filters.removeSearch(1, search.id);
     const res = await fetchFeed(`?token=${t}`);
     expect(res.status).toBe(404);
   });
@@ -151,7 +165,7 @@ describe('serveFeed', () => {
   it('answers 404 when the section has gone', async () => {
     const { sectionId } = await paper();
     const t = await token({ scope: 'section', section_id: sectionId });
-    await new Repository(db).removeSection(1, sectionId);
+    await dataServices(db).models.feeds.removeSection(1, sectionId);
     const res = await fetchFeed(`?token=${t}`);
     expect(res.status).toBe(404);
   });
@@ -184,7 +198,10 @@ describe('keeps', () => {
 describe('serveFeed filters and content', () => {
   it('carries each story’s kept text and a saved story’s tags', async () => {
     const { articleId } = await paper();
-    await new Repository(db).saveArticle(1, articleId, ['rust', 'go']);
+    await dataServices(db).models.reading.saveArticle(1, articleId, [
+      'rust',
+      'go',
+    ]);
     const res = await fetchFeed(`?token=${await token({ scope: 'saves' })}`);
     const xml = await res.text();
     expect(xml).toContain('<content type="text">Alpha body.</content>');
@@ -193,7 +210,7 @@ describe('serveFeed filters and content', () => {
 
   it('leaves disliked stories out of an unread edition feed', async () => {
     await paper();
-    await new Repository(db).addClassifier(1, {
+    await dataServices(db).filters.addClassifier(1, {
       kind: 'title',
       value: 'beta',
       score: -1,
@@ -208,7 +225,7 @@ describe('serveFeed filters and content', () => {
 
   it('keeps only liked stories in a focus feed, and says so in its title', async () => {
     await paper();
-    await new Repository(db).addClassifier(1, {
+    await dataServices(db).filters.addClassifier(1, {
       kind: 'title',
       value: 'beta',
       score: 1,

@@ -2,7 +2,7 @@ import { formatName, updateFrequency } from '@/domain/render/feed-details';
 import { relativeTime, storedDate } from '@/domain/intl';
 import { Badge, Icon } from '@/domain/site/views/look';
 import type { IconName } from '@/domain/site/views/look';
-import type { Feed } from '@/domain/repository';
+import type { Feed } from '@/domain/shapes';
 import type { ReactElement } from 'react';
 
 /** The icon drawn beside each feed format's name. */

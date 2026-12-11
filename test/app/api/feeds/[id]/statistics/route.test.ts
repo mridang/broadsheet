@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { createDatabase } from '@/domain/db/client';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -19,6 +19,7 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 
 const REPORTS_THE_LAST_FETCH_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u;
@@ -36,7 +37,7 @@ jest.unstable_mockModule('@/domain/scraping/index', () => ({
 const route = await import('@/app/api/feeds/[id]/statistics/route');
 
 let restore: () => void;
-let repo: Repository;
+let repo: Data;
 /** The Cookie header of the signed-in caller; empty for a signed-out one. */
 interface CallerCookie {
   [name: string]: string;
@@ -53,7 +54,7 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  repo = new Repository(createDatabase(made.d1));
+  repo = dataServices(createDatabase(made.d1));
   auth = {
     cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
@@ -66,9 +67,9 @@ const get = async (id: string, headers: Record<string, string> = auth) =>
 
 describe('GET /api/feeds/:id/statistics', () => {
   it('reports the last fetch, error, failures and stories per day', async () => {
-    const feed = (await repo.addFeed(7, 'https://a.test/f'))!;
-    await repo.recordFetch(feed.source_id);
-    await repo.recordFetch(feed.source_id, 'timeout');
+    const feed = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!;
+    await repo.sources.recordFetch(feed.source_id);
+    await repo.sources.recordFetch(feed.source_id, 'timeout');
     const res = await get(String(feed.id));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
@@ -80,7 +81,7 @@ describe('GET /api/feeds/:id/statistics', () => {
   });
 
   it('omits what is unknown', async () => {
-    const feed = (await repo.addFeed(7, 'https://a.test/f'))!;
+    const feed = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!;
     const res = await get(String(feed.id));
     expect(await res.json()).toEqual({
       fail_count: 0,
@@ -100,8 +101,8 @@ describe('GET /api/feeds/:id/statistics', () => {
   });
 
   it('counts the unread stories as focus, neutral and hidden', async () => {
-    const feed = (await repo.addFeed(7, 'https://a.test/f'))!;
-    await repo.writeEdition(
+    const feed = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!;
+    await repo.models.reading.writeEdition(
       feed.source_id,
       '2026-10-02',
       ['Rust wins', 'Go news', 'Cats'].map((title, index) => ({
@@ -115,8 +116,16 @@ describe('GET /api/feeds/:id/statistics', () => {
         points: 0,
       })),
     );
-    await repo.addClassifier(7, { kind: 'title', value: 'rust', score: 1 });
-    await repo.addClassifier(7, { kind: 'title', value: 'cats', score: -1 });
+    await repo.filters.addClassifier(7, {
+      kind: 'title',
+      value: 'rust',
+      score: 1,
+    });
+    await repo.filters.addClassifier(7, {
+      kind: 'title',
+      value: 'cats',
+      score: -1,
+    });
     const res = await get(String(feed.id));
     expect(await res.json()).toMatchObject({
       classifier_counts: { focus: 1, neutral: 1, hidden: 1 },
@@ -124,7 +133,7 @@ describe('GET /api/feeds/:id/statistics', () => {
   });
 
   it('answers 404 for another person’s feed, a missing one, or a bad id', async () => {
-    const feed = (await repo.addFeed(8, 'https://a.test/f'))!;
+    const feed = (await repo.models.feeds.addFeed(8, 'https://a.test/f'))!;
     for (const id of [String(feed.id), '999', 'imports', '0']) {
       const res = await get(id);
       expect(res.status).toBe(404);

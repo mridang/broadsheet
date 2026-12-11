@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { ShareRepository } from '@/domain/shares';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
@@ -12,11 +12,11 @@ let articleId: number;
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  const repo = new Repository(db);
-  await repo.upsertUser({ sub: 'g1', email: 'a@b.com', name: 'A' });
-  await repo.upsertUser({ sub: 'g2', email: 'c@d.com' });
-  const feed = (await repo.addFeed(1, 'https://a.test/f'))!;
-  await repo.writeEdition(feed.source_id, '2026-11-01', [
+  const repo = dataServices(db);
+  await repo.identity.upsertUser({ sub: 'g1', email: 'a@b.com', name: 'A' });
+  await repo.identity.upsertUser({ sub: 'g2', email: 'c@d.com' });
+  const feed = (await repo.models.feeds.addFeed(1, 'https://a.test/f'))!;
+  await repo.models.reading.writeEdition(feed.source_id, '2026-11-01', [
     {
       url: 'https://a.test/1',
       title: 'One',
@@ -28,7 +28,7 @@ beforeEach(async () => {
       points: 0,
     },
   ]);
-  const found = await repo.searchArticles(1, { limit: 1 });
+  const found = await repo.models.feeds.searchArticles(1, { limit: 1 });
   articleId = found[0]!.id;
 });
 

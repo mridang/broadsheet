@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import {
   callbackUrl,
   needsSubscription,
@@ -25,12 +25,15 @@ const NOW = Date.parse('2026-11-01T00:00:00Z');
 let db: Database;
 let sourceId: number;
 
-const source = async () => (await new Repository(db).sourceById(sourceId))!;
+const source = async () =>
+  (await dataServices(db).sources.sourceById(sourceId))!;
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  sourceId = (await new Repository(db).addFeed(1, 'https://a.test/f'))!
-    .source_id;
+  sourceId = (await dataServices(db).models.feeds.addFeed(
+    1,
+    'https://a.test/f',
+  ))!.source_id;
 });
 
 afterEach(() => {

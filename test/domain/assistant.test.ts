@@ -32,7 +32,7 @@ import {
   usageDay,
 } from '@/domain/assistant';
 import type { AnswerModel } from '@/domain/assistant';
-import type { Message, Passage } from '@/domain/repository';
+import type { Message, Passage } from '@/domain/shapes';
 
 const PARSE_ANSWER_REQUEST_PATTERN = /^question_id: one of/u;
 const PARSE_ANSWER_REQUEST_PATTERN_2 = /^model: one of/u;

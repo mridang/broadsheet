@@ -10,7 +10,7 @@ import { feedResource, parseFeedInput } from '@/domain/api/feed-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { checked, id } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -43,15 +43,18 @@ export class FollowFeedTool extends JsonTool<'follow_feed', typeof SCHEMA> {
     const db = services.openDatabase();
     const refresh = services.refresh;
     const { url } = checked(parseFeedInput({ url: raw }));
-    const repo = new Repository(db);
-    if (section_id !== undefined && !(await repo.getSection(uid, section_id))) {
+    const repo = dataServices(db);
+    if (
+      section_id !== undefined &&
+      !(await repo.subscriptions.getSection(uid, section_id))
+    ) {
       throw new ToolFailureError('There is no such section.');
     }
-    const existing = await repo.getFeedByUrl(uid, url);
+    const existing = await repo.models.feeds.getFeedByUrl(uid, url);
     if (existing) {
       return { feed: feedResource(existing), created: false };
     }
-    const feed = await repo.addFeed(uid, url);
+    const feed = await repo.models.feeds.addFeed(uid, url);
     if (!feed) {
       throw new ToolFailureError('The feed could not be added.');
     }
@@ -59,7 +62,7 @@ export class FollowFeedTool extends JsonTool<'follow_feed', typeof SCHEMA> {
     const filed =
       section_id === undefined
         ? feed
-        : await repo.updateFeed(uid, feed.id, { section_id });
+        : await repo.models.feeds.updateFeed(uid, feed.id, { section_id });
     return { feed: feedResource(filed ?? feed), created: true };
   }
 }

@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '@/domain/session';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import {
   BLANK,
   EditionForm,
@@ -30,10 +29,10 @@ export default async function EditionsPage() {
   if (!user) {
     redirect('/login');
   }
-  const repo = new Repository(getDatabase());
+  const repo = services();
   const [editions, sections] = await Promise.all([
-    repo.listCustomEditions(user.id),
-    repo.listSections(user.id),
+    repo.editions.listCustomEditions(user.id),
+    repo.subscriptions.listSections(user.id),
   ]);
   const options = sections.map((s) => ({ id: s.id, name: s.name }));
 
