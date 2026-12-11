@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 
 import { describe, expect, it } from '@jest/globals';
 
-import { signatureMatches, webSubLinks } from '@/lib/scraping';
+import { signatureMatches, webSubLinks } from '@/domain/scraping/codec';
 
 const ATOM = `<feed xmlns="http://www.w3.org/2005/Atom">
   <link rel="hub" href="https://hub.test/"/>

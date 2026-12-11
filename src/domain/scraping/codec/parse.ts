@@ -5,7 +5,7 @@
  * meta scraping (og:image, descriptions, site name), and clean
  * source-name resolution. All regex + string work — no DOM, no deps.
  */
-import { decodeEntities } from '@/utils/html-entities';
+import { decodeEntities } from '@/domain/text/html-entities';
 
 import type { ScrapedItem } from './types';
 

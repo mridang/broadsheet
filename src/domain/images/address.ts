@@ -14,7 +14,7 @@
  * these functions to render an image and pulls in no server code.
  */
 
-import { isPublicWebUrl } from '@/lib/safe-fetch';
+import { isPublicWebUrl } from '@/domain/outbound/safe-fetch';
 import { parseUrl } from '@/utils/url';
 
 /** The path every app serves its pictures from. */

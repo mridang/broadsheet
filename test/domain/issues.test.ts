@@ -21,7 +21,7 @@ import { sqliteD1 } from '../lib/core/db/sqlite-d1';
 import { fixtureEnv } from './fixtures';
 import type { CustomEdition } from '@/domain/repository';
 import type { Database } from '@/domain/db/client';
-import type { ScrapedItem } from '@/lib/scraping';
+import type { ScrapedItem } from '@/domain/scraping/codec';
 
 const DAY = '2026-11-01';
 

@@ -5,7 +5,7 @@
  * query and slicing the page that follows the cursor.
  */
 
-import { compareText } from '@/lib/intl';
+import { compareText } from '@/domain/intl';
 import { decodeCursor, parseLimit, problems, sliceAfter } from '@/lib/core/api';
 import type { CursorPosition, Slice } from '@/lib/core/api';
 

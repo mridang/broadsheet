@@ -8,7 +8,7 @@ import {
   s256,
 } from '@/lib/oauth';
 import { SCOPE_READ } from '@/domain/mcp/app';
-import { SITE_NAME } from '@/utils/site';
+import { SITE_NAME } from '@/domain/site';
 import { CLIENT_ASSERTION_TYPE } from '../../../src/lib/oauth/client-auth';
 
 import { MemoryStore } from './memory-store';

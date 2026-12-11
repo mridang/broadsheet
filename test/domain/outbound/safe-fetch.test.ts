@@ -1,12 +1,12 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { fetchCapped, isPublicWebUrl } from '@/lib/safe-fetch';
-import insecure from '../fixtures/insecure-urls.json';
+import { fetchCapped, isPublicWebUrl } from '@/domain/outbound/safe-fetch';
+import insecure from '../../fixtures/insecure-urls.json';
 import type {
   CappedFetchOptions,
   SafeFetcher,
   SafeRequestInit,
-} from '@/lib/safe-fetch';
+} from '@/domain/outbound/safe-fetch';
 
 describe('isPublicWebUrl', () => {
   it.each([

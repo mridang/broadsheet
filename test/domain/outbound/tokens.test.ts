@@ -6,7 +6,7 @@ import {
   hex,
   randomToken,
   sha256Hex,
-} from '@/lib/outbound/tokens';
+} from '@/domain/outbound/tokens';
 
 const MAKES_A_FRESH_43_CHARACTER_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
 

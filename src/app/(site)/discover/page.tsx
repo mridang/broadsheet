@@ -16,12 +16,12 @@ import {
 import { Repository } from '@/domain/repository';
 import { pictureSrc } from '@/domain/render/pictures';
 import { getCurrentUser } from '@/lib/core/auth';
-import { imageSigner } from '@/lib/cloudflare/images/runtime';
+import { imageSigner } from '@/domain/images/runtime';
 import { ButtonLink } from '@/components/ui/button';
 import { CHIP } from '@/components/ui/badge';
 import { EmptyState, ErrorText } from '@/components/ui/notice';
 import { PageHeader, PageSection } from '@/components/ui/page-header';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import type { TrendingKind } from '@/domain/repository';
 import type { Tab } from '@/app/(site)/discover/_components/discover-tabs';
 import type { DiscoveredFeed } from '@/app/(site)/discover/_components/discover-list';

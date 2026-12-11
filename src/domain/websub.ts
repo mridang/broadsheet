@@ -11,9 +11,9 @@
 import { eq } from 'drizzle-orm';
 
 import { sources } from '@/domain/db/schema';
-import { LEASE_SECONDS } from '@/lib/scraping';
-import { SITE_URL } from '@/utils/site';
-import type { WebSubLinks } from '@/lib/scraping';
+import { LEASE_SECONDS } from '@/domain/scraping/codec';
+import { SITE_URL } from '@/domain/site';
+import type { WebSubLinks } from '@/domain/scraping/codec';
 import type { Source } from '@/domain/repository';
 import type { Database } from '@/domain/db/client';
 

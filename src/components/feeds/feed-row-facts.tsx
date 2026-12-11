@@ -1,5 +1,5 @@
 import { formatName, updateFrequency } from '@/domain/render/feed-details';
-import { relativeTime, storedDate } from '@/lib/intl';
+import { relativeTime, storedDate } from '@/domain/intl';
 import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icons';
 import type { IconName } from '@/components/ui/icons';

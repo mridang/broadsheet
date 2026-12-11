@@ -12,7 +12,7 @@ import {
   SITE_NAME,
   SITE_REQUIREMENTS,
   SITE_URL,
-} from '@/utils/site';
+} from '@/domain/site';
 
 /**
  * The landing page's structured data: the organisation, the site and the app.

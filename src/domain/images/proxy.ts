@@ -7,8 +7,8 @@
  * proxy are in `address.ts`.
  */
 
-import { fetchCapped } from '@/lib/safe-fetch';
-import type { FetchFailure, SafeFetcher } from '@/lib/safe-fetch';
+import { fetchCapped } from '@/domain/outbound/safe-fetch';
+import type { FetchFailure, SafeFetcher } from '@/domain/outbound/safe-fetch';
 
 /** The most a picture may weigh before we refuse it. */
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;

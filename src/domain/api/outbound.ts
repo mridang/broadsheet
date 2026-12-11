@@ -32,7 +32,7 @@ import {
 } from '@/lib/core/api';
 import { appOrigin } from '@/lib/core/origin';
 import { getEnv } from '@/lib/core/runtime';
-import { randomToken, sha256Hex } from '@/lib/outbound/tokens';
+import { randomToken, sha256Hex } from '@/domain/outbound/tokens';
 import type {
   FeedToken,
   FeedTokenInput,

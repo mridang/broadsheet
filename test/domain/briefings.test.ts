@@ -19,7 +19,7 @@ import { APP_MIGRATIONS } from '../lib/core/db/migrations';
 import { sqliteD1 } from '../lib/core/db/sqlite-d1';
 import { fixtureArticle, fixtureEnv } from './fixtures';
 import type { Database } from '@/domain/db/client';
-import type { ScrapedItem } from '@/lib/scraping';
+import type { ScrapedItem } from '@/domain/scraping/codec';
 
 const NAMES_A_CUSTOM_TIME_PATTERN = /^Afternoon/u;
 const STORES_A_COMPLETE_BRIEFING_PATTERN = /^Morning Daily Briefing — /u;

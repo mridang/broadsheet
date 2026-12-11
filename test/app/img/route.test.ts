@@ -29,9 +29,9 @@ jest.unstable_mockModule('@opennextjs/cloudflare', () => ({
 
 // The server entry reaches the Cloudflare runtime, so it is imported after the
 // mock; the package index (the render constants) is client-safe either way.
-const { ImageSigner } = await import('@/lib/cloudflare/images/signer');
+const { ImageSigner } = await import('@/domain/images/signer');
 const { ALLOWED_HOSTS, ALLOWED_WIDTHS, DEFAULT_WIDTH } =
-  await import('@/lib/cloudflare/images');
+  await import('@/domain/images');
 const { GET } = await import('@/app/img/route');
 const signer = new ImageSigner(SECRET);
 

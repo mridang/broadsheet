@@ -10,9 +10,9 @@ import {
   isAllowedHost,
   isProxyableUrl,
   snapWidth,
-} from '@/lib/cloudflare/images';
+} from '@/domain/images';
 import { IMG_WIDTH } from '@/domain/render/tiers';
-import insecure from '../../../fixtures/insecure-urls.json';
+import insecure from '../../fixtures/insecure-urls.json';
 
 /** A host the app takes pictures from. */
 const HOST = ALLOWED_HOSTS?.[0] ?? 'photos.example.org';

@@ -31,7 +31,7 @@ import {
   feedHeader,
   parseFeed,
   siteName,
-} from '@/lib/scraping';
+} from '@/domain/scraping/codec';
 import {
   firstWorkingIcon,
   iconCandidates,
@@ -42,10 +42,10 @@ import {
 import { needsSubscription, subscribeToHub } from '@/domain/websub';
 import type { IconFetcher } from '@/domain/scraping/icons';
 import type { Source } from '@/domain/repository';
-import type { FeedDetails, ScrapedItem, WebSubLinks } from '@/lib/scraping';
+import type { FeedDetails, ScrapedItem, WebSubLinks } from '@/domain/scraping/codec';
 import type { Database } from '@/domain/db/client';
 
-export type { ScrapedItem } from '@/lib/scraping';
+export type { ScrapedItem } from '@/domain/scraping/codec';
 
 const UA =
   'Mozilla/5.0 (compatible; BroadsheetBot/1.0; +https://broadsheet.apps.mrida.ng)';

@@ -7,7 +7,7 @@ import {
   headerImage,
   updateFrequency,
 } from '@/domain/render/feed-details';
-import type { FeedElement } from '@/lib/scraping';
+import type { FeedElement } from '@/domain/scraping/codec';
 
 describe('elementLabel', () => {
   it.each([

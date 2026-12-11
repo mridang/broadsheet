@@ -25,7 +25,7 @@ import { expectIndexed, recordedDatabase } from '../lib/core/db/plan';
 import { sqliteD1 } from '../lib/core/db/sqlite-d1';
 import type { Profile, Section } from '@/domain/repository';
 import type { Database } from '@/domain/db/client';
-import type { ScrapedItem } from '@/lib/scraping';
+import type { ScrapedItem } from '@/domain/scraping/codec';
 
 const collator = new Intl.Collator();
 

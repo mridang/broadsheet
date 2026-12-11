@@ -10,7 +10,7 @@
  * sources covered (its cluster's size) weighs more.
  */
 import { regexProblem } from '@/domain/rules';
-import { foldText, relativeTime, truncate } from '@/lib/intl';
+import { foldText, relativeTime, truncate } from '@/domain/intl';
 import type { Article } from '@/domain/repository';
 
 const WORDY_PATTERN = /[\p{L}\p{N}\p{M}_]/u;

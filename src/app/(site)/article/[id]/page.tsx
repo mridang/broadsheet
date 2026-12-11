@@ -18,7 +18,7 @@ import { hasChanges } from '@/domain/render/changes';
 import { TextLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icons';
 import { SectionHeader } from '@/components/ui/page-header';
-import { formatDay } from '@/lib/intl';
+import { formatDay } from '@/domain/intl';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

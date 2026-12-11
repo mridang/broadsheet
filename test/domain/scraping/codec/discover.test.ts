@@ -5,7 +5,7 @@ import {
   feedScore,
   isFeed,
   retryAfterMinutes,
-} from '@/lib/scraping';
+} from '@/domain/scraping/codec';
 
 describe('isFeed', () => {
   it.each([

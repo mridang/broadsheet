@@ -14,7 +14,7 @@ import {
 } from '@/domain/api/icon-resource';
 import type { IconResource } from '@/domain/api/icon-resource';
 import type { Feed, FeedChanges } from '@/domain/repository';
-import type { FeedElement } from '@/lib/scraping';
+import type { FeedElement } from '@/domain/scraping/codec';
 
 const SQLITE_TIME_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/iu;

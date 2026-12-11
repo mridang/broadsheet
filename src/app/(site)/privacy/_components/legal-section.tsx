@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { BRAND_NAME } from '@/app/_brand';
 import { Eyebrow, Heading } from '@/components/ui/layout';
-import { formatDay } from '@/lib/intl';
+import { formatDay } from '@/domain/intl';
 import type { ReactElement, ReactNode } from 'react';
 
 /** An address that starts with an http or https scheme, in any case. */

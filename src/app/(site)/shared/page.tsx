@@ -6,7 +6,7 @@ import { parseFeedId } from '@/domain/api/feed-resource';
 import { Repository } from '@/domain/repository';
 import { ShareRepository } from '@/domain/shares';
 import { ago, hostOf } from '@/domain/render/tiers';
-import { storedDate } from '@/lib/intl';
+import { storedDate } from '@/domain/intl';
 import { ShareButton } from '@/app/(site)/_components/share-button';
 import { StoryRow } from '@/components/stories/story-row';
 import { EmptyState } from '@/components/ui/notice';

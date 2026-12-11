@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { decodeEntities } from '@/utils/html-entities';
+import { decodeEntities } from '@/domain/text/html-entities';
 
 describe('decodeEntities', () => {
   it('decodes decimal and hexadecimal references', () => {

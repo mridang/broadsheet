@@ -5,7 +5,7 @@ import { getDatabase } from '@/domain/db/client';
 import { Repository, sectionPath } from '@/domain/repository';
 import { FeedRowFacts } from '@/components/feeds/feed-row-facts';
 import { FeedIcon, FeedSummary } from '@/components/feeds/feed-summary';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import { Badge } from '@/components/ui/badge';
 import { TextLink } from '@/components/ui/button';
 import { List, ListItem } from '@/components/ui/card';

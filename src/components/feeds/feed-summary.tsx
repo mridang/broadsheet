@@ -7,10 +7,10 @@ import {
 } from '@/domain/render/feed-details';
 import { pictureSrc } from '@/domain/render/pictures';
 import { hostOf } from '@/domain/render/tiers';
-import { imageSigner } from '@/lib/cloudflare/images/runtime';
+import { imageSigner } from '@/domain/images/runtime';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/components/ui/cn';
-import { formatTimestamp, storedDate } from '@/lib/intl';
+import { formatTimestamp, storedDate } from '@/domain/intl';
 import type { Feed } from '@/domain/repository';
 import type { ReactElement } from 'react';
 

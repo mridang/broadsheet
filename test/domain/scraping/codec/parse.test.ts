@@ -13,8 +13,8 @@ import {
   itemTags,
   parseFeed,
   siteName,
-} from '@/lib/scraping';
-import { bracketedName, FEED_TOKEN } from '@/lib/scraping/parse';
+} from '@/domain/scraping/codec';
+import { bracketedName, FEED_TOKEN } from '@/domain/scraping/codec/parse';
 
 describe('domainClean', () => {
   it('applies curated overrides', () => {

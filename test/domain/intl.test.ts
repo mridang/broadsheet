@@ -20,7 +20,7 @@ import {
   listOr,
   relativeTime,
   truncate,
-} from '@/lib/intl';
+} from '@/domain/intl';
 
 const NEVER_CUTS_AN_EMOJI_PATTERN = /^ab( 👨‍👩‍👧)?…$/u;
 

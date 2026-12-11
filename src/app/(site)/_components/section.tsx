@@ -4,7 +4,7 @@ import { hostOf, shows, verdict } from '@/domain/render/tiers';
 import { MarkFeedReadButton } from '@/app/(site)/_components/mark-feed-read-button';
 import { StoryCard } from '@/app/(site)/_components/story-card';
 import { BriefBlock } from '@/app/(site)/_components/brief-block';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import type { Intelligence, Training } from '@/domain/render/tiers';
 import type { LaidDesk } from '@/domain/render/layout';
 import type { Article } from '@/domain/repository';

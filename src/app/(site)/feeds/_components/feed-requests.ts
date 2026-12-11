@@ -7,7 +7,7 @@
  */
 
 import { ensureOk, ProblemError } from '@/components/api/problem-message';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 
 /** Follow the feed at `url` (`POST /api/feeds`). */
 export async function followFeed(url: string): Promise<void> {

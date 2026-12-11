@@ -10,7 +10,7 @@ import {
   EDGE_CACHED_PAGES,
   EDGE_TTL_SECONDS,
 } from '@/lib/core/http';
-import { SITE_NAME } from '@/utils/site';
+import { SITE_NAME } from '@/domain/site';
 import ips from '../../../fixtures/ips.json';
 
 /** The pages these tests let the edge keep a copy of. */

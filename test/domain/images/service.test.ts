@@ -5,7 +5,7 @@ import {
   ALLOWED_WIDTHS,
   DEFAULT_WIDTH,
   snapWidth,
-} from '@/lib/cloudflare/images';
+} from '@/domain/images';
 import {
   BROWSER_SECONDS,
   EDGE_SECONDS,
@@ -13,9 +13,9 @@ import {
   imageHeaders,
   refuse,
   serveImage,
-} from '@/lib/cloudflare/images/service';
-import type { ImageAccess, ImageCache } from '@/lib/cloudflare/images/service';
-import type { SafeFetcher } from '@/lib/safe-fetch';
+} from '@/domain/images/service';
+import type { ImageAccess, ImageCache } from '@/domain/images/service';
+import type { SafeFetcher } from '@/domain/outbound/safe-fetch';
 
 const FETCHES_THE_PICTURE_KEEPS_PATTERN = /^"[0-9a-f]{32}"$/u;
 

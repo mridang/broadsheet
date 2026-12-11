@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { z } from 'zod';
 
 import { createDatabase } from '@/domain/db/client';
-import { compareText } from '@/lib/intl';
+import { compareText } from '@/domain/intl';
 import { INSTRUCTIONS, SERVER_INFO } from '@/domain/mcp/server-info';
 import { handleMcpMessage, isAdvertisedTool } from '@/domain/mcp/server';
 import { TOOLS } from '@/domain/mcp/tool-definitions';

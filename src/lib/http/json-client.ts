@@ -8,7 +8,7 @@
  * map of (path, query, schema) to typed results.
  */
 
-import { safeJsonParse } from '@/utils/json';
+import { safeJsonParse } from '@/domain/text/json';
 import type { ZodType } from 'zod';
 
 import type { Result } from './result';

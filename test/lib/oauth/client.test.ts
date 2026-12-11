@@ -20,7 +20,7 @@ import {
   parseRegistrationText,
   registrationResponse,
 } from '@/lib/oauth';
-import { SITE_NAME } from '@/utils/site';
+import { SITE_NAME } from '@/domain/site';
 import urls from '../../fixtures/insecure-urls.json' with { type: 'json' };
 
 const MINTS_A_DCR_CLIENT_PATTERN = /^dcr_/u;

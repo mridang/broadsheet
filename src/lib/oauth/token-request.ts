@@ -17,7 +17,7 @@ import {
   exchangeAuthorizationCode,
   exchangeRefreshToken,
 } from '@/lib/oauth/token-endpoint';
-import { SITE_NAME } from '@/utils/site';
+import { SITE_NAME } from '@/domain/site';
 import type {
   OAuthFailure,
   OAuthStore,

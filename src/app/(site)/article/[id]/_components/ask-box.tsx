@@ -19,7 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { CARD, CHECK_LABEL, SMALL_FIELD } from '@/components/ui/field';
 import { ErrorText } from '@/components/ui/notice';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import type { AnswerModelName } from '@/domain/assistant';
 import type {
   AskInput,

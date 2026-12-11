@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { fetchImage, isImagesBinding } from '@/lib/cloudflare/images/proxy';
-import type { SafeFetcher } from '@/lib/safe-fetch';
+import { fetchImage, isImagesBinding } from '@/domain/images/proxy';
+import type { SafeFetcher } from '@/domain/outbound/safe-fetch';
 
 /** What the fake image service saw of the transform it was asked for. */
 interface Seen {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { ImageSigner } from '@/lib/cloudflare/images/signer';
+import { ImageSigner } from '@/domain/images/signer';
 
 const SIGNS_A_PICTURE_ADDRESS_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
 

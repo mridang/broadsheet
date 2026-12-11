@@ -9,7 +9,7 @@ import {
   SITE_URL,
   SOURCE_URL,
   TERMS_LAST_UPDATED,
-} from '@/utils/site';
+} from '@/domain/site';
 
 const GIVES_THE_SITE_AN_PATTERN = /^https:\/\/[^/]+$/u;
 const SITE_IDENTITY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;

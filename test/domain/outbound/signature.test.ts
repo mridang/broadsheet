@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { describe, expect, it } from '@jest/globals';
 
-import { signatureHeaders } from '@/lib/outbound/signature';
+import { signatureHeaders } from '@/domain/outbound/signature';
 
 describe('signatureHeaders', () => {
   it('signs the timestamp and body with HMAC-SHA256 under the secret', async () => {

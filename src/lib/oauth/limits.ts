@@ -17,7 +17,7 @@ import { oauthError } from '@/lib/oauth/http';
 import { logSecurityEvent } from '@/lib/oauth/security-log';
 import { clientSubject } from '@/lib/core/http/client-address';
 import { rateLimit } from '@/lib/rate-limit';
-import { countOf } from '@/lib/intl';
+import { countOf } from '@/domain/intl';
 import type { RateLimit, RateLimitStore } from '@/lib/rate-limit';
 
 /**

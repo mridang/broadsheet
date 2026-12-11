@@ -11,14 +11,14 @@
  * a month.
  */
 
-import { ImageService } from '@/lib/cloudflare/images/server';
+import { ImageService } from '@/domain/images/server';
 import {
   imageCache,
   imageSigner,
   imagesBinding,
   runInBackground,
-} from '@/lib/cloudflare/images/runtime';
-import type { ImageAccess } from '@/lib/cloudflare/images/service';
+} from '@/domain/images/runtime';
+import type { ImageAccess } from '@/domain/images/service';
 
 /**
  * `GET /img?url=…&w=…`: the picture at `url`, scaled to the nearest

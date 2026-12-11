@@ -7,7 +7,7 @@ import { APP_MIGRATIONS } from '../lib/core/db/migrations';
 import { expectIndexed, recordedDatabase } from '../lib/core/db/plan';
 import { sqliteD1 } from '../lib/core/db/sqlite-d1';
 import type { Database } from '@/domain/db/client';
-import type { ScrapedItem } from '@/lib/scraping';
+import type { ScrapedItem } from '@/domain/scraping/codec';
 
 const THE_PLANS_OF_THE_PATTERN = /LIST SUBQUERY/u;
 

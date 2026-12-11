@@ -16,13 +16,13 @@ import {
 } from '@/domain/notify';
 import { Repository } from '@/domain/repository';
 import { OutboundRepository } from '@/domain/outbound';
-import { base64Url } from '@/lib/outbound/tokens';
+import { base64Url } from '@/domain/outbound/tokens';
 import { APP_MIGRATIONS } from '../lib/core/db/migrations';
 import { sqliteD1 } from '../lib/core/db/sqlite-d1';
 import { fixtureAi } from './fixtures';
-import type { SafeFetcher, SafeRequestInit } from '@/lib/safe-fetch';
+import type { SafeFetcher, SafeRequestInit } from '@/domain/outbound/safe-fetch';
 import type { Database } from '@/domain/db/client';
-import type { ScrapedItem } from '@/lib/scraping';
+import type { ScrapedItem } from '@/domain/scraping/codec';
 
 const POSTS_THE_SIGNED_EVENT_PATTERN = /^sha256=[0-9a-f]{64}$/u;
 const OPENS_THAT_DAY_S_PAPER_PATTERN = /\/edition\/2026-11-01$/u;

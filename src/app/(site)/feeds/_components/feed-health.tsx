@@ -1,5 +1,5 @@
 import { RetryFeedButton } from '@/app/(site)/feeds/_components/retry-feed-button';
-import { countOf, formatTimestamp, storedDate } from '@/lib/intl';
+import { countOf, formatTimestamp, storedDate } from '@/domain/intl';
 import type { ReactElement } from 'react';
 
 import type { ClassifierCounts } from '@/domain/classifier-counts';

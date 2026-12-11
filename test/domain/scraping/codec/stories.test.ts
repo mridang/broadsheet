@@ -7,8 +7,8 @@ import {
   sameStory,
   similarity,
   withJitter,
-} from '@/lib/scraping';
-import type { ScrapedItem } from '@/lib/scraping';
+} from '@/domain/scraping/codec';
+import type { ScrapedItem } from '@/domain/scraping/codec';
 
 const item = (over: Partial<ScrapedItem>): ScrapedItem => ({
   url: 'https://x/1',

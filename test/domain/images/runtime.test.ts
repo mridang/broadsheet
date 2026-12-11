@@ -16,7 +16,7 @@ jest.unstable_mockModule('@opennextjs/cloudflare', () => ({
 }));
 
 const { imageCache, imagesBinding, runInBackground } =
-  await import('@/lib/cloudflare/images/runtime');
+  await import('@/domain/images/runtime');
 
 const realCaches = (globalThis as { caches?: unknown }).caches;
 

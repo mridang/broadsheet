@@ -15,11 +15,11 @@
  */
 
 import { problems } from '@/lib/core/api';
-import { isPublicWebUrl } from '@/lib/safe-fetch';
-import { SITE_NAME, SITE_URL } from '@/utils/site';
+import { isPublicWebUrl } from '@/domain/outbound/safe-fetch';
+import { SITE_NAME, SITE_URL } from '@/domain/site';
 import { DEFAULT_WIDTH, isAllowedHost, snapWidth } from './address';
 import { fetchImage } from './proxy';
-import type { SafeFetcher } from '@/lib/safe-fetch';
+import type { SafeFetcher } from '@/domain/outbound/safe-fetch';
 import type { ImagesLike } from './proxy';
 
 const IS_CURRENT_PATTERN = /^W\//u;

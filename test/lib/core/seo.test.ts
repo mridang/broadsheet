@@ -5,7 +5,7 @@ import {
   SITE_APPLICATION_CATEGORY,
   SITE_FEATURES,
   SITE_REQUIREMENTS,
-} from '@/utils/site';
+} from '@/domain/site';
 
 describe('landingJsonLd', () => {
   const graph = landingJsonLd()['@graph'] as Record<string, unknown>[];
