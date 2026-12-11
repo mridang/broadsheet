@@ -58,7 +58,10 @@ export default async function SearchPage({
     ? `/search?${new URLSearchParams({
         q: query.q ?? '',
         ...(query.feed === undefined ? {} : { feed_id: String(query.feed) }),
-        cursor: paging.encodeCursor({ key: String(last.id), id: String(last.id) }),
+        cursor: paging.encodeCursor({
+          key: String(last.id),
+          id: String(last.id),
+        }),
       })}`
     : undefined;
 

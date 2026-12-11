@@ -10,7 +10,11 @@
 import { requireMcpAuth } from '@better-auth/mcp';
 
 import { SCOPE_READ } from './app';
-import { MAX_BODY_BYTES, checkRateLimits, liveRateLimitDeps } from './request-limits';
+import {
+  MAX_BODY_BYTES,
+  checkRateLimits,
+  liveRateLimitDeps,
+} from './request-limits';
 import { McpServerFactory } from './server';
 import { callToolOrExplain } from './tool-calls';
 import { extraOrigins } from './env';
@@ -122,7 +126,8 @@ async function callerOf(
   return caller;
 }
 
-let built: { readonly auth: AuthService; readonly service: McpService } | undefined;
+let built:
+  { readonly auth: AuthService; readonly service: McpService } | undefined;
 
 /**
  * The MCP endpoint for the current services. Built here rather than in

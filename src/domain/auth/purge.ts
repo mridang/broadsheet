@@ -38,27 +38,27 @@ export async function purgeAuthData(
     db.delete(verification).where(lt(verification.expiresAt, at)),
     db.delete(oauthAccessToken).where(lt(oauthAccessToken.expiresAt, at)),
     db.delete(oauthRefreshToken).where(lt(oauthRefreshToken.expiresAt, at)),
-    db.delete(oauthClientAssertion).where(lt(oauthClientAssertion.expiresAt, at)),
     db
-      .delete(oauthConsent)
-      .where(
-        and(
-          lt(oauthConsent.updatedAt, idleBefore),
-          not(
-            exists(
-              db
-                .select({ id: oauthRefreshToken.id })
-                .from(oauthRefreshToken)
-                .where(
-                  and(
-                    eq(oauthRefreshToken.clientId, oauthConsent.clientId),
-                    eq(oauthRefreshToken.userId, oauthConsent.userId),
-                    gt(oauthRefreshToken.expiresAt, at),
-                  ),
+      .delete(oauthClientAssertion)
+      .where(lt(oauthClientAssertion.expiresAt, at)),
+    db.delete(oauthConsent).where(
+      and(
+        lt(oauthConsent.updatedAt, idleBefore),
+        not(
+          exists(
+            db
+              .select({ id: oauthRefreshToken.id })
+              .from(oauthRefreshToken)
+              .where(
+                and(
+                  eq(oauthRefreshToken.clientId, oauthConsent.clientId),
+                  eq(oauthRefreshToken.userId, oauthConsent.userId),
+                  gt(oauthRefreshToken.expiresAt, at),
                 ),
-            ),
+              ),
           ),
         ),
       ),
+    ),
   ]);
 }

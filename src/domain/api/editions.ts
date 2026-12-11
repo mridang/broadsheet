@@ -7,7 +7,11 @@
  * person and answers 404 for an edition that is not theirs.
  */
 
-import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
+import {
+  lazyCookieResolver,
+  liveUid,
+  requestCookieResolver,
+} from '@/domain/api/auth';
 import {
   editionResource,
   parseEditionInput,

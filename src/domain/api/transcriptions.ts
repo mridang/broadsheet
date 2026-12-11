@@ -14,7 +14,11 @@ import {
   transcribe,
 } from '@/domain/assistant';
 import { answerModel, assistantUnavailable } from '@/domain/api/answers';
-import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
+import {
+  lazyCookieResolver,
+  liveUid,
+  requestCookieResolver,
+} from '@/domain/api/auth';
 import { overBudget } from '@/domain/api/usage';
 import { Api, ApiError } from '@/lib/api';
 import { getDatabase } from '@/domain/db/client';

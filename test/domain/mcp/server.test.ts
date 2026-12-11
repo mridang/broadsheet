@@ -27,7 +27,10 @@ beforeEach(() => {
 afterEach(() => restore());
 
 /** A reply from the server: its `result`, or its `error`. */
-type Reply = { readonly result?: unknown; readonly error?: { readonly code: number } };
+type Reply = {
+  readonly result?: unknown;
+  readonly error?: { readonly code: number };
+};
 
 /**
  * A connected session with the app's MCP server for `user`, over the SDK's
@@ -127,7 +130,10 @@ describe('tools/call', () => {
   it('runs a tool with the caller and this app’s services', async () => {
     const session = await connect();
     expect(
-      await resultOf(session, 'tools/call', { name: 'list_feeds', arguments: {} }),
+      await resultOf(session, 'tools/call', {
+        name: 'list_feeds',
+        arguments: {},
+      }),
     ).toMatchObject({
       structuredContent: { feeds: [], sections: [] },
     });
@@ -218,9 +224,7 @@ describe('prompts', () => {
       .parse((await resultOf(session, 'prompts/list'))['prompts']);
     expect(
       listed.find((prompt) => prompt.name === 'research_topic')?.arguments,
-    ).toEqual([
-      expect.objectContaining({ name: 'topic', required: true }),
-    ]);
+    ).toEqual([expect.objectContaining({ name: 'topic', required: true })]);
   });
 
   it('renders a prompt with the argument filled in', async () => {

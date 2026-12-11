@@ -13,7 +13,11 @@ import {
   sourceSection,
 } from '@/domain/api/preference-resource';
 import { Api, ApiError } from '@/lib/api';
-import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
+import {
+  lazyCookieResolver,
+  liveUid,
+  requestCookieResolver,
+} from '@/domain/api/auth';
 import { Repository } from '@/domain/repository';
 import { getDatabase } from '@/domain/db/client';
 import type { Parsed } from '@/lib/endpoint';

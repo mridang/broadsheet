@@ -38,11 +38,29 @@ beforeEach(async () => {
   const user = raw.prepare(
     'INSERT INTO users (id, google_sub, email, name, picture, session_epoch, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
   );
-  user.run(1, 'google-1', 'ada@example.com', 'Ada', 'https://p/a', 3, '2026-01-02 03:04:05');
+  user.run(
+    1,
+    'google-1',
+    'ada@example.com',
+    'Ada',
+    'https://p/a',
+    3,
+    '2026-01-02 03:04:05',
+  );
   user.run(2, 'google-2', 'bo@example.com', null, null, 0, null);
-  user.run(3, '__public__', 'public@example.com', 'Hacker News', null, 0, '2026-01-01 00:00:00');
+  user.run(
+    3,
+    '__public__',
+    'public@example.com',
+    'Hacker News',
+    null,
+    0,
+    '2026-01-01 00:00:00',
+  );
   raw
-    .prepare("INSERT INTO subscriptions (id, user_id, source_id) VALUES (1, 1, 1)")
+    .prepare(
+      'INSERT INTO subscriptions (id, user_id, source_id) VALUES (1, 1, 1)',
+    )
     .run();
   raw
     .prepare(
@@ -57,13 +75,49 @@ beforeEach(async () => {
   const grant = raw.prepare(
     'INSERT INTO oauth_grants (id, user_id, client_id, scope, resource, created_at, revoked_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
   );
-  grant.run('g-live', 1, 'client-1', 'openid broadsheet:read', 'https://app/mcp', '2026-02-03 04:05:06', null);
-  grant.run('g-revoked', 1, 'client-1', 'openid', 'https://app/mcp', '2026-02-03 04:05:06', '2026-02-04 00:00:00');
-  grant.run('g-public', 3, 'client-1', 'openid', 'https://app/mcp', '2026-02-03 04:05:06', null);
-  grant.run('g-orphan', 1, 'gone-client', 'openid', 'https://app/mcp', '2026-02-03 04:05:06', null);
+  grant.run(
+    'g-live',
+    1,
+    'client-1',
+    'openid broadsheet:read',
+    'https://app/mcp',
+    '2026-02-03 04:05:06',
+    null,
+  );
+  grant.run(
+    'g-revoked',
+    1,
+    'client-1',
+    'openid',
+    'https://app/mcp',
+    '2026-02-03 04:05:06',
+    '2026-02-04 00:00:00',
+  );
+  grant.run(
+    'g-public',
+    3,
+    'client-1',
+    'openid',
+    'https://app/mcp',
+    '2026-02-03 04:05:06',
+    null,
+  );
+  grant.run(
+    'g-orphan',
+    1,
+    'gone-client',
+    'openid',
+    'https://app/mcp',
+    '2026-02-03 04:05:06',
+    null,
+  );
   raw.prepare("INSERT INTO sources (id, url) VALUES (1, 'https://f/1')").run();
   before = countsOfPersonTables(raw);
-  raw.exec(await readFile(path.join(process.cwd(), 'migrations', MIGRATION), 'utf8'));
+  // Foreign keys are enforced while the migration runs, as they are in D1.
+  raw.exec('PRAGMA foreign_keys = ON');
+  raw.exec(
+    await readFile(path.join(process.cwd(), 'migrations', MIGRATION), 'utf8'),
+  );
 });
 
 /** Rows of a query as plain objects. */
@@ -84,15 +138,27 @@ describe('0037_better_auth_sessions.sql', () => {
         'SELECT id, name, email, email_verified AS verified, app_user_id AS app FROM user ORDER BY app_user_id',
       ),
     ).toEqual([
-      { id: 'app-user-1', name: 'Ada', email: 'ada@example.com', verified: 1, app: 1 },
-      { id: 'app-user-2', name: 'bo@example.com', email: 'bo@example.com', verified: 1, app: 2 },
+      {
+        id: 'app-user-1',
+        name: 'Ada',
+        email: 'ada@example.com',
+        verified: 1,
+        app: 1,
+      },
+      {
+        id: 'app-user-2',
+        name: 'bo@example.com',
+        email: 'bo@example.com',
+        verified: 1,
+        app: 2,
+      },
     ]);
   });
 
   it('turns each Google identity into an account with the same subject', () => {
     expect(
       rows(
-        "SELECT account_id AS subject, provider_id AS provider, user_id FROM account ORDER BY user_id",
+        'SELECT account_id AS subject, provider_id AS provider, user_id FROM account ORDER BY user_id',
       ),
     ).toEqual([
       { subject: 'google-1', provider: 'google', user_id: 'app-user-1' },
@@ -101,9 +167,9 @@ describe('0037_better_auth_sessions.sql', () => {
   });
 
   it('leaves the public feed owner with no sign-in rows', () => {
-    expect(rows("SELECT COUNT(*) AS n FROM account WHERE account_id = '__public__'")).toEqual([
-      { n: 0 },
-    ]);
+    expect(
+      rows("SELECT COUNT(*) AS n FROM account WHERE account_id = '__public__'"),
+    ).toEqual([{ n: 0 }]);
   });
 
   it('keeps existing foreign keys resolving', () => {
@@ -167,7 +233,9 @@ describe('0037_better_auth_sessions.sql', () => {
 
   it('carries a live approval for a carried person and client, and nothing else', () => {
     expect(
-      rows('SELECT id, client_id, user_id, scopes FROM oauth_consent ORDER BY id'),
+      rows(
+        'SELECT id, client_id, user_id, scopes FROM oauth_consent ORDER BY id',
+      ),
     ).toEqual([
       {
         id: 'g-live',
@@ -189,7 +257,9 @@ describe('0037_better_auth_sessions.sql', () => {
       ),
     ).toEqual([]);
     expect(
-      rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'oauth_client'"),
+      rows(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'oauth_client'",
+      ),
     ).toEqual([{ name: 'oauth_client' }]);
   });
 });

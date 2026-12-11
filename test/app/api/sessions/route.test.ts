@@ -15,7 +15,10 @@ import {
   sessionCookieFor,
   SESSION_SECRET,
 } from '../../../domain/auth/auth-test-kit';
-import { installCloudflareContext, sqliteD1 } from '../../../helpers/db/sqlite-d1';
+import {
+  installCloudflareContext,
+  sqliteD1,
+} from '../../../helpers/db/sqlite-d1';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -23,7 +26,9 @@ import type { DatabaseSync } from 'node:sqlite';
 jest.unstable_mockModule('next/headers', () => ({
   cookies: fakeCookies,
   headers: async () => {
-    const cookie = Array.from(jar, ([name, value]) => `${name}=${value}`).join('; ');
+    const cookie = Array.from(jar, ([name, value]) => `${name}=${value}`).join(
+      '; ',
+    );
     return new Headers(cookie ? { cookie } : {});
   },
 }));
@@ -54,13 +59,14 @@ afterEach(() => restore());
 
 /** The session rows of an account, by its app id. */
 const sessionsOf = (id: number) =>
-  raw
-    .prepare("SELECT id FROM session WHERE user_id = ?")
-    .all(`app-user-${id}`);
+  raw.prepare('SELECT id FROM session WHERE user_id = ?').all(`app-user-${id}`);
 
 /** Sign this browser in as person `id`. */
 async function signIn(id = 1): Promise<void> {
-  jar.set(SESSION_COOKIE, (await sessionCookieFor({ id })).slice(`${SESSION_COOKIE}=`.length));
+  jar.set(
+    SESSION_COOKIE,
+    (await sessionCookieFor({ id })).slice(`${SESSION_COOKIE}=`.length),
+  );
 }
 
 describe('DELETE /api/sessions', () => {

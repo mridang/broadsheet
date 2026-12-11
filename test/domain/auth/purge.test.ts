@@ -43,13 +43,48 @@ beforeEach(async () => {
     });
   }
   await db.insert(session).values([
-    { id: 'expired', token: 't-old', userId: 'app-user-1', expiresAt: DAY_AGO, createdAt: YEAR_AGO, updatedAt: YEAR_AGO },
-    { id: 'live', token: 't-live', userId: 'app-user-1', expiresAt: DAY_AHEAD, createdAt: YEAR_AGO, updatedAt: YEAR_AGO },
+    {
+      id: 'expired',
+      token: 't-old',
+      userId: 'app-user-1',
+      expiresAt: DAY_AGO,
+      createdAt: YEAR_AGO,
+      updatedAt: YEAR_AGO,
+    },
+    {
+      id: 'live',
+      token: 't-live',
+      userId: 'app-user-1',
+      expiresAt: DAY_AHEAD,
+      createdAt: YEAR_AGO,
+      updatedAt: YEAR_AGO,
+    },
   ]);
   await db.insert(oauthConsent).values([
-    { id: 'idle', clientId: 'client-2', userId: 'app-user-1', scopes: 'openid', createdAt: YEAR_AGO, updatedAt: YEAR_AGO },
-    { id: 'held', clientId: 'client-1', userId: 'app-user-1', scopes: 'openid', createdAt: YEAR_AGO, updatedAt: YEAR_AGO },
-    { id: 'recent', clientId: 'client-2', userId: 'app-user-1', scopes: 'openid', createdAt: DAY_AGO, updatedAt: DAY_AGO },
+    {
+      id: 'idle',
+      clientId: 'client-2',
+      userId: 'app-user-1',
+      scopes: 'openid',
+      createdAt: YEAR_AGO,
+      updatedAt: YEAR_AGO,
+    },
+    {
+      id: 'held',
+      clientId: 'client-1',
+      userId: 'app-user-1',
+      scopes: 'openid',
+      createdAt: YEAR_AGO,
+      updatedAt: YEAR_AGO,
+    },
+    {
+      id: 'recent',
+      clientId: 'client-2',
+      userId: 'app-user-1',
+      scopes: 'openid',
+      createdAt: DAY_AGO,
+      updatedAt: DAY_AGO,
+    },
   ]);
   await db.insert(oauthRefreshToken).values({
     id: 'rt-live',
@@ -65,26 +100,34 @@ beforeEach(async () => {
 describe('purgeAuthData', () => {
   it('deletes sessions that have run out and keeps live ones', async () => {
     await purgeAuthData(db, NOW);
-    const ids = (await db.select({ id: session.id }).from(session)).map((row) => row.id);
+    const ids = (await db.select({ id: session.id }).from(session)).map(
+      (row) => row.id,
+    );
     expect(ids).toEqual(['live']);
   });
 
   it('ends an approval unused for half a year with no live refresh token', async () => {
     await purgeAuthData(db, NOW);
-    const ids = (await db.select({ id: oauthConsent.id }).from(oauthConsent)).map((row) => row.id);
+    const ids = (
+      await db.select({ id: oauthConsent.id }).from(oauthConsent)
+    ).map((row) => row.id);
     expect(ids).toEqual(expect.arrayContaining(['held', 'recent']));
     expect(ids).not.toContain('idle');
   });
 
   it('keeps an old approval while its client still holds a live refresh token', async () => {
     await purgeAuthData(db, NOW);
-    const ids = (await db.select({ id: oauthConsent.id }).from(oauthConsent)).map((row) => row.id);
+    const ids = (
+      await db.select({ id: oauthConsent.id }).from(oauthConsent)
+    ).map((row) => row.id);
     expect(ids).toContain('held');
   });
 
   it('leaves the signed-in person and the client in place', async () => {
     await purgeAuthData(db, NOW);
     expect(await db.select({ id: user.id }).from(user)).toHaveLength(1);
-    expect(await db.select({ id: oauthClient.id }).from(oauthClient)).toHaveLength(2);
+    expect(
+      await db.select({ id: oauthClient.id }).from(oauthClient),
+    ).toHaveLength(2);
   });
 });

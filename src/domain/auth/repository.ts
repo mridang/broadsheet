@@ -78,10 +78,7 @@ export class UserRepository {
       .select({ subject: account.accountId })
       .from(account)
       .where(
-        and(
-          eq(account.userId, authUserId),
-          eq(account.providerId, 'google'),
-        ),
+        and(eq(account.userId, authUserId), eq(account.providerId, 'google')),
       )
       .limit(1);
     if (!link) {

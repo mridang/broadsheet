@@ -92,7 +92,10 @@ export class McpServerFactory {
     }
     // eslint-disable-next-line functional/no-loop-statements -- the server is built by registering each resource in turn
     for (const resource of RESOURCES) {
-      const read = async (params: Readonly<Record<string, string>>, uri: string) => ({
+      const read = async (
+        params: Readonly<Record<string, string>>,
+        uri: string,
+      ) => ({
         contents: [
           {
             uri,

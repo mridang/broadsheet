@@ -23,7 +23,10 @@ describe('/mcp', () => {
     const response = await POST(
       new Request('https://app.test/mcp', {
         method: 'POST',
-        headers: { Authorization: 'Bearer junk', 'content-type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer junk',
+          'content-type': 'application/json',
+        },
         body: '{}',
       }),
     );

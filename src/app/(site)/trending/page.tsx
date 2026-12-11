@@ -70,7 +70,10 @@ export default async function TrendingPage({
   if (last) {
     more.set(
       'cursor',
-      paging.encodeCursor({ key: String(last.position), id: String(last.article.id) }),
+      paging.encodeCursor({
+        key: String(last.position),
+        id: String(last.article.id),
+      }),
     );
   }
 

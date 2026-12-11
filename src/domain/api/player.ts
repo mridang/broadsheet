@@ -6,7 +6,11 @@
  */
 
 import { Api, ApiError } from '@/lib/api';
-import { lazyCookieResolver, liveUid, requestCookieResolver } from '@/domain/api/auth';
+import {
+  lazyCookieResolver,
+  liveUid,
+  requestCookieResolver,
+} from '@/domain/api/auth';
 import { parsePlayerInput, playerResource } from '@/domain/api/player-resource';
 import { getDatabase } from '@/domain/db/client';
 import { PlayerRepository } from '@/domain/player';

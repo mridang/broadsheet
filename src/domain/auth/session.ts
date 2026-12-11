@@ -39,7 +39,10 @@ export class SessionService {
    * @param live - whether to skip the cookie cache
    * @returns the person, or null when there is no live session
    */
-  public async signedIn(headers: Headers, live = false): Promise<Signed | null> {
+  public async signedIn(
+    headers: Headers,
+    live = false,
+  ): Promise<Signed | null> {
     const found = await this.#auth.instance.api.getSession({
       headers,
       query: { disableCookieCache: live },

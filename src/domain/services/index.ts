@@ -34,16 +34,16 @@ let built: Built | undefined;
  */
 function build(env: CloudflareEnv, db: Database): Services {
   const auth = new AuthService({
-      db,
-      config: {
-        secret: env.SESSION_SECRET ?? '',
-        google: {
-          clientId: env.GOOGLE_OAUTH_CLIENT_ID ?? '',
-          clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET ?? '',
-        },
+    db,
+    config: {
+      secret: env.SESSION_SECRET ?? '',
+      google: {
+        clientId: env.GOOGLE_OAUTH_CLIENT_ID ?? '',
+        clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET ?? '',
       },
-      origins: appOrigins,
-      fetcher: (input, init) => fetch(input, init),
+    },
+    origins: appOrigins,
+    fetcher: (input, init) => fetch(input, init),
   });
   return { auth };
 }

@@ -80,7 +80,10 @@ export class AuthService {
    * @param live - whether the session must still be live
    * @returns the person, or null
    */
-  public async signedIn(headers: Headers, live = false): Promise<Signed | null> {
+  public async signedIn(
+    headers: Headers,
+    live = false,
+  ): Promise<Signed | null> {
     return this.#sessions.signedIn(headers, live);
   }
 
@@ -130,9 +133,7 @@ export class AuthService {
       .from(authUser)
       .where(eq(authUser.id, authUserId))
       .limit(1);
-    return found
-      ? this.users.linkedUserFor(authUserId, found)
-      : undefined;
+    return found ? this.users.linkedUserFor(authUserId, found) : undefined;
   }
 
   /**
