@@ -7,7 +7,10 @@ import { migrationSql } from './migrations';
 import type { SQLInputValue } from 'node:sqlite';
 import type { Database } from '@/domain/db/client';
 
-const schema = await import('@/domain/db/schema');
+const schema = {
+  ...(await import('@/domain/db/schema')),
+  ...(await import('@/domain/auth/schema')),
+};
 
 /** The method Drizzle asks the driver to run a statement with. */
 type Method = 'run' | 'all' | 'values' | 'get';

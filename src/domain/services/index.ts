@@ -15,8 +15,6 @@ import type { Database } from '@/domain/db/client';
 export interface Services {
   /** Sign-in, sessions and the OAuth server. */
   readonly auth: AuthService;
-  /** The MCP endpoint the assistants call. */
-  readonly mcp: McpService;
 }
 
 /** The services, and the settings they were built from. */
