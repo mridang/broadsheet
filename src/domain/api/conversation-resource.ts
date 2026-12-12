@@ -6,7 +6,7 @@
  */
 
 import { rfc3339 } from '@/domain/api/feed-resource';
-import type { Conversation, Message } from '@/domain/repository';
+import type { Conversation, Message } from '@/domain/shapes';
 
 /** An article an answer drew on, with the page that shows it. */
 export interface CitationResource {

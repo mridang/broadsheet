@@ -30,8 +30,7 @@ import { newestPage } from '@/domain/api/paging';
 import { overBudget } from '@/domain/api/usage';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import type {
   ConversationResource,
   MessageResource,
@@ -74,7 +73,7 @@ export function createConversationsCollection(
       view: conversationSummaryResource,
       handle: async ({ caller: uid, page }) =>
         newestPage(
-          await new Repository(getDatabase()).listConversations(uid),
+          await services().assistant.listConversations(uid),
           (c) => ({
             key: c.updated_at ?? c.created_at ?? '',
             id: String(c.id),
@@ -88,7 +87,7 @@ export function createConversationsCollection(
       headers: PRIVATE,
       handle: async ({ caller: uid }) =>
         conversationResource(
-          await new Repository(getDatabase()).addConversation(uid),
+          await services().assistant.addConversation(uid),
           [],
         ),
     });
@@ -116,18 +115,20 @@ export function createConversationItem(
         caller: uid,
         request,
       }): Promise<ConversationResource | undefined> => {
-        const repo = new Repository(getDatabase());
+        const repo = services();
         const id = parseFeedId(idOf(request));
         const conversation =
-          id === undefined ? undefined : await repo.getConversation(uid, id);
+          id === undefined
+            ? undefined
+            : await repo.assistant.getConversation(uid, id);
         if (!conversation) {
           return undefined;
         }
-        const turns = await repo.listMessages(conversation.id);
+        const turns = await repo.assistant.listMessages(conversation.id);
         return conversationResource(
           conversation,
           turns,
-          await repo.articleTitles(turns.flatMap((t) => t.citations)),
+          await repo.articles.articleTitles(turns.flatMap((t) => t.citations)),
         );
       },
     })
@@ -136,7 +137,7 @@ export function createConversationItem(
         const id = parseFeedId(idOf(request));
         if (
           id === undefined ||
-          !(await new Repository(getDatabase()).removeConversation(uid, id))
+          !(await services().assistant.removeConversation(uid, id))
         ) {
           throw ApiError.notFound('conversation');
         }
@@ -173,10 +174,12 @@ export function createMessagesCollection(
     location: (result: Posted) => `/api/conversations/${result.id}`,
     view: (result: Posted) => result.message,
     handle: async ({ input: question, caller: uid, request }) => {
-      const repo = new Repository(getDatabase());
+      const repo = services();
       const id = parseFeedId(parentIdOf(request));
       const conversation =
-        id === undefined ? undefined : await repo.getConversation(uid, id);
+        id === undefined
+          ? undefined
+          : await repo.assistant.getConversation(uid, id);
       if (!conversation) {
         throw ApiError.notFound('conversation');
       }
@@ -225,7 +228,7 @@ export function createConversationSuggestions(
     handle: async ({ request, caller: uid }) => {
       const url = new URL(request.url);
       const items = starterQuestions(
-        await new Repository(getDatabase()).archiveSummary(uid),
+        await services().models.reading.archiveSummary(uid),
       );
       return {
         self: `${appOrigins.of(request)}${url.pathname}${url.search}`,

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -51,7 +51,11 @@ const post = async (body: unknown) =>
 
 describe('POST /api/users/self/tokens', () => {
   it('answers 201 with a token that follows one of the person’s saved searches', async () => {
-    const { search } = await new Repository(db).addSearch(7, 'rust', null);
+    const { search } = await dataServices(db).filters.addSearch(
+      7,
+      'rust',
+      null,
+    );
     const res = await post({ scope: 'search', search_id: String(search.id) });
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({
@@ -62,7 +66,11 @@ describe('POST /api/users/self/tokens', () => {
   });
 
   it('answers 400 for someone else’s saved search', async () => {
-    const { search } = await new Repository(db).addSearch(8, 'rust', null);
+    const { search } = await dataServices(db).filters.addSearch(
+      8,
+      'rust',
+      null,
+    );
     const res = await post({ scope: 'search', search_id: String(search.id) });
     expect(res.status).toBe(400);
     const { errors } = await res.json<{ errors: string[] }>();
@@ -72,7 +80,7 @@ describe('POST /api/users/self/tokens', () => {
   });
 
   it('answers 400 for a section that is not the person’s', async () => {
-    const section = await new Repository(db).addSection(8, 'Tech');
+    const section = await dataServices(db).subscriptions.addSection(8, 'Tech');
     const res = await post({
       scope: 'section',
       section_id: String(section.id),

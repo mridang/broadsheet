@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -19,11 +19,12 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 
 const { GET } = await import('@/app/api/feeds/trending/route');
 
 let restore: () => void;
-let repo: Repository;
+let repo: Data;
 /** The Cookie header of the signed-in caller; empty for a signed-out one. */
 interface CallerCookie {
   [name: string]: string;
@@ -51,7 +52,7 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  repo = new Repository(createDatabase(made.d1));
+  repo = dataServices(createDatabase(made.d1));
   auth = await cookieFor(7);
 });
 
@@ -69,7 +70,7 @@ const list = async (query = '') =>
 
 describe('GET /api/feeds/trending', () => {
   it('answers 200 with popular sources by default', async () => {
-    await repo.addFeed(8, 'https://a.test/f');
+    await repo.models.feeds.addFeed(8, 'https://a.test/f');
     const res = await list();
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({

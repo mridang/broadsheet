@@ -12,7 +12,7 @@
  * stories apart. Matches merge by union-find into clusters of at most
  * {@link MAX_CLUSTER} spanning two or more sources.
  */
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import {
   MIN_TITLE_LENGTH,
   fuzzyMatch,
@@ -21,7 +21,7 @@ import {
   significantWords,
 } from '@/domain/titles';
 import { logInfo } from '@/utils/log';
-import type { Clusterable } from '@/domain/repository';
+import type { Clusterable } from '@/domain/shapes';
 import type { Database } from '@/domain/db/client';
 
 /** The Workers AI model articles are embedded with (768 dimensions). */
@@ -284,9 +284,9 @@ export async function clusterEdition(
     logInfo({ event: 'cluster.skipped', edition, reason: 'no index' });
     return { articles: 0, clusters: 0 };
   }
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   const from = daysBefore(edition, LOOKBACK_DAYS - 1);
-  const articles = await repo.windowArticles(from, edition);
+  const articles = await repo.models.feeds.windowArticles(from, edition);
   const stored = await storedVectors(
     index,
     articles.map((a) => a.id),
@@ -301,8 +301,8 @@ export async function clusterEdition(
       return { ...a, ...(vector ? { vector } : {}) };
     }),
   );
-  await repo.writeWindowClusters(from, edition, groups);
-  const expired = await repo.expireClusters(
+  await repo.articles.writeWindowClusters(from, edition, groups);
+  const expired = await repo.articles.expireClusters(
     daysBefore(edition, CLUSTER_TTL_DAYS),
   );
   logInfo({

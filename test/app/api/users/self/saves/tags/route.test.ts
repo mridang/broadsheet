@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../../helpers/db/migrations';
 import {
@@ -37,9 +37,9 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  const feed = (await repo.addFeed(7, 'https://a.test/f'))!;
-  await repo.writeEdition(feed.source_id, '2026-10-20', [
+  const repo = dataServices(db);
+  const feed = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!;
+  await repo.models.reading.writeEdition(feed.source_id, '2026-10-20', [
     {
       url: 'https://x/1',
       title: 'One',
@@ -51,7 +51,10 @@ beforeEach(async () => {
       points: 0,
     },
   ]);
-  const articles = await repo.sourceArticles(feed.source_id, '2026-10-20');
+  const articles = await repo.articles.sourceArticles(
+    feed.source_id,
+    '2026-10-20',
+  );
   story = articles[0]!.id;
   auth = await cookieFor(7);
 });
@@ -68,7 +71,7 @@ const list = async () =>
 
 describe('GET /api/users/self/saves/tags', () => {
   it('answers 200 with each tag and its count', async () => {
-    await new Repository(db).saveArticle(7, story, ['a', 'b']);
+    await dataServices(db).models.reading.saveArticle(7, story, ['a', 'b']);
     const res = await list();
     expect(await res.json()).toEqual({
       items: [
@@ -79,7 +82,7 @@ describe('GET /api/users/self/saves/tags', () => {
   });
 
   it('shows nobody else’s tags', async () => {
-    await new Repository(db).saveArticle(7, story, ['a']);
+    await dataServices(db).models.reading.saveArticle(7, story, ['a']);
     auth = await cookieFor(8);
     const res = await list();
     expect(await res.json()).toEqual({ items: [] });

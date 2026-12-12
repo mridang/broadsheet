@@ -6,7 +6,7 @@ import { ensurePublicUser } from '@/domain/account';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { getDatabase } from '@/domain/db/client';
 import { hostOf } from '@/domain/render/tiers';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import { withText } from '@/domain/scraping/index';
 import { mailtoLink } from '@/domain/api/emails';
@@ -55,17 +55,18 @@ export default async function ArticlePage({
   const user = await getCurrentUser();
   const ownerId = user ? user.id : await ensurePublicUser();
   const db = getDatabase();
-  const repo = new Repository(db);
-  const stored = await repo.getArticle(ownerId, id);
+  const repo = dataServices(db);
+  const stored = await repo.models.feeds.getArticle(ownerId, id);
   if (!stored) {
     notFound();
   }
   const article = await withText(db, stored);
-  const similar = (await repo.discoverArticles(ownerId, article.id)) ?? [];
+  const similar =
+    (await repo.models.reading.discoverArticles(ownerId, article.id)) ?? [];
   const paragraphs = (article.body_text ?? '').split('\n\n').filter(Boolean);
   const date = dateline(article.published_at, article.edition);
   const sharedIds = user
-    ? await repo.sharedArticleIds(user.id)
+    ? await repo.reading.sharedArticleIds(user.id)
     : new Set<number>();
   const shared = sharedIds.has(article.id);
 

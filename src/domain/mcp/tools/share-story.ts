@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id, MAX_NOTE, shareResource } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { ShareRepository } from '@/domain/shares';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -43,7 +43,7 @@ export class ShareStoryTool extends JsonTool<'share_story', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    if (!(await new Repository(db).getArticle(uid, article_id))) {
+    if (!(await dataServices(db).models.feeds.getArticle(uid, article_id))) {
       throw new ToolFailureError('There is no such article.');
     }
     const { story, created } = await new ShareRepository(db).share(

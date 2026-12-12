@@ -23,7 +23,7 @@ import {
 } from '@/domain/briefing';
 import { fixtureArticle, fixtureEnv } from './fixtures';
 import type { Candidate, Choice } from '@/domain/briefing';
-import type { Article } from '@/domain/repository';
+import type { Article } from '@/domain/shapes';
 
 function article(over: Partial<Article>): Article {
   return fixtureArticle({

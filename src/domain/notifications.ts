@@ -21,7 +21,7 @@ import {
   userActivity,
 } from '@/domain/db/schema';
 import { isMember } from '@/domain/members';
-import { notMuted } from '@/domain/repository';
+import { notMuted } from '@/domain/muted';
 import type { Database } from '@/domain/db/client';
 
 /** How a feed may notify: a web push, an email, or a webhook `story` event. */

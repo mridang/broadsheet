@@ -11,7 +11,7 @@ import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { feedClassifierCounts } from '@/domain/classifier-counts';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -37,13 +37,13 @@ export class GetFeedTool extends JsonTool<'get_feed', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
-    const feed = await repo.getFeed(uid, feed_id);
+    const repo = dataServices(db);
+    const feed = await repo.models.feeds.getFeed(uid, feed_id);
     if (!feed) {
       throw new ToolFailureError('There is no such feed.');
     }
     const [stats, counts] = await Promise.all([
-      repo.feedStatistics(uid, feed_id),
+      repo.models.feeds.feedStatistics(uid, feed_id),
       feedClassifierCounts(repo, uid, feed),
     ]);
     return {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -40,9 +40,12 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  const { source_id } = (await repo.addFeed(7, 'https://a.test/f'))!;
-  await repo.writeEdition(source_id, '2026-10-20', [
+  const repo = dataServices(db);
+  const { source_id } = (await repo.models.feeds.addFeed(
+    7,
+    'https://a.test/f',
+  ))!;
+  await repo.models.reading.writeEdition(source_id, '2026-10-20', [
     {
       url: 'https://x/1',
       title: 'One',
@@ -158,7 +161,7 @@ describe('GET /api/users/self/classifiers', () => {
 });
 
 describe('POST /api/users/self/classifiers feeds and scopes', () => {
-  const feeds = async () => new Repository(db).listFeeds(7);
+  const feeds = async () => dataServices(db).models.feeds.listFeeds(7);
 
   it('answers 201 for a feed classifier on the person’s own feed', async () => {
     const [feed] = await feeds();
@@ -179,7 +182,7 @@ describe('POST /api/users/self/classifiers feeds and scopes', () => {
   });
 
   it('answers 201 with the scope for a classifier scoped to a section', async () => {
-    const section = await new Repository(db).addSection(7, 'Tech');
+    const section = await dataServices(db).subscriptions.addSection(7, 'Tech');
     const res = await post(
       JSON.stringify({
         kind: 'title',

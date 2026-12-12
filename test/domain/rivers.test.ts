@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import {
   frontPageRivers,
   ownsTarget,
@@ -33,12 +33,16 @@ const story = (n: number, title: string) => ({
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  const repo = new Repository(db);
-  const user = await repo.upsertUser({ sub: 'g', email: 'a@b.c' });
+  const repo = dataServices(db);
+  const user = await repo.identity.upsertUser({ sub: 'g', email: 'a@b.c' });
   uid = user.id;
-  const feed = (await repo.addFeed(uid, 'https://r.test/rss', 'R'))!;
+  const feed = (await repo.models.feeds.addFeed(
+    uid,
+    'https://r.test/rss',
+    'R',
+  ))!;
   feedId = feed.id;
-  await repo.writeEdition(feed.source_id, DAY, [
+  await repo.models.reading.writeEdition(feed.source_id, DAY, [
     story(1, 'Rust one'),
     story(2, 'Go two'),
   ]);
@@ -135,7 +139,11 @@ describe('ownsTarget', () => {
 
 describe('riverStories', () => {
   it('lists a feed, a saved search and every feed, newest first', async () => {
-    const { search } = await new Repository(db).addSearch(uid, 'rust', null);
+    const { search } = await dataServices(db).filters.addSearch(
+      uid,
+      'rust',
+      null,
+    );
     const titles = async (riverId: string) => {
       const stories = await riverStories(db, uid, riverId, 5);
       return stories.map((a) => a.title);
@@ -146,11 +154,11 @@ describe('riverStories', () => {
   });
 
   it('lists a section’s feeds and the person’s saves', async () => {
-    const repo = new Repository(db);
-    const section = await repo.addSection(uid, 'Tech');
-    await repo.updateFeed(uid, feedId, { section_id: section.id });
-    const [first] = await repo.searchArticles(uid, { limit: 1 });
-    await repo.saveArticle(uid, first!.id, []);
+    const repo = dataServices(db);
+    const section = await repo.subscriptions.addSection(uid, 'Tech');
+    await repo.models.feeds.updateFeed(uid, feedId, { section_id: section.id });
+    const [first] = await repo.models.feeds.searchArticles(uid, { limit: 1 });
+    await repo.models.reading.saveArticle(uid, first!.id, []);
     expect(
       await riverStories(db, uid, `section:${section.id}`, 1),
     ).toHaveLength(1);
@@ -159,7 +167,7 @@ describe('riverStories', () => {
   });
 
   it('lists a custom edition’s stories', async () => {
-    const edition = await new Repository(db).addCustomEdition(uid, {
+    const edition = await dataServices(db).editions.addCustomEdition(uid, {
       name: 'Rusty',
       query: 'rust',
     });

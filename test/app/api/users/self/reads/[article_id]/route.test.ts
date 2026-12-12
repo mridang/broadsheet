@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../../helpers/db/migrations';
 import {
@@ -42,9 +42,12 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  const { source_id } = (await repo.addFeed(7, 'https://a.test/f'))!;
-  await repo.writeEdition(source_id, '2026-10-20', [
+  const repo = dataServices(db);
+  const { source_id } = (await repo.models.feeds.addFeed(
+    7,
+    'https://a.test/f',
+  ))!;
+  await repo.models.reading.writeEdition(source_id, '2026-10-20', [
     {
       url: 'https://x/1',
       title: 'One',
@@ -56,7 +59,7 @@ beforeEach(async () => {
       points: 0,
     },
   ]);
-  const articles = await repo.sourceArticles(source_id, '2026-10-20');
+  const articles = await repo.articles.sourceArticles(source_id, '2026-10-20');
   story = articles[0]!.id;
   auth = await cookieFor(7);
 });
@@ -83,10 +86,10 @@ describe('POST /api/users/self/reads/:article_id', () => {
 
   it('notes the story as read for that person only', async () => {
     await read(story);
-    const repo = new Repository(db);
-    const read7 = await repo.readState(7);
+    const repo = dataServices(db);
+    const read7 = await repo.models.reading.readState(7);
     expect([...read7.ids]).toEqual([story]);
-    const read8 = await repo.readState(8);
+    const read8 = await repo.models.reading.readState(8);
     expect(read8.ids.size).toBe(0);
   });
 
@@ -123,7 +126,7 @@ describe('DELETE /api/users/self/reads/:article_id', () => {
     await read(story);
     const res = await unread(story);
     expect(res.status).toBe(204);
-    const left = await new Repository(db).readState(7);
+    const left = await dataServices(db).models.reading.readState(7);
     expect(left.ids.size).toBe(0);
   });
 
@@ -143,7 +146,7 @@ describe('DELETE /api/users/self/reads/:article_id', () => {
     const res = await unread(story);
     expect(res.status).toBe(404);
     expect(res.headers.get('content-type')).toBe('application/problem+json');
-    const after = await new Repository(db).readState(7);
+    const after = await dataServices(db).models.reading.readState(7);
     expect(after.ids.size).toBe(1);
   });
 
@@ -158,9 +161,12 @@ describe('POST /api/users/self/reads/:article_id with copies', () => {
   let copy: number;
 
   beforeEach(async () => {
-    const repo = new Repository(db);
-    const { source_id } = (await repo.addFeed(7, 'https://b.test/f'))!;
-    await repo.writeEdition(source_id, '2026-10-20', [
+    const repo = dataServices(db);
+    const { source_id } = (await repo.models.feeds.addFeed(
+      7,
+      'https://b.test/f',
+    ))!;
+    await repo.models.reading.writeEdition(source_id, '2026-10-20', [
       {
         url: 'https://y/1',
         title: 'One',
@@ -172,22 +178,25 @@ describe('POST /api/users/self/reads/:article_id with copies', () => {
         points: 0,
       },
     ]);
-    const articles = await repo.sourceArticles(source_id, '2026-10-20');
+    const articles = await repo.articles.sourceArticles(
+      source_id,
+      '2026-10-20',
+    );
     copy = articles[0]!.id;
-    await repo.writeClusters('2026-10-20', [[story, copy]]);
+    await repo.articles.writeClusters('2026-10-20', [[story, copy]]);
   });
 
   it('leaves the other copies unread by default', async () => {
     await read(story);
-    const after = await new Repository(db).readState(7);
+    const after = await dataServices(db).models.reading.readState(7);
     expect([...after.ids]).toEqual([story]);
   });
 
   it('marks the other copies read when the person asked for that', async () => {
-    const repo = new Repository(db);
-    await repo.updatePreferences(7, { cluster_mark_read: true });
+    const repo = dataServices(db);
+    await repo.preferences.update(7, { cluster_mark_read: true });
     await read(story);
-    const marked = await repo.readState(7);
+    const marked = await repo.models.reading.readState(7);
     expect([...marked.ids].toSorted((a, b) => a - b)).toEqual(
       [story, copy].toSorted((a, b) => a - b),
     );

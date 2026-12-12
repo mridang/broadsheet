@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/domain/session';
 import { getDatabase } from '@/domain/db/client';
 import { parseFeedId } from '@/domain/api/feed-resource';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { ShareRepository } from '@/domain/shares';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { storedDate } from '@/domain/intl';
@@ -52,7 +52,7 @@ export default async function SharedPage({
       ...(sharer === undefined ? {} : { userIds: [sharer] }),
       ...(before === undefined ? {} : { before }),
     }),
-    new Repository(db).sharedArticleIds(user.id),
+    dataServices(db).reading.sharedArticleIds(user.id),
   ]);
   const shares = rows.slice(0, PAGE);
   const more = rows.length > PAGE ? shares.at(-1) : undefined;

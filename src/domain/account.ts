@@ -6,11 +6,11 @@
  * logged-out edition. Who is signed in, and signing in itself, live in
  * `auth/`.
  */
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/data';
 import { refreshSource } from '@/domain/scraping/index';
 import { runtime } from '@/lib/cloudflare';
 import { getDatabase } from '@/domain/db/client';
-import type { Feed } from '@/domain/repository';
+import type { Feed } from '@/domain/shapes';
 
 const DEFAULT_FEEDS: [string, string][] = [
   ['https://hnrss.org/frontpage', 'Hacker News'],
@@ -25,15 +25,15 @@ const PUBLIC_FEEDS: [string, string][] = [
 
 /** Seed a new user's default feeds and warm them in the background. */
 export async function seedDefaults(userId: number): Promise<void> {
-  const repo = new Repository(getDatabase());
-  const existing = await repo.listFeeds(userId);
+  const repo = dataServices(getDatabase());
+  const existing = await repo.models.feeds.listFeeds(userId);
   if (existing.length > 0) {
     return;
   }
   const added: Feed[] = [];
   // eslint-disable-next-line functional/no-loop-statements -- the feeds are added one after another, in order
   for (const [url, title] of DEFAULT_FEEDS) {
-    const f = await repo.addFeed(userId, url, title);
+    const f = await repo.models.feeds.addFeed(userId, url, title);
     if (f) {
       // eslint-disable-next-line functional/immutable-data -- collects the feeds as they are added
       added.push(f);
@@ -44,19 +44,19 @@ export async function seedDefaults(userId: number): Promise<void> {
 
 /** The logged-out edition is backed by a hidden system user. Returns its id. */
 export async function ensurePublicUser(): Promise<number> {
-  const repo = new Repository(getDatabase());
-  const u = await repo.upsertUser({
+  const repo = dataServices(getDatabase());
+  const u = await repo.identity.upsertUser({
     sub: '__public__',
     email: 'public',
     name: 'Hacker News',
     picture: '',
   });
-  const existing = await repo.listFeeds(u.id);
+  const existing = await repo.models.feeds.listFeeds(u.id);
   if (existing.length === 0) {
     const added: Feed[] = [];
     // eslint-disable-next-line functional/no-loop-statements -- the feeds are added one after another, in order
     for (const [url, title] of PUBLIC_FEEDS) {
-      const f = await repo.addFeed(u.id, url, title);
+      const f = await repo.models.feeds.addFeed(u.id, url, title);
       if (f) {
         // eslint-disable-next-line functional/immutable-data -- collects the feeds as they are added
         added.push(f);

@@ -12,7 +12,7 @@ import {
 } from '@/domain/api/feed-resource';
 import { isMember } from '@/domain/members';
 import { regexProblem } from '@/domain/rules';
-import type { Classifier, ClassifierInput } from '@/domain/repository';
+import type { Classifier, ClassifierInput } from '@/domain/shapes';
 
 /**
  * What a classifier can match on, as NewsBlur's: a phrase in the title, the

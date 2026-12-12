@@ -1,5 +1,4 @@
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 
 import { AppHeader } from './app-header';
@@ -18,10 +17,10 @@ export async function AppShell({
   const user = await getCurrentUser();
   const feeds: Parameters<typeof AppSidebar>[0]['feeds'] = user
     ? await (async () => {
-        const repo = new Repository(getDatabase());
+        const repo = services();
         const [list, counts] = await Promise.all([
-          repo.listFeeds(user.id),
-          repo.storyCounts(user.id),
+          repo.models.feeds.listFeeds(user.id),
+          repo.models.feeds.storyCounts(user.id),
         ]);
         return list.map((f) => ({ ...f, count: counts.get(f.id) ?? 0 }));
       })()

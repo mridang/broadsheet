@@ -9,7 +9,7 @@ import {
 
 import { DAILY_LIMITS } from '@/domain/assistant';
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -55,9 +55,12 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  const { source_id } = (await repo.addFeed(7, 'https://a.test/f'))!;
-  await repo.writeEdition(source_id, '2026-10-20', [
+  const repo = dataServices(db);
+  const { source_id } = (await repo.models.feeds.addFeed(
+    7,
+    'https://a.test/f',
+  ))!;
+  await repo.models.reading.writeEdition(source_id, '2026-10-20', [
     {
       url: 'https://x/1',
       title: 'Rust',
@@ -70,9 +73,9 @@ beforeEach(async () => {
       body_text: 'Rust is memory safe.',
     },
   ]);
-  const sourced = await repo.sourceArticles(source_id, '2026-10-20');
+  const sourced = await repo.articles.sourceArticles(source_id, '2026-10-20');
   story = sourced[0]!.id;
-  const added = await repo.addConversation(7);
+  const added = await repo.assistant.addConversation(7);
   conversation = added.id;
   auth = await cookieFor(7);
 });
@@ -89,7 +92,7 @@ const send = async (id: string | number, body: string, headers = {}) =>
     { params: Promise.resolve({ id: String(id) }) },
   );
 
-const turns = async () => new Repository(db).listMessages(conversation);
+const turns = async () => dataServices(db).assistant.listMessages(conversation);
 
 describe('POST /api/conversations/:id/messages', () => {
   it('answers 201 with the answer citing the story it drew on', async () => {
@@ -124,7 +127,10 @@ describe('POST /api/conversations/:id/messages', () => {
 
   it('titles the conversation by its first question', async () => {
     await send(conversation, '{"content":"Is rust safe?"}');
-    const saved = await new Repository(db).getConversation(7, conversation);
+    const saved = await dataServices(db).assistant.getConversation(
+      7,
+      conversation,
+    );
     expect(saved?.title).toBe('Is rust safe?');
   });
 
@@ -143,7 +149,7 @@ describe('POST /api/conversations/:id/messages', () => {
 
   it('answers 429 once today’s budget is used up, asking nothing', async () => {
     for (let index = 0; index < DAILY_LIMITS.assistant; index++) {
-      await new Repository(db).recordUsage(7, 'assistant');
+      await dataServices(db).assistant.recordUsage(7, 'assistant');
     }
     const res = await send(conversation, '{"content":"Q"}');
     expect(res.status).toBe(429);

@@ -6,13 +6,13 @@
  * stores one per reader, and the paper reads the stored issue back, laying a
  * day out live only when none was stored.
  */
+import { dataServices } from '@/domain/services';
 import {
-  Repository,
   autoMarkReadDays,
   filedIn,
   sectionAndDescendants,
   sectionPath,
-} from '@/domain/repository';
+} from '@/domain/shapes';
 import {
   parseBriefedStories,
   selectStories,
@@ -22,8 +22,9 @@ import { toCandidates } from '@/domain/briefings';
 import { scorePrompts } from '@/domain/prompts';
 import { compareText } from '@/domain/intl';
 import { layOut, parseLayout, storyIds } from '@/domain/render/layout';
+import type { Data } from '@/domain/services';
 import type { BriefedStory, Candidate } from '@/domain/briefing';
-import type { Article, CustomEdition, Preferences } from '@/domain/repository';
+import type { Article, CustomEdition, Preferences } from '@/domain/shapes';
 import type { DeskGroup, Layout } from '@/domain/render/layout';
 import type { Database } from '@/domain/db/client';
 
@@ -57,21 +58,23 @@ export interface IssuePick {
  * `pick` narrows it to a custom edition's stories.
  */
 export async function composeLayout(
-  repo: Repository,
+  repo: Data,
   ownerId: number,
   date: string,
   readerId?: number,
   pick?: IssuePick,
 ): Promise<Layout> {
   const [all, reads, training, sections, prefs, prompted] = await Promise.all([
-    repo.listFeeds(ownerId),
-    readerId === undefined ? undefined : repo.readState(readerId),
-    readerId === undefined ? [] : repo.listClassifiers(readerId),
-    repo.listSections(ownerId),
-    repo.getPreferences(readerId ?? ownerId),
+    repo.models.feeds.listFeeds(ownerId),
+    readerId === undefined
+      ? undefined
+      : repo.models.reading.readState(readerId),
+    readerId === undefined ? [] : repo.filters.listClassifiers(readerId),
+    repo.subscriptions.listSections(ownerId),
+    repo.preferences.get(readerId ?? ownerId),
     readerId === undefined
       ? new Map<number, Set<number>>()
-      : repo.promptMatches(readerId),
+      : repo.filters.promptMatches(readerId),
   ]);
   // A picked section takes in the sections nested under it.
   const picked = new Set(
@@ -94,7 +97,7 @@ export async function composeLayout(
         days === undefined
           ? undefined
           : new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-      const stories = await repo.sourceArticles(feed.source_id, date);
+      const stories = await repo.articles.sourceArticles(feed.source_id, date);
       return {
         feed,
         articles: stories
@@ -137,7 +140,7 @@ export async function composeLayout(
   );
   const outside =
     prefs.story_clustering && clusterIds.length > 0
-      ? await repo.clusterMembers(readerId ?? ownerId, clusterIds)
+      ? await repo.models.feeds.clusterMembers(readerId ?? ownerId, clusterIds)
       : [];
   return layOut(
     groups,
@@ -149,10 +152,10 @@ export async function composeLayout(
 
 /** The articles a layout prints, by id. */
 export async function issueArticles(
-  repo: Repository,
+  repo: Data,
   layout: Layout,
 ): Promise<Map<number, Article>> {
-  const rows = await repo.articlesByIds(storyIds(layout));
+  const rows = await repo.articles.articlesByIds(storyIds(layout));
   return new Map(rows.map((a) => [a.id, a]));
 }
 
@@ -176,7 +179,7 @@ const monthBefore = (date: string): string =>
  * out (`covered`).
  */
 export async function briefingCandidates(
-  repo: Repository,
+  repo: Data,
   readerId: number,
   layout: Layout,
   byId: ReadonlyMap<number, Article>,
@@ -205,14 +208,14 @@ export async function briefingCandidates(
 
 /** The addresses of the stories a stored note covered. */
 async function briefedUrls(
-  repo: Repository,
+  repo: Data,
   stored: string | null | undefined,
 ): Promise<Set<string>> {
   const ids = parseBriefedStories(stored ?? null).map((s) => s.id);
   if (ids.length === 0) {
     return new Set();
   }
-  const articles = await repo.articlesByIds(ids);
+  const articles = await repo.articles.articlesByIds(ids);
   return new Set(articles.map((a) => a.url));
 }
 
@@ -221,7 +224,7 @@ async function briefedUrls(
  * when the reader turned the note off or too few stories qualify.
  */
 export async function briefingFor(
-  repo: Repository,
+  repo: Data,
   env: CloudflareEnv,
   readerId: number,
   layout: Layout,
@@ -268,11 +271,11 @@ export async function publishIssue(
   userId: number,
   date: string,
 ): Promise<number> {
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   await scorePrompts(env, repo, userId, date);
   const layout = await composeLayout(repo, userId, date, userId);
-  const prefs = await repo.getPreferences(userId);
-  const priorIssue = await repo.getIssue(userId, dayBefore(date));
+  const prefs = await repo.preferences.get(userId);
+  const priorIssue = await repo.editions.getIssue(userId, dayBefore(date));
   const { briefing, briefed, stories } = await briefingFor(
     repo,
     env,
@@ -282,7 +285,7 @@ export async function publishIssue(
     prefs,
     priorIssue?.briefing_stories,
   );
-  await repo.saveIssue(
+  await repo.editions.saveIssue(
     userId,
     date,
     JSON.stringify(layout),
@@ -297,14 +300,16 @@ export async function publishIssue(
  * that match its search and are saved under its tag.
  */
 export async function editionPick(
-  repo: Repository,
+  repo: Data,
   edition: CustomEdition,
   date: string,
 ): Promise<IssuePick> {
   const sets = await Promise.all([
-    edition.query ? repo.matchingArticleIds(date, edition.query) : undefined,
+    edition.query
+      ? repo.articles.matchingArticleIds(date, edition.query)
+      : undefined,
     edition.tag
-      ? repo.taggedArticleIds(edition.user_id, edition.tag)
+      ? repo.reading.taggedArticleIds(edition.user_id, edition.tag)
       : undefined,
   ]);
   const filters = sets.filter((set): set is Set<number> => set !== undefined);
@@ -327,7 +332,7 @@ export async function publishEditionIssue(
   edition: CustomEdition,
   date: string,
 ): Promise<number> {
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   const layout = await composeLayout(
     repo,
     edition.user_id,
@@ -335,8 +340,11 @@ export async function publishEditionIssue(
     edition.user_id,
     await editionPick(repo, edition, date),
   );
-  const prefs = await repo.getPreferences(edition.user_id);
-  const priorIssue = await repo.getEditionIssue(edition.id, dayBefore(date));
+  const prefs = await repo.preferences.get(edition.user_id);
+  const priorIssue = await repo.editions.getEditionIssue(
+    edition.id,
+    dayBefore(date),
+  );
   const { briefing, briefed, stories } = await briefingFor(
     repo,
     env,
@@ -346,7 +354,7 @@ export async function publishEditionIssue(
     prefs,
     priorIssue?.briefing_stories,
   );
-  await repo.saveEditionIssue(
+  await repo.editions.saveEditionIssue(
     edition.id,
     date,
     JSON.stringify(layout),
@@ -358,11 +366,11 @@ export async function publishEditionIssue(
 
 /** A person's stored issue for `date`, if one was laid out and still reads. */
 export async function storedIssue(
-  repo: Repository,
+  repo: Data,
   userId: number,
   date: string,
 ): Promise<Issue | undefined> {
-  const row = await repo.getIssue(userId, date);
+  const row = await repo.editions.getIssue(userId, date);
   const layout = row ? parseLayout(row.layout) : undefined;
   return row && layout
     ? {
@@ -377,11 +385,11 @@ export async function storedIssue(
 
 /** A custom edition's stored issue for `date`, if one was laid out. */
 export async function storedEditionIssue(
-  repo: Repository,
+  repo: Data,
   editionId: number,
   date: string,
 ): Promise<Issue | undefined> {
-  const row = await repo.getEditionIssue(editionId, date);
+  const row = await repo.editions.getEditionIssue(editionId, date);
   const layout = row ? parseLayout(row.layout) : undefined;
   return row && layout
     ? {
@@ -399,7 +407,7 @@ export async function storedEditionIssue(
  * else the day laid out live by its rules (with no editor's note).
  */
 export async function editionIssueFor(
-  repo: Repository,
+  repo: Data,
   edition: CustomEdition,
   date: string,
 ): Promise<Issue> {
@@ -425,7 +433,7 @@ export async function editionIssueFor(
  * day laid out live (with no editor's note).
  */
 export async function issueFor(
-  repo: Repository,
+  repo: Data,
   ownerId: number,
   date: string,
   readerId?: number,

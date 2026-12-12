@@ -17,10 +17,9 @@ import {
   parseSaveTagInput,
   saveResource,
 } from '@/domain/api/save-resource';
-import { Repository } from '@/domain/repository';
-import { getDatabase } from '@/domain/db/client';
+import { services } from '@/domain/services';
 import { fireWebhooks } from '@/domain/notify';
-import type { SavedStory } from '@/domain/repository';
+import type { SavedStory } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The `Cache-Control` of a personal list or record. */
@@ -41,7 +40,7 @@ async function feedSource(
   const feed =
     id === undefined
       ? undefined
-      : await new Repository(getDatabase()).getFeed(uid, id);
+      : await services().models.feeds.getFeed(uid, id);
   if (!feed) {
     throw ApiError.badRequest('The feed is not one you follow.', [
       'feed_id: no such feed.',
@@ -98,7 +97,7 @@ export function createSavesCollection(
       }
       const tag = query.get('tag') || undefined;
       const sourceId = await feedSource(query.get('feed_id'), caller.uid);
-      const saves = await new Repository(getDatabase()).listSaves(
+      const saves = await services().models.reading.listSaves(
         caller.uid,
         tag,
         sourceId,
@@ -151,14 +150,14 @@ export function createSaveItem(
         }
         const { tags, notes, highlights } = input;
         const id = parseFeedId(idOf(request));
-        const repo = new Repository(getDatabase());
+        const repo = services();
         const saved =
           id === undefined
             ? undefined
-            : await repo.saveArticle(caller.uid, id, tags);
+            : await repo.models.reading.saveArticle(caller.uid, id, tags);
         const annotated =
           saved && (notes !== undefined || highlights !== undefined)
-            ? await repo.annotateSave(caller.uid, id!, {
+            ? await repo.models.reading.annotateSave(caller.uid, id!, {
                 ...(notes === undefined ? {} : { notes }),
                 ...(highlights === undefined ? {} : { highlights }),
               })
@@ -178,7 +177,7 @@ export function createSaveItem(
         const id = parseFeedId(idOf(request));
         const removed =
           id !== undefined &&
-          (await new Repository(getDatabase()).unsaveArticle(caller.uid, id));
+          (await services().reading.unsaveArticle(caller.uid, id));
         if (!removed) {
           throw ApiError.notFound('save');
         }
@@ -211,9 +210,7 @@ export function createSaveTagsCollection(
   }).on('GET', {
     headers: NO_STORE,
     handle: async ({ caller }): Promise<{ items: SaveTagResource[] }> => {
-      const counts = await new Repository(getDatabase()).savedTagCounts(
-        caller.uid,
-      );
+      const counts = await services().reading.savedTagCounts(caller.uid);
       return {
         items: counts.map((t) => ({
           name: t.tag,
@@ -272,18 +269,20 @@ export function createSaveTagItem(
           throw ApiError.badRequest('The tag is not valid.', input.errors);
         }
         const name = input.name;
-        const repo = new Repository(getDatabase());
-        if (!(await repo.retagSaves(caller.uid, tagOf(request), name))) {
+        const repo = services();
+        if (
+          !(await repo.reading.retagSaves(caller.uid, tagOf(request), name))
+        ) {
           return undefined;
         }
-        const counts = await repo.savedTagCounts(caller.uid);
+        const counts = await repo.reading.savedTagCounts(caller.uid);
         const tag = counts.find((t) => t.tag === name);
         return tag ? { name, count: tag.count } : undefined;
       },
     })
     .on('DELETE', {
       handle: async ({ request, caller }) => {
-        const changed = await new Repository(getDatabase()).retagSaves(
+        const changed = await services().reading.retagSaves(
           caller.uid,
           tagOf(request),
         );
@@ -319,10 +318,10 @@ export function createSaveFeedsCollection(
   }).on('GET', {
     headers: NO_STORE,
     handle: async ({ caller }): Promise<{ items: SaveFeedResource[] }> => {
-      const repo = new Repository(getDatabase());
+      const repo = services();
       const [counts, feeds] = await Promise.all([
-        repo.savedSourceCounts(caller.uid),
-        repo.listFeeds(caller.uid),
+        repo.models.reading.savedSourceCounts(caller.uid),
+        repo.models.feeds.listFeeds(caller.uid),
       ]);
       return {
         items: feeds.flatMap((feed) => {

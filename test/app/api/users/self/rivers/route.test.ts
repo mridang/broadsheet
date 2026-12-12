@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { RiverRepository } from '@/domain/rivers';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
@@ -36,9 +36,9 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  mine = (await repo.addFeed(7, 'https://a.test/f'))!.id;
-  const section = await repo.addSection(8, 'Theirs');
+  const repo = dataServices(db);
+  mine = (await repo.models.feeds.addFeed(7, 'https://a.test/f'))!.id;
+  const section = await repo.subscriptions.addSection(8, 'Theirs');
   theirs = section.id;
   auth = {
     cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,

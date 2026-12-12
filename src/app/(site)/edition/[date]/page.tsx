@@ -2,8 +2,7 @@ import { notFound } from 'next/navigation';
 
 import { ensurePublicUser } from '@/domain/account';
 import { getCurrentUser } from '@/domain/session';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import {
   issueArticles,
   issueFor,
@@ -45,9 +44,9 @@ export default async function Edition({
     notFound();
   }
   const user = await getCurrentUser();
-  const repo = new Repository(getDatabase());
+  const repo = services();
   const ownerId = user ? user.id : await ensurePublicUser();
-  const editions = await repo.listEditions(ownerId);
+  const editions = await repo.models.feeds.listEditions(ownerId);
   if (!editions.includes(date) && !(await storedIssue(repo, ownerId, date))) {
     notFound();
   }

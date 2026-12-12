@@ -13,7 +13,7 @@ import {
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { checked } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -55,14 +55,17 @@ export class AddClassifierTool extends JsonTool<
     const uid = user.id;
     const db = services.openDatabase();
     const { input } = checked(parseClassifierInput(args));
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     if (
       input.kind === 'feed' &&
-      !(await repo.getFeed(uid, Number(input.value)))
+      !(await repo.models.feeds.getFeed(uid, Number(input.value)))
     ) {
       throw new ToolFailureError('value: no such feed.');
     }
-    const { classifier, created } = await repo.addClassifier(uid, input);
+    const { classifier, created } = await repo.filters.addClassifier(
+      uid,
+      input,
+    );
     return { classifier: classifierResource(classifier), created };
   }
 }

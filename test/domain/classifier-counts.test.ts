@@ -6,10 +6,11 @@ import {
   feedVerdictCounts,
 } from '@/domain/classifier-counts';
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import { fixtureArticle } from './fixtures';
+import type { Data } from '@/domain/services';
 import type { Training } from '@/domain/render/tiers';
 
 const training: Training[] = [
@@ -54,16 +55,19 @@ describe('feedVerdictCounts', () => {
 });
 
 describe('feedClassifierCounts', () => {
-  let repo: Repository;
+  let repo: Data;
 
   beforeEach(() => {
-    repo = new Repository(createDatabase(sqliteD1(...APP_MIGRATIONS).d1));
+    repo = dataServices(createDatabase(sqliteD1(...APP_MIGRATIONS).d1));
   });
 
   it('leaves out the stories the person has read', async () => {
-    const user = await repo.upsertUser({ sub: 'g', email: 'a@b.c' });
-    const feed = (await repo.addFeed(user.id, 'https://a.test/f'))!;
-    await repo.writeEdition(
+    const user = await repo.identity.upsertUser({ sub: 'g', email: 'a@b.c' });
+    const feed = (await repo.models.feeds.addFeed(
+      user.id,
+      'https://a.test/f',
+    ))!;
+    await repo.models.reading.writeEdition(
       feed.source_id,
       '2026-10-02',
       ['Rust', 'Go'].map((title, index) => ({
@@ -77,14 +81,17 @@ describe('feedClassifierCounts', () => {
         points: 0,
       })),
     );
-    await repo.addClassifier(user.id, {
+    await repo.filters.addClassifier(user.id, {
       kind: 'title',
       value: 'rust',
       score: 1,
     });
-    const dayArticles = await repo.sourceArticles(feed.source_id, '2026-10-02');
+    const dayArticles = await repo.articles.sourceArticles(
+      feed.source_id,
+      '2026-10-02',
+    );
     const rust = dayArticles.find((a) => a.title === 'Rust');
-    await repo.markRead(user.id, rust!.id);
+    await repo.models.reading.markRead(user.id, rust!.id);
     expect(await feedClassifierCounts(repo, user.id, feed)).toEqual({
       focus: 0,
       neutral: 1,

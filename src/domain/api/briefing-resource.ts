@@ -12,7 +12,7 @@ import { hostOf } from '@/domain/render/tiers';
 import { paging, DEFAULT_LIMIT, MAX_LIMIT } from '@/lib/api/paging';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import type { Category } from '@/domain/briefing';
-import type { Article, StoredBriefing } from '@/domain/repository';
+import type { Article, StoredBriefing } from '@/domain/shapes';
 
 /** A story a briefing covers. */
 export interface BriefingStoryResource {

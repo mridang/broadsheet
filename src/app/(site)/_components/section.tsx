@@ -6,7 +6,7 @@ import { BriefBlock } from '@/app/(site)/_components/brief-block';
 import { countOf } from '@/domain/intl';
 import type { Intelligence, Training } from '@/domain/render/tiers';
 import type { LaidDesk } from '@/domain/render/layout';
-import type { Article } from '@/domain/repository';
+import type { Article } from '@/domain/shapes';
 
 /** What the reader has done, which shapes their desks. */
 export interface Personal {

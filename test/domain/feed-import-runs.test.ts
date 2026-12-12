@@ -2,14 +2,15 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { FeedImportRuns } from '@/domain/feed-import-runs';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
+import type { Data } from '@/domain/services';
 
 import type { DatabaseSync } from 'node:sqlite';
 
 let runs: FeedImportRuns;
-let repo: Repository;
+let repo: Data;
 let raw: DatabaseSync;
 
 beforeEach(() => {
@@ -17,7 +18,7 @@ beforeEach(() => {
   raw = made.raw;
   const db = createDatabase(made.d1);
   runs = new FeedImportRuns(db);
-  repo = new Repository(db);
+  repo = dataServices(db);
 });
 
 describe('FeedImportRuns', () => {
@@ -41,7 +42,7 @@ describe('FeedImportRuns', () => {
   });
 
   it('adds what each chunk did to the import', async () => {
-    await repo.addFeed(7, 'https://a.test/old');
+    await repo.models.feeds.addFeed(7, 'https://a.test/old');
     const run = await runs.start(7, 4);
     const fetched = await runs.importChunk(run.id, 7, [
       { url: 'https://a.test/1', sections: ['Tech'] },

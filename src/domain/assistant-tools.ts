@@ -19,7 +19,8 @@ import {
   storyBlock,
 } from '@/domain/assistant';
 import type { AnswerModel, ToolCall, ToolDefinition } from '@/domain/assistant';
-import type { Message, Passage, Repository } from '@/domain/repository';
+import type { Data } from '@/domain/services';
+import type { Message, Passage } from '@/domain/shapes';
 
 /** Most stories one search returns. */
 const MAX_RESULTS = 20;
@@ -165,11 +166,11 @@ function day(value: unknown): string | undefined {
 
 /** Answers the assistant's tool calls as one person, remembering what it showed. */
 export class ToolRunner {
-  readonly #repo: Repository;
+  readonly #repo: Data;
   readonly #uid: number;
   #seen: ReadonlyMap<number, string | null> = new Map();
 
-  constructor(repo: Repository, uid: number) {
+  constructor(repo: Data, uid: number) {
     this.#repo = repo;
     this.#uid = uid;
   }
@@ -202,7 +203,7 @@ export class ToolRunner {
           return 'search_stories needs a query.';
         }
         return this.show(
-          await this.#repo.retrievePassages(this.#uid, query, {
+          await this.#repo.models.reading.retrievePassages(this.#uid, query, {
             since: day(args['since']),
             until: day(args['until']),
             source: asString(args['source']),
@@ -212,7 +213,7 @@ export class ToolRunner {
       }
       case 'search_saved_stories': {
         return this.show(
-          await this.#repo.savedPassages(this.#uid, {
+          await this.#repo.models.reading.savedPassages(this.#uid, {
             query: asString(args['query']),
             tag: asString(args['tag']),
             limit: count(args['limit'], 10, MAX_RESULTS),
@@ -220,7 +221,7 @@ export class ToolRunner {
         );
       }
       case 'saved_summary': {
-        const summary = await this.#repo.savedSummary(this.#uid);
+        const summary = await this.#repo.models.reading.savedSummary(this.#uid);
         this.#seen = new Map(
           [
             this.#seen,
@@ -236,7 +237,7 @@ export class ToolRunner {
       }
       case 'search_shared_stories': {
         return this.show(
-          await this.#repo.sharedPassages({
+          await this.#repo.models.reading.sharedPassages({
             query: asString(args['query']),
             limit: count(args['limit'], 10, MAX_RESULTS),
           }),
@@ -244,7 +245,7 @@ export class ToolRunner {
       }
       case 'recent_reads': {
         return this.show(
-          await this.#repo.recentReadPassages(
+          await this.#repo.models.reading.recentReadPassages(
             this.#uid,
             count(args['days'], 7, 90),
             count(args['limit'], 10, MAX_RESULTS),
@@ -254,13 +255,13 @@ export class ToolRunner {
       case 'get_story': {
         const id = count(args['id'], 0, Number.MAX_SAFE_INTEGER);
         const article = id
-          ? await this.#repo.reachableArticle(this.#uid, id)
+          ? await this.#repo.models.reading.reachableArticle(this.#uid, id)
           : undefined;
         if (!article) {
           return `No story with id ${String(args['id'])}.`;
         }
         this.#seen = new Map([...this.#seen, [article.id, article.title]]);
-        const annotation = await this.#repo.saveAnnotation(
+        const annotation = await this.#repo.reading.saveAnnotation(
           this.#uid,
           article.id,
         );
@@ -271,7 +272,9 @@ export class ToolRunner {
         );
       }
       case 'archive_summary': {
-        return JSON.stringify(await this.#repo.archiveSummary(this.#uid));
+        return JSON.stringify(
+          await this.#repo.models.reading.archiveSummary(this.#uid),
+        );
       }
       default: {
         return `There is no tool called ${call.name}.`;
@@ -294,7 +297,7 @@ export interface AnsweredTurn {
  * Throws {@link AnswerUnavailableError} when the model fails, keeping nothing.
  */
 export async function answerTurn(
-  repo: Repository,
+  repo: Data,
   uid: number,
   conversationId: number,
   question: string,
@@ -302,8 +305,8 @@ export async function answerTurn(
   today: string = new Date().toISOString().slice(0, 10),
 ): Promise<AnsweredTurn> {
   const tools = new ToolRunner(repo, uid);
-  const history = await repo.listMessages(conversationId);
-  const passages = await repo.retrievePassages(uid, question);
+  const history = await repo.assistant.listMessages(conversationId);
+  const passages = await repo.models.reading.retrievePassages(uid, question);
   tools.show(passages);
   const answer = await converse(
     model,
@@ -311,14 +314,14 @@ export async function answerTurn(
     ASSISTANT_TOOLS,
     async (call) => tools.run(call),
   );
-  await repo.recordUsage(uid, 'assistant');
-  await repo.addMessage(conversationId, 'user', question);
-  const reply = await repo.addMessage(
+  await repo.assistant.recordUsage(uid, 'assistant');
+  await repo.assistant.addMessage(conversationId, 'user', question);
+  const reply = await repo.assistant.addMessage(
     conversationId,
     'assistant',
     answer,
     citedIds(answer, new Set(tools.seen.keys())),
   );
-  await repo.touchConversation(conversationId, question);
+  await repo.assistant.touchConversation(conversationId, question);
   return { reply, titles: tools.seen };
 }

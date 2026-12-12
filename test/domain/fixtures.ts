@@ -1,5 +1,5 @@
 import type { User } from '@/domain/db/users';
-import type { Article } from '@/domain/repository';
+import type { Article } from '@/domain/shapes';
 
 /** A signed-in person, with what a test names changed. */
 export const fixtureUser = (changes: Partial<User> = {}): User => ({

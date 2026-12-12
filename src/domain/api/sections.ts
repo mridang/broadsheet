@@ -15,9 +15,8 @@ import {
   parseSectionInput,
   sectionResource,
 } from '@/domain/api/section-resource';
-import { Repository } from '@/domain/repository';
-import { getDatabase } from '@/domain/db/client';
-import type { Section, SectionChanges } from '@/domain/repository';
+import { services } from '@/domain/services';
+import type { Section, SectionChanges } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** Read and check a section body; a bad one is refused as its 400. */
@@ -86,23 +85,26 @@ export function createSectionsCollection(
         parent_id: parent,
         ...settings
       } = await decodeSection(request, true);
-      const repo = new Repository(getDatabase());
+      const repo = services();
       if (
         parent !== null &&
         parent !== undefined &&
-        !(await repo.canNestUnder(caller.uid, undefined, parent))
+        !(await repo.subscriptions.canNestUnder(caller.uid, undefined, parent))
       ) {
         throw noSuchParent();
       }
-      const section = await repo.addSection(
+      const section = await repo.subscriptions.addSection(
         caller.uid,
         name!,
         position,
         parent ?? null,
       );
       return Object.keys(settings).length > 0
-        ? ((await repo.updateSection(caller.uid, section.id, settings)) ??
-            section)
+        ? ((await repo.subscriptions.updateSection(
+            caller.uid,
+            section.id,
+            settings,
+          )) ?? section)
         : section;
     },
   });
@@ -143,17 +145,24 @@ export function createSectionItem(
       handle: async ({ request, caller }): Promise<Section | undefined> => {
         const changes = await decodeSection(request, false);
         const id = parseFeedId(idOf(request));
-        const repo = new Repository(getDatabase());
-        if (id === undefined || !(await repo.getSection(caller.uid, id))) {
+        const repo = services();
+        if (
+          id === undefined ||
+          !(await repo.subscriptions.getSection(caller.uid, id))
+        ) {
           return undefined;
         }
         if (
           typeof changes.parent_id === 'number' &&
-          !(await repo.canNestUnder(caller.uid, id, changes.parent_id))
+          !(await repo.subscriptions.canNestUnder(
+            caller.uid,
+            id,
+            changes.parent_id,
+          ))
         ) {
           throw noSuchParent();
         }
-        return repo.updateSection(caller.uid, id, changes);
+        return repo.subscriptions.updateSection(caller.uid, id, changes);
       },
     })
     .on('DELETE', {
@@ -161,7 +170,7 @@ export function createSectionItem(
         const id = parseFeedId(idOf(request));
         const removed =
           id !== undefined &&
-          (await new Repository(getDatabase()).removeSection(
+          (await services().models.feeds.removeSection(
             caller.uid,
             id,
             unfollowsFeeds(request),

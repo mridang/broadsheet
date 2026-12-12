@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
@@ -36,7 +36,7 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const created = await new Repository(db).addCustomEdition(7, {
+  const created = await dataServices(db).editions.addCustomEdition(7, {
     name: 'Weekend',
   });
   mine = created.id;
@@ -45,7 +45,7 @@ beforeEach(async () => {
 
 afterEach(() => restore());
 
-const edition = async () => new Repository(db).getCustomEdition(7, mine);
+const edition = async () => dataServices(db).editions.getCustomEdition(7, mine);
 
 const patch = async (id: string | number, body: string) =>
   PATCH(
@@ -74,7 +74,10 @@ describe('PATCH /api/editions/:id', () => {
   });
 
   it('answers 400 for a section that is not the caller’s', async () => {
-    const section = await new Repository(db).addSection(8, 'Theirs');
+    const section = await dataServices(db).subscriptions.addSection(
+      8,
+      'Theirs',
+    );
     const theirs = section.id;
     const res = await patch(
       mine,

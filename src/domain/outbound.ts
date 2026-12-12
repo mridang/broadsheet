@@ -23,8 +23,8 @@ import {
   notMuted,
   sectionAndDescendants,
   summaryColumns,
-} from '@/domain/repository';
-import type { ArticleSummary } from '@/domain/repository';
+} from '@/domain/shapes';
+import type { ArticleSummary } from '@/domain/shapes';
 import type { Database } from '@/domain/db/client';
 
 /** A browser told when the day's issue is ready. */

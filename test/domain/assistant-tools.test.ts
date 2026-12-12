@@ -3,16 +3,17 @@ import { sql } from 'drizzle-orm';
 
 import { ASSISTANT_TOOLS, ToolRunner } from '@/domain/assistant-tools';
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
+import type { Data } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 
 const TOOL_RUNNER_PATTERN = /^No story with id/u;
 
 let db: Database;
-let repo: Repository;
+let repo: Data;
 let rust: number;
 let other: number;
 
@@ -31,20 +32,26 @@ const story = (over: Partial<ScrapedItem>): ScrapedItem => ({
 /** Person 1 follows a source with a rust story and saved it as "lang"; person 2 follows another. */
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  repo = new Repository(db);
-  const a = (await repo.addFeed(1, 'https://a.test/f'))!;
-  const b = (await repo.addFeed(2, 'https://b.test/f'))!;
-  await repo.writeEdition(a.source_id, '2026-10-20', [
+  repo = dataServices(db);
+  const a = (await repo.models.feeds.addFeed(1, 'https://a.test/f'))!;
+  const b = (await repo.models.feeds.addFeed(2, 'https://b.test/f'))!;
+  await repo.models.reading.writeEdition(a.source_id, '2026-10-20', [
     story({ title: 'Rust borrow', body_text: 'rust borrow checker' }),
   ]);
-  await repo.writeEdition(b.source_id, '2026-10-21', [
+  await repo.models.reading.writeEdition(b.source_id, '2026-10-21', [
     story({ url: 'https://x/2', title: 'Secret', body_text: 'rust private' }),
   ]);
-  const rustArticles = await repo.sourceArticles(a.source_id, '2026-10-20');
+  const rustArticles = await repo.articles.sourceArticles(
+    a.source_id,
+    '2026-10-20',
+  );
   rust = rustArticles[0]!.id;
-  const otherArticles = await repo.sourceArticles(b.source_id, '2026-10-21');
+  const otherArticles = await repo.articles.sourceArticles(
+    b.source_id,
+    '2026-10-21',
+  );
   other = otherArticles[0]!.id;
-  await repo.saveArticle(1, rust, ['lang']);
+  await repo.models.reading.saveArticle(1, rust, ['lang']);
 });
 
 const tools = () => new ToolRunner(repo, 1);
@@ -119,7 +126,7 @@ describe('ToolRunner', () => {
   });
 
   it('lists recent reads', async () => {
-    await repo.markRead(1, rust);
+    await repo.models.reading.markRead(1, rust);
     expect(
       await tools().run({ name: 'recent_reads', arguments: { days: 7 } }),
     ).toContain('Rust borrow');

@@ -8,7 +8,7 @@ import {
   storyIds,
   topStories,
 } from '@/domain/render/layout';
-import type { Article, Feed } from '@/domain/repository';
+import type { Article, Feed } from '@/domain/shapes';
 
 function article(over: Partial<Article>): Article {
   return {

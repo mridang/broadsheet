@@ -9,7 +9,7 @@ import {
 
 import { createDatabase } from '@/domain/db/client';
 import { DAILY_LIMITS } from '@/domain/assistant';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
@@ -17,11 +17,12 @@ import {
   sqliteD1,
 } from '../../../helpers/db/sqlite-d1';
 import { SESSION_SECRET, tokenFor } from '../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 
 const { POST } = await import('@/app/api/transcriptions/route');
 
 let restore: () => void;
-let repo: Repository;
+let repo: Data;
 /** The Cookie header of the signed-in caller; empty for a signed-out one. */
 interface CallerCookie {
   [name: string]: string;
@@ -49,7 +50,7 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  repo = new Repository(createDatabase(made.d1));
+  repo = dataServices(createDatabase(made.d1));
   auth = await cookieFor(7);
 });
 
@@ -73,7 +74,11 @@ describe('POST /api/transcriptions', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ text: 'What is new?' });
     expect(
-      await repo.usageSince(7, 'transcription', '2000-01-01 00:00:00'),
+      await repo.assistant.usageSince(
+        7,
+        'transcription',
+        '2000-01-01 00:00:00',
+      ),
     ).toBe(1);
   });
 
@@ -103,7 +108,7 @@ describe('POST /api/transcriptions', () => {
 
   it('answers 429 once today’s budget is used up', async () => {
     for (let index = 0; index < DAILY_LIMITS.transcription; index++) {
-      await repo.recordUsage(7, 'transcription');
+      await repo.assistant.recordUsage(7, 'transcription');
     }
     const res = await send(new Uint8Array([1]));
     expect(res.status).toBe(429);

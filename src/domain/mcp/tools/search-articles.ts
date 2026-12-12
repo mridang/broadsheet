@@ -19,10 +19,10 @@ import {
   MAX_SEARCH,
 } from '@/domain/mcp/tools/support';
 import { verdict } from '@/domain/render/tiers';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
-import type { ArticleSummary } from '@/domain/repository';
+import type { ArticleSummary } from '@/domain/shapes';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 
 /** What `search_articles` accepts. */
@@ -110,14 +110,16 @@ export class SearchArticlesTool extends JsonTool<
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     const feeds = await feedScope(repo, uid, args);
     if (feeds?.length === 0) {
       return { articles: [] };
     }
     const [read, training] = await Promise.all([
-      args.read_filter === 'all' ? undefined : repo.readState(uid),
-      args.include_hidden ? [] : repo.listClassifiers(uid),
+      args.read_filter === 'all'
+        ? undefined
+        : repo.models.reading.readState(uid),
+      args.include_hidden ? [] : repo.filters.listClassifiers(uid),
     ]);
     const keep = (a: ArticleSummary): boolean =>
       (!read ||
@@ -126,7 +128,7 @@ export class SearchArticlesTool extends JsonTool<
       verdict(a, training) >= 0;
     const { items, next } = await collect(
       async (before, limit) =>
-        repo.searchArticles(uid, {
+        repo.models.feeds.searchArticles(uid, {
           q: args.query,
           limit,
           oldest: args.order === 'oldest',

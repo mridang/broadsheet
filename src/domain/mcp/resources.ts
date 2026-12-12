@@ -9,7 +9,7 @@
 import { classifierResource } from '@/domain/api/classifier-resource';
 import { feedResource } from '@/domain/api/feed-resource';
 import { sectionResource } from '@/domain/api/section-resource';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { compareText } from '@/domain/intl';
 import type { ToolContext } from './tool-context';
@@ -45,7 +45,7 @@ export const RESOURCES: readonly McpResource<ToolContext>[] = [
     read: async (_params, { user, services }) => {
       const db = services.openDatabase();
       const uid = user.id;
-      const feeds = await new Repository(db).listFeeds(uid);
+      const feeds = await dataServices(db).models.feeds.listFeeds(uid);
       return { feeds: feeds.map((feed) => feedResource(feed)) };
     },
   },
@@ -56,7 +56,7 @@ export const RESOURCES: readonly McpResource<ToolContext>[] = [
     read: async (_params, { user, services }) => {
       const db = services.openDatabase();
       const uid = user.id;
-      const sections = await new Repository(db).listSections(uid);
+      const sections = await dataServices(db).subscriptions.listSections(uid);
       return {
         sections: sections.map((section) => sectionResource(section)),
       };
@@ -69,7 +69,7 @@ export const RESOURCES: readonly McpResource<ToolContext>[] = [
     read: async (_params, { user, services }) => {
       const db = services.openDatabase();
       const uid = user.id;
-      const saves = await new Repository(db).listSaves(uid);
+      const saves = await dataServices(db).models.reading.listSaves(uid);
       const counts = Map.groupBy(
         saves.flatMap((save) => save.tags),
         (tag) => tag,
@@ -88,7 +88,7 @@ export const RESOURCES: readonly McpResource<ToolContext>[] = [
     read: async (_params, { user, services }) => {
       const db = services.openDatabase();
       const uid = user.id;
-      const classifiers = await new Repository(db).listClassifiers(uid);
+      const classifiers = await dataServices(db).filters.listClassifiers(uid);
       return {
         classifiers: classifiers.map((classifier) =>
           classifierResource(classifier),
@@ -103,7 +103,7 @@ export const RESOURCES: readonly McpResource<ToolContext>[] = [
     read: async (_params, { user, services }) => {
       const db = services.openDatabase();
       const uid = user.id;
-      const account = await new Repository(db).getUser(uid);
+      const account = await dataServices(db).identity.getUser(uid);
       if (!account) {
         throw new ToolFailureError('There is no such account.');
       }
@@ -124,7 +124,10 @@ export const RESOURCES: readonly McpResource<ToolContext>[] = [
     read: async ({ feed_id }, { user, services }) => {
       const db = services.openDatabase();
       const uid = user.id;
-      const feed = await new Repository(db).getFeed(uid, Number(feed_id));
+      const feed = await dataServices(db).models.feeds.getFeed(
+        uid,
+        Number(feed_id),
+      );
       if (!feed) {
         throw new ToolFailureError('There is no such feed.');
       }

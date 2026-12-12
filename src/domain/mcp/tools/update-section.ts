@@ -13,7 +13,7 @@ import {
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { checked, dropUndefined, id } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -65,19 +65,27 @@ export class UpdateSectionTool extends JsonTool<
         false,
       ),
     );
-    const repo = new Repository(db);
-    if (!(await repo.getSection(uid, section_id))) {
+    const repo = dataServices(db);
+    if (!(await repo.subscriptions.getSection(uid, section_id))) {
       throw new ToolFailureError('There is no such section.');
     }
     if (
       typeof changes.parent_id === 'number' &&
-      !(await repo.canNestUnder(uid, section_id, changes.parent_id))
+      !(await repo.subscriptions.canNestUnder(
+        uid,
+        section_id,
+        changes.parent_id,
+      ))
     ) {
       throw new ToolFailureError(
         'The parent must be another of your sections, not one inside this one.',
       );
     }
-    const section = await repo.updateSection(uid, section_id, changes);
+    const section = await repo.subscriptions.updateSection(
+      uid,
+      section_id,
+      changes,
+    );
     if (!section) {
       throw new ToolFailureError('There is no such section.');
     }

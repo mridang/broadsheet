@@ -14,7 +14,8 @@ import { z } from 'zod';
 import { articleResource } from '@/domain/api/article-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { isIssueDate } from '@/domain/issues';
-import type { Repository, Section } from '@/domain/repository';
+import type { Data } from '@/domain/services';
+import type { Section } from '@/domain/shapes';
 import type { SharedStory } from '@/domain/shares';
 
 /** A positive whole-number id. */
@@ -112,7 +113,7 @@ export function sectionTree(
  * the caller's.
  */
 export async function feedScope(
-  repo: Repository,
+  repo: Data,
   uid: number,
   scope: {
     readonly feed_id?: number;
@@ -128,8 +129,8 @@ export async function feedScope(
     return undefined;
   }
   const [feeds, sections] = await Promise.all([
-    repo.listFeeds(uid),
-    repo.listSections(uid),
+    repo.models.feeds.listFeeds(uid),
+    repo.subscriptions.listSections(uid),
   ]);
   const mine = new Set(feeds.map((f) => f.id));
   const named = [

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -80,14 +80,20 @@ describe('POST /api/users/self/searches', () => {
   });
 
   it('keeps a search within one of the person’s feeds', async () => {
-    const feed = (await new Repository(db).addFeed(7, 'https://a.test/f'))!;
+    const feed = (await dataServices(db).models.feeds.addFeed(
+      7,
+      'https://a.test/f',
+    ))!;
     const res = await post({ query: 'rust', feed_id: String(feed.id) });
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({ feed_id: String(feed.id) });
   });
 
   it('answers 400 for a feed that is not the person’s', async () => {
-    const feed = (await new Repository(db).addFeed(8, 'https://a.test/f'))!;
+    const feed = (await dataServices(db).models.feeds.addFeed(
+      8,
+      'https://a.test/f',
+    ))!;
     const res = await post({ query: 'rust', feed_id: String(feed.id) });
     expect(res.status).toBe(400);
     const { errors } = await res.json<{ errors: string[] }>();

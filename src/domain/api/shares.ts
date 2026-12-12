@@ -16,7 +16,7 @@ import {
   parseSharerIds,
   shareResource,
 } from '@/domain/api/share-resource';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { ShareRepository } from '@/domain/shares';
 import { getDatabase } from '@/domain/db/client';
 import type { SharedStory } from '@/domain/shares';
@@ -128,7 +128,7 @@ export function createShareItem(
         const db = getDatabase();
         if (
           id === undefined ||
-          !(await new Repository(db).getArticle(caller.uid, id))
+          !(await dataServices(db).models.feeds.getArticle(caller.uid, id))
         ) {
           return undefined;
         }

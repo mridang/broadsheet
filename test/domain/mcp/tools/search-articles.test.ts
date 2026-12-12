@@ -4,7 +4,7 @@ import { TOOL_REGISTRY } from '@/domain/mcp/tools';
 import { createDatabase } from '@/domain/db/client';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { callTool } from '@/domain/mcp/tool-calls';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { fixtureUser } from '../../fixtures';
@@ -46,9 +46,9 @@ const item = (url: string, title: string): ScrapedItem => ({
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  const repo = new Repository(db);
-  await repo.upsertUser({ sub: 'g1', email: 'a@b.com' });
-  await repo.upsertUser({ sub: 'g2', email: 'c@d.com' });
+  const repo = dataServices(db);
+  await repo.identity.upsertUser({ sub: 'g1', email: 'a@b.com' });
+  await repo.identity.upsertUser({ sub: 'g2', email: 'c@d.com' });
   refresh = jest.fn<ToolServices['refresh']>();
   ctx = asCaller(1);
 });
@@ -68,13 +68,16 @@ async function run(name: string, args: Record<string, unknown> = {}) {
 
 /** Follow a feed for person 1 with one edition of stories. */
 async function seed(): Promise<{ feedId: number; articleId: number }> {
-  const repo = new Repository(db);
-  const feed = (await repo.addFeed(1, 'https://a.test/feed'))!;
-  await repo.writeEdition(feed.source_id, '2026-11-01', [
+  const repo = dataServices(db);
+  const feed = (await repo.models.feeds.addFeed(1, 'https://a.test/feed'))!;
+  await repo.models.reading.writeEdition(feed.source_id, '2026-11-01', [
     item('https://a.test/1', 'Rust ships'),
     item('https://a.test/2', 'Go ships'),
   ]);
-  const [article] = await repo.searchArticles(1, { q: 'Rust', limit: 1 });
+  const [article] = await repo.models.feeds.searchArticles(1, {
+    q: 'Rust',
+    limit: 1,
+  });
   return { feedId: feed.id, articleId: article!.id };
 }
 
@@ -102,10 +105,15 @@ describe('search_articles', () => {
 
   it('narrows to one feed', async () => {
     const { feedId } = await seed();
-    const other = (await new Repository(db).addFeed(1, 'https://b.test/feed'))!;
-    await new Repository(db).writeEdition(other.source_id, '2026-11-01', [
-      item('https://b.test/1', 'Rust elsewhere'),
-    ]);
+    const other = (await dataServices(db).models.feeds.addFeed(
+      1,
+      'https://b.test/feed',
+    ))!;
+    await dataServices(db).models.reading.writeEdition(
+      other.source_id,
+      '2026-11-01',
+      [item('https://b.test/1', 'Rust elsewhere')],
+    );
     const found = ARTICLES.parse(
       await run('search_articles', {
         query: 'Rust',
@@ -117,7 +125,10 @@ describe('search_articles', () => {
 
   it("finds nothing in another person's feed", async () => {
     await seed();
-    const other = (await new Repository(db).addFeed(2, 'https://o.test/f'))!;
+    const other = (await dataServices(db).models.feeds.addFeed(
+      2,
+      'https://o.test/f',
+    ))!;
     await expect(
       run('search_articles', { query: 'Rust', feed_id: other.id }),
     ).rejects.toThrow('There is no such feed.');
@@ -138,7 +149,7 @@ describe('search_articles by read state', () => {
     ['read', ['Rust ships']],
   ])('keeps only %s stories', async (readFilter, titles) => {
     const { articleId } = await seed();
-    await new Repository(db).markRead(1, articleId);
+    await dataServices(db).models.reading.markRead(1, articleId);
     const found = ARTICLES.parse(
       await run('search_articles', {
         query: '',
@@ -152,9 +163,9 @@ describe('search_articles by read state', () => {
 describe('search_articles filters', () => {
   /** A second feed with an older edition from another site. */
   async function second() {
-    const repo = new Repository(db);
-    const feed = (await repo.addFeed(1, 'https://b.test/feed'))!;
-    await repo.writeEdition(feed.source_id, '2026-10-01', [
+    const repo = dataServices(db);
+    const feed = (await repo.models.feeds.addFeed(1, 'https://b.test/feed'))!;
+    await repo.models.reading.writeEdition(feed.source_id, '2026-10-01', [
       item('https://news.b.test/x', 'Zig ships'),
     ]);
     return feed;
@@ -175,15 +186,20 @@ describe('search_articles filters', () => {
   it('narrows to a section and its subsections', async () => {
     await seed();
     const other = await second();
-    const repo = new Repository(db);
-    const top = await repo.addSection(1, 'Top');
-    const inner = await repo.addSection(1, 'Inner', undefined, top.id);
-    await repo.updateFeed(1, other.id, { section_id: inner.id });
+    const repo = dataServices(db);
+    const top = await repo.subscriptions.addSection(1, 'Top');
+    const inner = await repo.subscriptions.addSection(
+      1,
+      'Inner',
+      undefined,
+      top.id,
+    );
+    await repo.models.feeds.updateFeed(1, other.id, { section_id: inner.id });
     expect(await titles({ section_id: top.id })).toEqual(['Zig ships']);
   });
 
   it("refuses another person's section", async () => {
-    const theirs = await new Repository(db).addSection(2, 'Theirs');
+    const theirs = await dataServices(db).subscriptions.addSection(2, 'Theirs');
     await expect(
       run('search_articles', { section_id: theirs.id }),
     ).rejects.toThrow('There is no such section.');
@@ -224,7 +240,7 @@ describe('search_articles filters', () => {
 
   it('leaves out disliked stories unless asked for them', async () => {
     await seed();
-    await new Repository(db).addClassifier(1, {
+    await dataServices(db).filters.addClassifier(1, {
       kind: 'title',
       value: 'Go',
       score: -1,
@@ -235,7 +251,7 @@ describe('search_articles filters', () => {
 
   it('fills a page past filtered stories and says where to continue', async () => {
     const { articleId } = await seed();
-    await new Repository(db).markRead(1, articleId + 1);
+    await dataServices(db).models.reading.markRead(1, articleId + 1);
     const page = PAGE.parse(
       await run('search_articles', {
         read_filter: 'unread',

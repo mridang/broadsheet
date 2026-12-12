@@ -3,7 +3,7 @@ import { TOOL_REGISTRY } from '@/domain/mcp/tools';
 import { createDatabase } from '@/domain/db/client';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { callTool } from '@/domain/mcp/tool-calls';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { fixtureUser } from '../../fixtures';
@@ -39,9 +39,9 @@ const item = (url: string, title: string): ScrapedItem => ({
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  const repo = new Repository(db);
-  await repo.upsertUser({ sub: 'g1', email: 'a@b.com' });
-  await repo.upsertUser({ sub: 'g2', email: 'c@d.com' });
+  const repo = dataServices(db);
+  await repo.identity.upsertUser({ sub: 'g1', email: 'a@b.com' });
+  await repo.identity.upsertUser({ sub: 'g2', email: 'c@d.com' });
   refresh = jest.fn<ToolServices['refresh']>();
   ctx = asCaller(1);
 });
@@ -61,13 +61,16 @@ async function run(name: string, args: Record<string, unknown> = {}) {
 
 /** Follow a feed for person 1 with one edition of stories. */
 async function seed(): Promise<{ feedId: number; articleId: number }> {
-  const repo = new Repository(db);
-  const feed = (await repo.addFeed(1, 'https://a.test/feed'))!;
-  await repo.writeEdition(feed.source_id, '2026-11-01', [
+  const repo = dataServices(db);
+  const feed = (await repo.models.feeds.addFeed(1, 'https://a.test/feed'))!;
+  await repo.models.reading.writeEdition(feed.source_id, '2026-11-01', [
     item('https://a.test/1', 'Rust ships'),
     item('https://a.test/2', 'Go ships'),
   ]);
-  const [article] = await repo.searchArticles(1, { q: 'Rust', limit: 1 });
+  const [article] = await repo.models.feeds.searchArticles(1, {
+    q: 'Rust',
+    limit: 1,
+  });
   return { feedId: feed.id, articleId: article!.id };
 }
 
@@ -80,11 +83,11 @@ const zodTool = (name: string) => ZOD_TOOLS.find((tool) => tool.name === name)!;
 describe('get_trending', () => {
   it('ranks stories by how many read them, from two readers', async () => {
     const { articleId } = await seed();
-    const repo = new Repository(db);
-    await repo.markRead(1, articleId);
+    const repo = dataServices(db);
+    await repo.models.reading.markRead(1, articleId);
     expect(await run('get_trending')).toEqual({ articles: [] });
-    await repo.addFeed(2, 'https://a.test/feed');
-    await repo.markRead(2, articleId);
+    await repo.models.feeds.addFeed(2, 'https://a.test/feed');
+    await repo.models.reading.markRead(2, articleId);
     expect(await run('get_trending')).toEqual({
       articles: [
         expect.objectContaining({ title: 'Rust ships', read_count: 2 }),
@@ -94,10 +97,10 @@ describe('get_trending', () => {
 
   it('leaves out what the person read when asked for unread', async () => {
     const { articleId } = await seed();
-    const repo = new Repository(db);
-    await repo.addFeed(2, 'https://a.test/feed');
-    await repo.markRead(1, articleId);
-    await repo.markRead(2, articleId);
+    const repo = dataServices(db);
+    await repo.models.feeds.addFeed(2, 'https://a.test/feed');
+    await repo.models.reading.markRead(1, articleId);
+    await repo.models.reading.markRead(2, articleId);
     expect(await run('get_trending', { unread: true })).toEqual({
       articles: [],
     });

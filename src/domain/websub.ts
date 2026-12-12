@@ -14,7 +14,7 @@ import { sources } from '@/domain/db/schema';
 import { LEASE_SECONDS } from '@/domain/scraping/codec';
 import { SITE_URL } from '@/domain/site';
 import type { WebSubLinks } from '@/domain/scraping/codec';
-import type { Source } from '@/domain/repository';
+import type { Source } from '@/domain/shapes';
 import type { Database } from '@/domain/db/client';
 
 /** A lease this close to running out is renewed: a day. */

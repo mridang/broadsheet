@@ -26,7 +26,7 @@ import {
 import { jsonObjectOf } from '@/lib/endpoint';
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { bodies } from '@/utils/body';
-import { Repository } from '@/domain/repository';
+import { dataServices, services } from '@/domain/services';
 import { feedClassifierCounts } from '@/domain/classifier-counts';
 import { discoverFeed, refreshSource } from '@/domain/scraping/index';
 import { getDatabase } from '@/domain/db/client';
@@ -34,6 +34,7 @@ import { buildOpml, OPML_TYPE, parseOpml } from '@/domain/api/opml';
 import { importFeeds, MAX_IMPORT_FEEDS } from '@/domain/feed-import';
 import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
 import { findTopic } from '@/domain/topics';
+import type { Data } from '@/domain/services';
 import type { Parsed } from '@/lib/endpoint';
 import type { Slice } from '@/lib/api';
 import type { OpmlEntry, OpmlFeed } from '@/domain/api/opml';
@@ -44,7 +45,7 @@ import type {
   FeedChanges,
   FeedStatistics,
   Section,
-} from '@/domain/repository';
+} from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The public origin a request's absolute links are built on. */
@@ -122,10 +123,10 @@ export function createFeedsCollection(
         caller,
         page,
       }): Promise<Response | Slice<Feed>> => {
-        const repo = new Repository(getDatabase());
+        const repo = services();
         const [feeds, sections] = await Promise.all([
-          repo.listFeeds(caller),
-          repo.listSections(caller),
+          repo.models.feeds.listFeeds(caller),
+          repo.subscriptions.listSections(caller),
         ]);
         if (wantsOpml(request)) {
           return opmlResponse({ feeds, sections });
@@ -148,8 +149,8 @@ export function createFeedsCollection(
       },
       handle: async ({ input: { url }, caller }) => {
         const db = getDatabase();
-        const repo = new Repository(db);
-        const typed = await repo.getFeedByUrl(caller, url);
+        const repo = dataServices(db);
+        const typed = await repo.models.feeds.getFeedByUrl(caller, url);
         if (typed) {
           return { feed: typed, created: false };
         }
@@ -160,11 +161,11 @@ export function createFeedsCollection(
             'url: no feed was found at this address.',
           ]);
         }
-        const existing = await repo.getFeedByUrl(caller, found);
+        const existing = await repo.models.feeds.getFeedByUrl(caller, found);
         if (existing) {
           return { feed: existing, created: false };
         }
-        const feed = await repo.addFeed(caller, found);
+        const feed = await repo.models.feeds.addFeed(caller, found);
         if (!feed) {
           throw ApiError.badRequest('The feed could not be added.');
         }
@@ -232,15 +233,15 @@ export function createFeedItem(
         if (id === undefined) {
           return undefined;
         }
-        const repo = new Repository(getDatabase());
-        if (!(await repo.getFeed(caller, id))) {
+        const repo = services();
+        if (!(await repo.models.feeds.getFeed(caller, id))) {
           return undefined;
         }
         await checkSections(repo, caller, requested);
         if (requested.url === undefined) {
-          return repo.updateFeed(caller, id, requested);
+          return repo.models.feeds.updateFeed(caller, id, requested);
         }
-        const current = await repo.getFeed(caller, id);
+        const current = await repo.models.feeds.getFeed(caller, id);
         if (!current) {
           return undefined;
         }
@@ -256,7 +257,7 @@ export function createFeedItem(
           ]);
         }
         const changes = { ...requested, url: address };
-        const taken = await repo.getFeedByUrl(caller, address);
+        const taken = await repo.models.feeds.getFeedByUrl(caller, address);
         if (taken && taken.id !== id) {
           throw new ApiError(
             409,
@@ -269,9 +270,9 @@ export function createFeedItem(
         if (address === current.url) {
           const rest = { ...changes };
           Reflect.deleteProperty(rest, 'url');
-          return repo.updateFeed(caller, id, rest);
+          return repo.models.feeds.updateFeed(caller, id, rest);
         }
-        const updated = await repo.updateFeed(caller, id, changes);
+        const updated = await repo.models.feeds.updateFeed(caller, id, changes);
         if (updated) {
           runtime.runInBackground(
             refreshSource(
@@ -292,7 +293,7 @@ export function createFeedItem(
         const id = parseFeedId(idOf(request));
         if (
           id === undefined ||
-          !(await new Repository(getDatabase()).removeFeed(caller, id))
+          !(await services().subscriptions.removeFeed(caller, id))
         ) {
           throw ApiError.notFound('feed');
         }
@@ -308,11 +309,11 @@ export const feedItem = createFeedItem();
  * person's, naming the member that did.
  */
 async function checkSections(
-  repo: Repository,
+  repo: Data,
   uid: number,
   changes: FeedChanges,
 ): Promise<void> {
-  const sections = await repo.listSections(uid);
+  const sections = await repo.subscriptions.listSections(uid);
   const mine = new Set(sections.map((s) => s.id));
   if (typeof changes.section_id === 'number' && !mine.has(changes.section_id)) {
     throw ApiError.badRequest('The change is not valid.', [
@@ -350,7 +351,7 @@ export function createFeedRefreshes(
     handle: async ({ caller }) => {
       const db = getDatabase();
       const env = runtime.env();
-      const feeds = await new Repository(db).listFeeds(caller);
+      const feeds = await dataServices(db).models.feeds.listFeeds(caller);
       const outcomes = await Promise.all(
         feeds.map(async (feed) =>
           refreshSource(db, env, sourceOf(feed))
@@ -391,7 +392,7 @@ export function createFeedStatistics(
       const id = statisticsId(request);
       return id === undefined
         ? undefined
-        : countedStatistics(new Repository(getDatabase()), caller, id);
+        : countedStatistics(services(), caller, id);
     },
     missing: 'feed',
     view: statisticsResource,
@@ -409,13 +410,13 @@ export type CountedStatistics = FeedStatistics & {
 
 /** The statistics of one of the person's feeds with its classifier counts. */
 async function countedStatistics(
-  repo: Repository,
+  repo: Data,
   uid: number,
   id: number,
 ): Promise<CountedStatistics | undefined> {
   const [feed, stats] = await Promise.all([
-    repo.getFeed(uid, id),
-    repo.feedStatistics(uid, id),
+    repo.models.feeds.getFeed(uid, id),
+    repo.models.feeds.feedStatistics(uid, id),
   ]);
   if (!feed || !stats) {
     return undefined;
@@ -583,11 +584,7 @@ export function createFeedImports(
           },
         });
       }
-      const summary = await importFeeds(
-        new Repository(db),
-        caller,
-        input.feeds,
-      );
+      const summary = await importFeeds(dataServices(db), caller, input.feeds);
       // eslint-disable-next-line functional/no-loop-statements -- each feed starts its own background refresh in turn; nothing is collected
       for (const feed of summary.feeds.slice(0, FIRST_FETCHES)) {
         runtime.runInBackground(
@@ -651,13 +648,15 @@ export function createFeedRetries(
       caller,
     }): Promise<CountedStatistics | undefined> => {
       const id = statisticsId(request);
-      const repo = new Repository(getDatabase());
+      const repo = services();
       const feed =
-        id === undefined ? undefined : await repo.getFeed(caller, id);
+        id === undefined
+          ? undefined
+          : await repo.models.feeds.getFeed(caller, id);
       if (!feed) {
         return undefined;
       }
-      await repo.clearFailures(feed.source_id);
+      await repo.sources.clearFailures(feed.source_id);
       const outcome = await refreshSource(
         getDatabase(),
         runtime.env(),
@@ -743,10 +742,14 @@ export function createFeedMoves(
       invalid: 'The move is not valid.',
     },
     handle: async ({ input, caller }) => {
-      const repo = new Repository(getDatabase());
+      const repo = services();
       await checkSections(repo, caller, { section_id: input.section_id });
       return {
-        moved: await repo.moveFeeds(caller, input.feed_ids, input.section_id),
+        moved: await repo.models.feeds.moveFeeds(
+          caller,
+          input.feed_ids,
+          input.section_id,
+        ),
       };
     },
     headers: { 'Cache-Control': 'no-store' },
@@ -789,7 +792,7 @@ export function createFeedRemovals(
       invalid: 'The removal is not valid.',
     },
     handle: async ({ input, caller }) => ({
-      removed: await new Repository(getDatabase()).removeFeeds(caller, input),
+      removed: await services().subscriptions.removeFeeds(caller, input),
     }),
     headers: { 'Cache-Control': 'no-store' },
   });

@@ -21,7 +21,7 @@ import { verdict } from '@/domain/render/tiers';
 import { askPrompt, PROMPT_BATCH } from '@/domain/prompts';
 import { inScope, matchesRule } from '@/domain/rules';
 import { budget } from '@/domain/api/usage';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { runtime } from '@/lib/cloudflare';
 import { signatureHeaders } from '@/domain/outbound/signature';
 import {
@@ -35,9 +35,10 @@ import {
 import { fetchCapped } from '@/domain/outbound/safe-fetch';
 import { errorMessage, logError } from '@/utils/log';
 import { systemClock } from '@/utils/clock';
+import type { Data } from '@/domain/services';
 import type { PushPayload, PushTransport } from '@/lib/push';
 import type { SafeFetcher } from '@/domain/outbound/safe-fetch';
-import type { User } from '@/domain/repository';
+import type { User } from '@/domain/shapes';
 import type { Verdict } from '@/domain/render/tiers';
 import type { WebhookEvent } from '@/domain/outbound';
 import type {
@@ -436,10 +437,10 @@ export async function notifyNewStories(
   if (!stillActive(await notifications.lastSeen(userId), edition)) {
     return totals;
   }
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   const [training, user] = await Promise.all([
-    repo.listClassifiers(userId),
-    repo.getUser(userId),
+    repo.filters.listClassifiers(userId),
+    repo.identity.getUser(userId),
   ]);
   const delivery: Delivery = {
     env,
@@ -509,7 +510,7 @@ export async function notifyNewStories(
  */
 export async function promptMatches(
   env: NotifyEnvironment,
-  repo: Repository,
+  repo: Data,
   userId: number,
   rule: NotificationRule,
   followed: readonly FollowedStory[],
@@ -538,7 +539,7 @@ export async function promptMatches(
           left,
         };
         try {
-          await repo.recordUsage(userId, 'classifier');
+          await repo.assistant.recordUsage(userId, 'classifier');
         } catch (error) {
           logError({
             event: 'notification.prompt.failed',

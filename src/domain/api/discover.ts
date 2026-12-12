@@ -30,8 +30,7 @@ import {
 } from '@/domain/discover';
 import { isMember } from '@/domain/members';
 import { isObject } from '@/domain/json';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { Api, ApiError } from '@/lib/api';
 import { paging } from '@/lib/api/paging';
 import { appOrigins, runtime } from '@/lib/cloudflare';
@@ -43,7 +42,7 @@ import type {
   RankedSource,
   TrendingKind,
   User,
-} from '@/domain/repository';
+} from '@/domain/shapes';
 
 const PARSE_RECOMMENDATION_PATTERN = /^https?:\/\/\S+$/iu;
 
@@ -134,7 +133,7 @@ export function createTrendingFeeds(
     handle: async ({ caller: uid, request }) => {
       const { kind, days, limit } = trendingQuery(request);
       return {
-        items: await new Repository(getDatabase()).trendingSites(
+        items: await services().models.reading.trendingSites(
           uid,
           kind,
           days,
@@ -463,9 +462,7 @@ export function createRecommendationsCollection(
           throw ApiError.forbidden('Only a curator sees those.');
         }
         return {
-          items: await new Repository(getDatabase()).listRecommendations(
-            status,
-          ),
+          items: await services().subscriptions.listRecommendations(status),
         };
       },
     })
@@ -480,7 +477,7 @@ export function createRecommendationsCollection(
       headers: { 'Cache-Control': 'no-store' },
       view: recommendationResource,
       handle: async ({ input, caller: user }) =>
-        new Repository(getDatabase()).addRecommendation(user.id, input),
+        services().subscriptions.addRecommendation(user.id, input),
     });
 }
 
@@ -523,7 +520,7 @@ export function createRecommendationItem(
       const id = parseFeedId(idOf(request));
       return id === undefined
         ? undefined
-        : new Repository(getDatabase()).decideRecommendation(id, status);
+        : services().subscriptions.decideRecommendation(id, status);
     },
   });
 }

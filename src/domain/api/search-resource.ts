@@ -8,7 +8,7 @@
 
 import { MAX_QUERY_LENGTH } from '@/domain/api/article-resource';
 import { parseFeedId, rfc3339 } from '@/domain/api/feed-resource';
-import type { SavedSearch } from '@/domain/repository';
+import type { SavedSearch } from '@/domain/shapes';
 
 /** A saved search as the API shows it. Absent members are unknown, never null. */
 export interface SearchResource {

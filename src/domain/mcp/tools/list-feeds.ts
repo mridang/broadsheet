@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { feedResource } from '@/domain/api/feed-resource';
 import { sectionResource } from '@/domain/api/section-resource';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -40,12 +40,12 @@ export class ListFeedsTool extends JsonTool<'list_feeds', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     const [feeds, sections, unread, monthly] = await Promise.all([
-      repo.listFeeds(uid),
-      repo.listSections(uid),
-      include_counts ? repo.unreadCounts(uid) : undefined,
-      include_counts ? repo.storiesPerMonth(uid) : undefined,
+      repo.models.feeds.listFeeds(uid),
+      repo.subscriptions.listSections(uid),
+      include_counts ? repo.models.reading.unreadCounts(uid) : undefined,
+      include_counts ? repo.models.feeds.storiesPerMonth(uid) : undefined,
     ]);
     // The full header of every feed is long; get_feed has it for one.
     return {

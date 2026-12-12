@@ -8,10 +8,11 @@ import {
   readAnswer,
   scorePrompts,
 } from '@/domain/prompts';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import { fixtureEnv } from './fixtures';
+import type { Data } from '@/domain/services';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 
 const DAY = '2026-11-01';
@@ -43,17 +44,24 @@ const ai = (answer?: (q: string) => { response: string }) => {
   return { env: fixtureEnv({ AI: { run } }), run };
 };
 
-let repo: Repository;
+let repo: Data;
 let uid: number;
 let feedId: number;
 
 beforeEach(async () => {
-  repo = new Repository(createDatabase(sqliteD1(...APP_MIGRATIONS).d1));
-  const owner = await repo.upsertUser({ sub: 'g', email: 'a@b.c' });
+  repo = dataServices(createDatabase(sqliteD1(...APP_MIGRATIONS).d1));
+  const owner = await repo.identity.upsertUser({ sub: 'g', email: 'a@b.c' });
   uid = owner.id;
-  const feed = (await repo.addFeed(uid, 'https://x.test/rss', 'X'))!;
+  const feed = (await repo.models.feeds.addFeed(
+    uid,
+    'https://x.test/rss',
+    'X',
+  ))!;
   feedId = feed.id;
-  await repo.writeEdition(feed.source_id, DAY, [item(1), item(2)]);
+  await repo.models.reading.writeEdition(feed.source_id, DAY, [
+    item(1),
+    item(2),
+  ]);
 });
 
 describe('promptQuestion', () => {
@@ -92,20 +100,24 @@ describe('scorePrompts', () => {
 
   it('asks the model about each story and keeps the matches', async () => {
     const { env, run } = ai();
-    const { classifier } = await repo.addClassifier(uid, {
+    const { classifier } = await repo.filters.addClassifier(uid, {
       kind: 'prompt',
       value: 'systems languages',
       score: 1,
     });
     expect(await scorePrompts(env, repo, uid, DAY)).toBe(2);
     expect(run).toHaveBeenCalledWith(PROMPT_MODEL, expect.anything());
-    const matches = await repo.promptMatches(uid);
+    const matches = await repo.filters.promptMatches(uid);
     expect([...matches.values()]).toEqual([new Set([classifier.id])]);
   });
 
   it('asks about a story once', async () => {
     const { env, run } = ai();
-    await repo.addClassifier(uid, { kind: 'prompt', value: 'p', score: 1 });
+    await repo.filters.addClassifier(uid, {
+      kind: 'prompt',
+      value: 'p',
+      score: 1,
+    });
     await scorePrompts(env, repo, uid, DAY);
     run.mockClear();
     expect(await scorePrompts(env, repo, uid, DAY)).toBe(0);
@@ -113,24 +125,32 @@ describe('scorePrompts', () => {
   });
 
   it('asks again about a story the model gave no answer for', async () => {
-    await repo.addClassifier(uid, { kind: 'prompt', value: 'p', score: 1 });
+    await repo.filters.addClassifier(uid, {
+      kind: 'prompt',
+      value: 'p',
+      score: 1,
+    });
     await scorePrompts(ai(() => ({ response: '?' })).env, repo, uid, DAY);
     expect(await scorePrompts(ai().env, repo, uid, DAY)).toBe(2);
   });
 
   it('keeps going when the model fails', async () => {
-    await repo.addClassifier(uid, { kind: 'prompt', value: 'p', score: 1 });
+    await repo.filters.addClassifier(uid, {
+      kind: 'prompt',
+      value: 'p',
+      score: 1,
+    });
     const { env } = ai(() => {
       throw new Error('down');
     });
     expect(await scorePrompts(env, repo, uid, DAY)).toBe(2);
-    const matches = await repo.promptMatches(uid);
+    const matches = await repo.filters.promptMatches(uid);
     expect(matches.size).toBe(0);
   });
 
   it('asks nothing about stories outside the prompt’s feed', async () => {
     const { env, run } = ai();
-    await repo.addClassifier(uid, {
+    await repo.filters.addClassifier(uid, {
       kind: 'prompt',
       value: 'p',
       score: 1,
@@ -142,9 +162,13 @@ describe('scorePrompts', () => {
 
   it('stops at the daily budget', async () => {
     for (let index = 0; index < 499; index++) {
-      await repo.recordUsage(uid, 'classifier');
+      await repo.assistant.recordUsage(uid, 'classifier');
     }
-    await repo.addClassifier(uid, { kind: 'prompt', value: 'p', score: 1 });
+    await repo.filters.addClassifier(uid, {
+      kind: 'prompt',
+      value: 'p',
+      score: 1,
+    });
     expect(await scorePrompts(ai().env, repo, uid, DAY)).toBe(1);
   });
 });

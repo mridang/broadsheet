@@ -14,10 +14,9 @@ import { Api, ApiError } from '@/lib/api';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parentIdOf } from '@/domain/api/answers';
 import { parseFeedId } from '@/domain/api/feed-resource';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type { SimilarSource, SourceSuggestion } from '@/domain/repository';
+import type { SimilarSource, SourceSuggestion } from '@/domain/shapes';
 
 /** How many suggestions a list holds at most. */
 export const MAX_SUGGESTIONS = 10;
@@ -58,7 +57,7 @@ export function createSuggestionsCollection(
     list: true,
     headers: { 'Cache-Control': 'private, no-cache' },
     handle: async ({ caller }) => {
-      const suggestions = await new Repository(getDatabase()).suggestSources(
+      const suggestions = await services().models.feeds.suggestSources(
         caller.uid,
         MAX_SUGGESTIONS,
       );
@@ -125,7 +124,7 @@ export function createSimilarFeeds(
       if (id === undefined) {
         throw ApiError.notFound('feed');
       }
-      const all = await new Repository(getDatabase()).similarSources(
+      const all = await services().models.feeds.similarSources(
         caller.uid,
         id,
         MAX_SIMILAR_SOURCES,

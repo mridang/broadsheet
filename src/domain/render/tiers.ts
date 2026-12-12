@@ -11,7 +11,10 @@
  */
 import { regexProblem } from '@/domain/rules';
 import { foldText, relativeTime, truncate } from '@/domain/intl';
-import type { Article } from '@/domain/repository';
+import type { articles } from '@/domain/db/schema';
+
+/** A stored article row. */
+type Article = typeof articles.$inferSelect;
 
 const WORDY_PATTERN = /[\p{L}\p{N}\p{M}_]/u;
 const HOST_OF_PATTERN = /^www\./u;

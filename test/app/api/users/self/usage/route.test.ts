@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { DAILY_LIMITS } from '@/domain/assistant';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -13,11 +13,12 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 
 const { GET } = await import('@/app/api/users/self/usage/route');
 
 let restore: () => void;
-let repo: Repository;
+let repo: Data;
 let auth: Record<string, string>;
 
 async function cookieFor(uid: number): Promise<Record<string, string>> {
@@ -34,7 +35,7 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  repo = new Repository(createDatabase(made.d1));
+  repo = dataServices(createDatabase(made.d1));
   auth = await cookieFor(7);
 });
 
@@ -45,7 +46,7 @@ const usage = async () =>
 
 describe('GET /api/users/self/usage', () => {
   it('answers 200 with today’s budgets', async () => {
-    await repo.recordUsage(7, 'answer');
+    await repo.assistant.recordUsage(7, 'answer');
     const res = await usage();
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
@@ -56,7 +57,7 @@ describe('GET /api/users/self/usage', () => {
   });
 
   it('includes the AI classifier budget', async () => {
-    await repo.recordUsage(7, 'classifier');
+    await repo.assistant.recordUsage(7, 'classifier');
     const res = await usage();
     expect(await res.json()).toMatchObject({
       classifiers: { used: 1, limit: DAILY_LIMITS.classifier },
@@ -64,7 +65,7 @@ describe('GET /api/users/self/usage', () => {
   });
 
   it('counts only the caller’s questions', async () => {
-    await repo.recordUsage(8, 'answer');
+    await repo.assistant.recordUsage(8, 'answer');
     const res = await usage();
     expect(await res.json()).toMatchObject({
       answers: { used: 0 },

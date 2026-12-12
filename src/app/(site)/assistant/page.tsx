@@ -13,8 +13,7 @@ import { DeleteConversationButton } from '@/app/(site)/assistant/_components/del
 import { conversationResource } from '@/domain/api/conversation-resource';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { starterQuestions } from '@/domain/assistant';
-import { getDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
@@ -41,22 +40,24 @@ export default async function AssistantPage({
   if (!user) {
     redirect('/login');
   }
-  const repo = new Repository(getDatabase());
+  const repo = services();
   const query = await searchParams;
   const id = parseFeedId(query.c ?? '');
   const open =
-    id === undefined ? undefined : await repo.getConversation(user.id, id);
-  const turns = open ? await repo.listMessages(open.id) : [];
+    id === undefined
+      ? undefined
+      : await repo.assistant.getConversation(user.id, id);
+  const turns = open ? await repo.assistant.listMessages(open.id) : [];
   const current = open
     ? conversationResource(
         open,
         turns,
-        await repo.articleTitles(turns.flatMap((t) => t.citations)),
+        await repo.articles.articleTitles(turns.flatMap((t) => t.citations)),
       )
     : undefined;
   const [past, summary] = await Promise.all([
-    repo.listConversations(user.id),
-    repo.archiveSummary(user.id),
+    repo.assistant.listConversations(user.id),
+    repo.models.reading.archiveSummary(user.id),
   ]);
   return (
     <div className="max-w-3xl">

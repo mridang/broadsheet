@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -19,11 +19,12 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 
 const { PATCH } = await import('@/app/api/feeds/recommendations/[id]/route');
 
 let restore: () => void;
-let repo: Repository;
+let repo: Data;
 /** The Cookie header of the signed-in caller; empty for a signed-out one. */
 interface CallerCookie {
   [name: string]: string;
@@ -51,7 +52,7 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  repo = new Repository(createDatabase(made.d1));
+  repo = dataServices(createDatabase(made.d1));
   auth = await cookieFor(7);
 });
 
@@ -72,7 +73,7 @@ const decide = async (id: string | number, body: string) =>
 
 describe('PATCH /api/feeds/recommendations/:id', () => {
   it('lets a curator approve a recommendation', async () => {
-    const r = await repo.addRecommendation(8, {
+    const r = await repo.subscriptions.addRecommendation(8, {
       url: 'https://a',
       description: 'd',
     });
@@ -82,7 +83,7 @@ describe('PATCH /api/feeds/recommendations/:id', () => {
   });
 
   it('answers 403 to someone who is not a curator', async () => {
-    const r = await repo.addRecommendation(8, {
+    const r = await repo.subscriptions.addRecommendation(8, {
       url: 'https://a',
       description: 'd',
     });

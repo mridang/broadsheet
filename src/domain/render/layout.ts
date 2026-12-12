@@ -16,7 +16,7 @@ import {
 import { matchTier } from '@/domain/titles';
 import { isObject } from '@/domain/json';
 import type { Classifiable, Tier, Training } from '@/domain/render/tiers';
-import type { Article, Feed } from '@/domain/repository';
+import type { Article, Feed } from '@/domain/shapes';
 
 /** One story as the paper prints it. */
 export interface LaidStory {

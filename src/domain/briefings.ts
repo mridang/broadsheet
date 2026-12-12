@@ -22,15 +22,17 @@ import {
   selectStories,
   wordCount,
 } from '@/domain/briefing';
-import { Repository, sectionAndDescendants } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
+import { sectionAndDescendants } from '@/domain/shapes';
 import { formatEdition, hostOf, matches, verdict } from '@/domain/render/tiers';
+import type { Data } from '@/domain/services';
 import type {
   Candidate,
   Choice,
   CustomSection,
   GlobalSection,
 } from '@/domain/briefing';
-import type { Article, Preferences, StoredBriefing } from '@/domain/repository';
+import type { Article, Preferences, StoredBriefing } from '@/domain/shapes';
 import type { Training } from '@/domain/render/tiers';
 import type { Database } from '@/domain/db/client';
 
@@ -260,22 +262,22 @@ export interface Entry {
  * stories and those at addresses in `covered` are left out.
  */
 export async function toCandidates(
-  repo: Repository,
+  repo: Data,
   readerId: number,
   entries: readonly Entry[],
   monthStart: string,
   covered: ReadonlySet<string> = new Set(),
 ): Promise<Candidate[]> {
   const [training, reads, readSources] = await Promise.all([
-    repo.listClassifiers(readerId),
-    repo.readState(readerId),
-    repo.readSourceIds(readerId),
+    repo.filters.listClassifiers(readerId),
+    repo.models.reading.readState(readerId),
+    repo.models.reading.readSourceIds(readerId),
   ]);
   const kept = entries.filter(
     ({ article }) =>
       !covered.has(article.url) && verdict(article, training) >= 0,
   );
-  const monthly = await repo.sourceCounts(
+  const monthly = await repo.articles.sourceCounts(
     kept.map(({ article }) => article.source_id),
     monthStart,
   );
@@ -321,7 +323,7 @@ export function clusterEntries(list: readonly Article[]): Entry[] {
 
 /** The addresses of the stories these stored story lists covered. */
 export async function coveredUrls(
-  repo: Repository,
+  repo: Data,
   stored: readonly (string | null | undefined)[],
 ): Promise<Set<string>> {
   const ids = stored.flatMap((s) =>
@@ -330,13 +332,13 @@ export async function coveredUrls(
   if (ids.length === 0) {
     return new Set();
   }
-  const articles = await repo.articlesByIds(ids);
+  const articles = await repo.articles.articlesByIds(ids);
   return new Set(articles.map((a) => a.url));
 }
 
 /** The source ids a briefing reads: all, or one section's and its nested ones'. */
 async function sourcesFor(
-  repo: Repository,
+  repo: Data,
   userId: number,
   sources: string,
 ): Promise<number[] | undefined> {
@@ -344,9 +346,9 @@ async function sourcesFor(
   if (!m) {
     return undefined;
   }
-  const sections = await repo.listSections(userId);
+  const sections = await repo.subscriptions.listSections(userId);
   const ids = sectionAndDescendants(sections, Number(m[1]));
-  const feeds = await repo.listFeeds(userId);
+  const feeds = await repo.models.feeds.listFeeds(userId);
   return feeds
     .filter((f) => f.section_id !== null && ids.has(f.section_id))
     .map((f) => f.source_id);
@@ -354,7 +356,7 @@ async function sourcesFor(
 
 /** The stories for the keyword and site-wide sections. */
 async function extraSections(
-  repo: Repository,
+  repo: Data,
   userId: number,
   prefs: Preferences,
   since: string,
@@ -368,7 +370,11 @@ async function extraSections(
           return [];
         }
         // A phrase search first, then every word of three letters or more.
-        const phrase = await repo.searchSince(userId, prompt, since);
+        const phrase = await repo.models.feeds.searchSince(
+          userId,
+          prompt,
+          since,
+        );
         const words = prompt
           .split(EXTRA_SECTIONS_PATTERN)
           .filter((w) => w.length >= 3);
@@ -376,7 +382,11 @@ async function extraSections(
           [
             key,
             phrase.length === 0 && words.length > 0
-              ? await repo.searchSince(userId, words.join(' '), since)
+              ? await repo.models.feeds.searchSince(
+                  userId,
+                  words.join(' '),
+                  since,
+                )
               : phrase,
           ],
         ];
@@ -386,9 +396,11 @@ async function extraSections(
   const want = (key: GlobalSection) => sectionOn(key, prefs);
   const any = GLOBAL_SECTIONS.some((key) => want(key));
   const [read, saved, shared] = await Promise.all([
-    any ? repo.popularArticles('reads', since, 12) : [],
-    any ? repo.popularArticles('saves', since, 12) : [],
-    want('global_shared') ? repo.popularArticles('shares', since, 12) : [],
+    any ? repo.models.reading.popularArticles('reads', since, 12) : [],
+    any ? repo.models.reading.popularArticles('saves', since, 12) : [],
+    want('global_shared')
+      ? repo.models.reading.popularArticles('shares', since, 12)
+      : [],
   ]);
   const savedIds = new Set(saved.map((s) => s.article.id));
   const global: [GlobalSection, Article[]][] = [
@@ -429,8 +441,8 @@ export async function writeScheduledBriefing(
   localDate: string,
   now: Date = new Date(),
 ): Promise<Written> {
-  const repo = new Repository(db);
-  const prefs = await repo.getPreferences(userId);
+  const repo = dataServices(db);
+  const prefs = await repo.preferences.get(userId);
   const start = new Date(
     now.getTime() - LOOKBACK_HOURS[prefs.briefing_frequency] * 3_600_000,
   );
@@ -438,9 +450,13 @@ export async function writeScheduledBriefing(
   const sources = await sourcesFor(repo, userId, prefs.briefing_sources);
   const covered = await coveredUrls(
     repo,
-    await repo.briefedSince(userId, since, { slot, date: localDate }),
+    await repo.editions.briefedSince(userId, since, { slot, date: localDate }),
   );
-  const articles = await repo.briefingArticles(userId, since, sources);
+  const articles = await repo.models.feeds.briefingArticles(
+    userId,
+    since,
+    sources,
+  );
   const monthStart = new Date(now.getTime() - 30 * 86_400_000)
     .toISOString()
     .slice(0, 10);
@@ -483,9 +499,9 @@ export async function writeScheduledBriefing(
       skipped: 'Too few stories.',
     };
   }
-  const previous = await repo.findBriefing(userId, slot, localDate);
+  const previous = await repo.editions.findBriefing(userId, slot, localDate);
   const composed = await composeBriefing(env, picks, prefs, localDate);
-  const briefing = await repo.saveBriefing({
+  const briefing = await repo.editions.saveBriefing({
     user_id: userId,
     slot,
     local_date: localDate,

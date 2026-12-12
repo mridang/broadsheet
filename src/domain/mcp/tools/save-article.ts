@@ -15,7 +15,7 @@ import {
   MAX_HIGHLIGHTS,
   MAX_NOTE,
 } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -58,18 +58,22 @@ export class SaveArticleTool extends JsonTool<'save_article', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
-    const before = await repo.getSave(uid, article_id);
+    const repo = dataServices(db);
+    const before = await repo.models.reading.getSave(uid, article_id);
     const input = checked(
       parseSaveInput(tags ? { tags } : { tags: before?.tags ?? [] }),
     );
-    const saved = await repo.saveArticle(uid, article_id, input.tags);
+    const saved = await repo.models.reading.saveArticle(
+      uid,
+      article_id,
+      input.tags,
+    );
     if (!saved) {
       throw new ToolFailureError('There is no such article.');
     }
     const story =
       notes !== undefined || highlights !== undefined
-        ? await repo.annotateSave(uid, article_id, {
+        ? await repo.models.reading.annotateSave(uid, article_id, {
             ...(notes === undefined ? {} : { notes: notes?.trim() || null }),
             ...(highlights === undefined ? {} : { highlights }),
           })

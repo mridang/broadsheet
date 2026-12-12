@@ -18,7 +18,7 @@ import { RateLimiter } from '@/utils/limit';
 import { systemClock } from '@/utils/clock';
 import type { RateLimit, RateLimitStore } from '@/utils/limit';
 import type { Clock } from '@/utils/clock';
-import type { User } from '@/domain/repository';
+import type { User } from '@/domain/shapes';
 
 /** The largest request body, in bytes. An import page is the biggest legitimate message and fits easily. */
 export const MAX_BODY_BYTES = 1_048_576;

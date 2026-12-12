@@ -9,7 +9,8 @@ import { z } from 'zod';
 import { articleResource } from '@/domain/api/article-resource';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { rank } from '@/domain/render/tiers';
-import { Repository, sectionPath } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
+import { sectionPath } from '@/domain/shapes';
 import { todayEdition } from '@/domain/scraping/index';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -42,13 +43,13 @@ export class ReadPaperTool extends JsonTool<'read_paper', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     const [feeds, sections, editions, training, reads] = await Promise.all([
-      repo.listFeeds(uid),
-      repo.listSections(uid),
-      repo.listEditions(uid),
-      repo.listClassifiers(uid),
-      repo.readState(uid),
+      repo.models.feeds.listFeeds(uid),
+      repo.subscriptions.listSections(uid),
+      repo.models.feeds.listEditions(uid),
+      repo.filters.listClassifiers(uid),
+      repo.models.reading.readState(uid),
     ]);
     const edition =
       date && editions.includes(date) ? date : (editions[0] ?? todayEdition());
@@ -66,7 +67,7 @@ export class ReadPaperTool extends JsonTool<'read_paper', typeof SCHEMA> {
               ? null
               : (names.get(feed.section_id) ?? null),
           stories: rank(
-            await repo.sourceArticles(feed.source_id, edition),
+            await repo.articles.sourceArticles(feed.source_id, edition),
             training,
           )
             .filter((a) => !reads.ids.has(a.id) && !reads.urls.has(a.url))

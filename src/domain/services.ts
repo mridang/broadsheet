@@ -9,10 +9,12 @@
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { AuthService } from '@/domain/auth/service';
 import { getDatabase } from '@/domain/db/client';
+import { dataServices } from '@/domain/data';
 import type { Database } from '@/domain/db/client';
+import type { Data } from '@/domain/data';
 
 /** The services of the app. */
-export interface Services {
+export interface Services extends Data {
   /** Sign-in, sessions and the OAuth server. */
   readonly auth: AuthService;
 }
@@ -40,7 +42,7 @@ function build(env: CloudflareEnv, db: Database): Services {
     origins: appOrigins,
     fetcher: async (input, init) => fetch(input, init),
   });
-  return { auth };
+  return { auth, ...dataServices(db) };
 }
 
 /**
@@ -59,3 +61,5 @@ export function services(): Services {
   built.set(env, made);
   return made;
 }
+
+export { dataServices, type Data } from '@/domain/data';

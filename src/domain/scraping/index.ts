@@ -9,7 +9,7 @@
  */
 import { z } from 'zod';
 
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/data';
 import { errorMessage, logInfo, logWarn } from '@/utils/log';
 import {
   articleText,
@@ -40,8 +40,9 @@ import {
   pageIcons,
 } from '@/domain/scraping/icons';
 import { needsSubscription, subscribeToHub } from '@/domain/websub';
+import type { Data } from '@/domain/data';
 import type { IconFetcher } from '@/domain/scraping/icons';
-import type { Source } from '@/domain/repository';
+import type { Source } from '@/domain/shapes';
 import type {
   FeedDetails,
   ScrapedItem,
@@ -319,7 +320,7 @@ export async function scrapeSource(
   random: () => number = Math.random,
   rediscover = true,
 ): Promise<ScrapeResult> {
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   const started = Date.now();
   const took = () => ({ durationMs: Date.now() - started });
   const conditional =
@@ -334,11 +335,14 @@ export async function scrapeSource(
     throw new Error(FETCH_FAILED);
   });
   const id = answer.movedTo
-    ? await repo.moveSource(source.id, answer.movedTo)
+    ? await repo.models.feeds.moveSource(source.id, answer.movedTo)
     : source.id;
   const nextFetch = async () => nextFetchMinutes(repo, id, random);
   if (answer.status === 304) {
-    await repo.recordFetch(id, { nextFetch: await nextFetch(), ...took() });
+    await repo.sources.recordFetch(id, {
+      nextFetch: await nextFetch(),
+      ...took(),
+    });
     return { articles: 0 };
   }
   if (answer.status !== 200) {
@@ -350,7 +354,7 @@ export async function scrapeSource(
     if (rediscover && answer.status !== 429 && !source.last_fetched_at) {
       const found = await discoverFeed(new URL('/', source.url).href, false);
       if (found && found !== source.url) {
-        const moved = await repo.moveSource(id, found);
+        const moved = await repo.models.feeds.moveSource(id, found);
         return scrapeSource(
           db,
           env,
@@ -361,7 +365,7 @@ export async function scrapeSource(
         );
       }
     }
-    await repo.recordFetch(id, {
+    await repo.sources.recordFetch(id, {
       error,
       retryAfter: answer.retryAfter,
       ...took(),
@@ -371,13 +375,13 @@ export async function scrapeSource(
   const xml = answer.body;
   if (!isFeed(xml)) {
     const error = 'The address is not a feed.';
-    await repo.recordFetch(id, { error, ...took() });
+    await repo.sources.recordFetch(id, { error, ...took() });
     return { articles: 0, failed: error };
   }
   const url = answer.movedTo ?? source.url;
   const articles = await ingest(db, env, id, url, xml, edition);
   await keepPushing(db, id, webSubLinks(xml, answer.link ?? null, url));
-  await repo.recordFetch(id, {
+  await repo.sources.recordFetch(id, {
     etag: answer.etag?.slice(0, 255) ?? null,
     lastModified: answer.lastModified,
     ...took(),
@@ -392,12 +396,12 @@ export async function scrapeSource(
  * while anyone is notified of its stories.
  */
 async function nextFetchMinutes(
-  repo: Repository,
+  repo: Data,
   id: number,
   random: () => number,
   maxAge?: number,
 ): Promise<number> {
-  const activity = await repo.sourceActivity(id);
+  const activity = await repo.models.reading.sourceActivity(id);
   const minutes =
     maxAge ?? withJitter(fetchIntervalMinutes(activity), random());
   return activity.notified
@@ -418,16 +422,16 @@ async function ingest(
   edition: string,
   prune = true,
 ): Promise<number> {
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   const parsed = distinctStories(parseFeed(xml, url).items);
   const details = feedDetails(xml, url);
-  await repo.recordDetails(
+  await repo.sources.recordDetails(
     id,
     { ...details, icon: await siteIcon(details, url) },
     feedHeader(xml),
   );
   const items = await resolveNames(env, await enrich(parsed));
-  await repo.writeEdition(id, edition, items, prune);
+  await repo.models.reading.writeEdition(id, edition, items, prune);
   return items.length;
 }
 
@@ -441,7 +445,7 @@ async function keepPushing(
   id: number,
   links: WebSubLinks,
 ): Promise<void> {
-  const source = await new Repository(db).sourceById(id);
+  const source = await dataServices(db).sources.sourceById(id);
   if (!source || !links.hub || !links.self) {
     return;
   }
@@ -483,8 +487,8 @@ export async function acceptPush(
   edition: string = todayEdition(),
   random: () => number = Math.random,
 ): Promise<PushResult> {
-  const repo = new Repository(db);
-  const source = await repo.sourceById(sourceId);
+  const repo = dataServices(db);
+  const source = await repo.sources.sourceById(sourceId);
   if (!source?.websub_secret) {
     return 'unknown';
   }
@@ -497,7 +501,7 @@ export async function acceptPush(
     return 'accepted';
   }
   await ingest(db, env, sourceId, source.url, xml, edition, false);
-  await repo.recordFetch(sourceId, {
+  await repo.sources.recordFetch(sourceId, {
     durationMs: Date.now() - started,
     nextFetch: await nextFetchMinutes(repo, sourceId, random),
   });
@@ -519,7 +523,7 @@ export async function refreshSource(
     const result = await scrapeSource(db, env, source, edition);
     return { ok: !result.failed, n: result.articles };
   } catch (error) {
-    await new Repository(db).recordFetch(source.id, {
+    await dataServices(db).sources.recordFetch(source.id, {
       error: error instanceof Error ? error.message : FETCH_FAILED,
       durationMs: Date.now() - started,
     });
@@ -592,7 +596,7 @@ export async function withText<
   const image = article.image
     ? undefined
     : ogImage(page, article.url) || undefined;
-  await new Repository(db).setBodyText(article.id, bodyText, image);
+  await dataServices(db).articles.setBodyText(article.id, bodyText, image);
   return { ...article, body_text: bodyText, ...(image ? { image } : {}) };
 }
 
@@ -667,13 +671,13 @@ export async function backfillRecent(
   env: CloudflareEnv,
   days = 7,
 ): Promise<{ filled: number }> {
-  const repo = new Repository(db);
-  const allSources = await repo.allSources();
+  const repo = dataServices(db);
+  const allSources = await repo.models.feeds.allSources();
   const sources = allSources.filter((s) => isHnFeed(s.url));
   const filled = await sources.reduce<Promise<number>>(
     async (previousSources, source) => {
       const before = await previousSources;
-      const have = new Set(await repo.editionsForSource(source.id));
+      const have = new Set(await repo.articles.editionsForSource(source.id));
       return Array.from({ length: days }, (_, index) => index + 1).reduce<
         Promise<number>
       >(async (previousDays, index) => {
@@ -686,7 +690,7 @@ export async function backfillRecent(
           return count;
         }
         const items = await resolveNames(env, await enrich(found));
-        await repo.writeEdition(source.id, date, items);
+        await repo.models.reading.writeEdition(source.id, date, items);
         logInfo({
           event: 'backfill.day',
           source: source.id,

@@ -16,7 +16,7 @@ import {
 import { answerTurn } from '@/domain/assistant-tools';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id } from '@/domain/mcp/tools/support';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -52,11 +52,11 @@ export class AskArchiveTool extends JsonTool<'ask_archive', typeof SCHEMA> {
     if (!asked) {
       throw new ToolFailureError('question: must not be blank.');
     }
-    const repo = new Repository(db);
+    const repo = dataServices(db);
     const conversation =
       conversation_id === undefined
-        ? await repo.addConversation(uid)
-        : await repo.getConversation(uid, conversation_id);
+        ? await repo.assistant.addConversation(uid)
+        : await repo.assistant.getConversation(uid, conversation_id);
     if (!conversation) {
       throw new ToolFailureError('There is no such conversation.');
     }

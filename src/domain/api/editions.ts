@@ -17,11 +17,11 @@ import { idOf } from '@/domain/api/feeds';
 import { issueResource } from '@/domain/api/issue-resource';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
-import { Repository } from '@/domain/repository';
-import { getDatabase } from '@/domain/db/client';
+import { services } from '@/domain/services';
 import { isIssueDate, storedEditionIssue } from '@/domain/issues';
+import type { Data } from '@/domain/services';
 import type { Parse } from '@/lib/endpoint';
-import type { CustomEdition, EditionChanges } from '@/domain/repository';
+import type { CustomEdition, EditionChanges } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { Issue } from '@/domain/issues';
 
@@ -35,14 +35,14 @@ const editionBody =
 
 /** Refuse sections that are not the caller's, as a 400 naming them. */
 async function checkSections(
-  repo: Repository,
+  repo: Data,
   uid: number,
   changes: EditionChanges,
 ): Promise<void> {
   if (!changes.section_ids?.length) {
     return;
   }
-  const sections = await repo.listSections(uid);
+  const sections = await repo.subscriptions.listSections(uid);
   const own = new Set(sections.map((s) => s.id));
   const foreign = changes.section_ids.filter((id) => !own.has(id));
   if (foreign.length > 0) {
@@ -84,9 +84,12 @@ export function createEditionsCollection(
     location: (edition) => `/api/editions/${edition.id}`,
     view: editionResource,
     handle: async ({ input: changes, caller: uid }) => {
-      const repo = new Repository(getDatabase());
+      const repo = services();
       await checkSections(repo, uid, changes);
-      return repo.addCustomEdition(uid, { ...changes, name: changes.name! });
+      return repo.editions.addCustomEdition(uid, {
+        ...changes,
+        name: changes.name!,
+      });
     },
   });
 }
@@ -125,12 +128,12 @@ export function createEditionItem(
         if (id === undefined) {
           return undefined;
         }
-        const repo = new Repository(getDatabase());
-        if (!(await repo.getCustomEdition(uid, id))) {
+        const repo = services();
+        if (!(await repo.editions.getCustomEdition(uid, id))) {
           return undefined;
         }
         await checkSections(repo, uid, changes);
-        return repo.updateCustomEdition(uid, id, changes);
+        return repo.editions.updateCustomEdition(uid, id, changes);
       },
     })
     .on('DELETE', {
@@ -138,7 +141,7 @@ export function createEditionItem(
         const id = parseFeedId(idOf(request));
         if (
           id === undefined ||
-          !(await new Repository(getDatabase()).removeCustomEdition(uid, id))
+          !(await services().editions.removeCustomEdition(uid, id))
         ) {
           throw ApiError.notFound('edition');
         }
@@ -170,8 +173,8 @@ export function createEditionIssueItem(
       if (id === undefined || !isIssueDate(date)) {
         return undefined;
       }
-      const repo = new Repository(getDatabase());
-      return (await repo.getCustomEdition(uid, id))
+      const repo = services();
+      return (await repo.editions.getCustomEdition(uid, id))
         ? storedEditionIssue(repo, id, date)
         : undefined;
     },

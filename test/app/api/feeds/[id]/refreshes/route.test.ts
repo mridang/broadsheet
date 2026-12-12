@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -19,14 +19,15 @@ import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../../domain/auth/auth-test-kit';
+import type { Data } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
 
 /** What the next refresh does: the source it is for, and how it went. */
 let works = true;
 const refreshSource = jest.fn(
   async (db: Database, _env: unknown, source: { id: number }) => {
-    const repo = new Repository(db);
-    await repo.recordFetch(source.id, works ? undefined : 'HTTP 404');
+    const repo = dataServices(db);
+    await repo.sources.recordFetch(source.id, works ? undefined : 'HTTP 404');
     return { ok: works, n: 0 };
   },
 );
@@ -40,7 +41,7 @@ jest.unstable_mockModule('@/domain/scraping/index', () => ({
 const { POST } = await import('@/app/api/feeds/[id]/refreshes/route');
 
 let restore: () => void;
-let repo: Repository;
+let repo: Data;
 let mine: number;
 let sourceId: number;
 /** The Cookie header of the signed-in caller; empty for a signed-out one. */
@@ -59,12 +60,12 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  repo = new Repository(createDatabase(made.d1));
-  const feed = (await repo.addFeed(7, 'https://a.test/feed.xml'))!;
+  repo = dataServices(createDatabase(made.d1));
+  const feed = (await repo.models.feeds.addFeed(7, 'https://a.test/feed.xml'))!;
   mine = feed.id;
   sourceId = feed.source_id;
   for (let n = 0; n < 4; n += 1) {
-    await repo.recordFetch(sourceId, 'timeout');
+    await repo.sources.recordFetch(sourceId, 'timeout');
   }
   auth = {
     cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
@@ -99,7 +100,7 @@ describe('POST /api/feeds/:id/refreshes', () => {
     expect(res.headers.get('content-type')).toBe('application/problem+json');
     const { detail } = await res.json<{ detail: string }>();
     expect(detail).toContain('HTTP 404');
-    const stats = await repo.feedStatistics(7, mine);
+    const stats = await repo.models.feeds.feedStatistics(7, mine);
     expect(stats?.fail_count).toBe(1);
   });
 
@@ -116,7 +117,7 @@ describe('POST /api/feeds/:id/refreshes', () => {
       expect(res.status).toBe(404);
     }
     expect(refreshSource).not.toHaveBeenCalled();
-    const stats = await repo.feedStatistics(7, mine);
+    const stats = await repo.models.feeds.feedStatistics(7, mine);
     expect(stats?.fail_count).toBe(4);
   });
 

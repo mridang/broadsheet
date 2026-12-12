@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { READS } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -36,7 +36,7 @@ export class GetArchiveStatsTool extends JsonTool<
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const stats = await new Repository(db).archiveStats(uid);
+    const stats = await dataServices(db).models.reading.archiveStats(uid);
     return {
       ...stats,
       feeds: stats.feeds.map((f) => ({ ...f, feed_id: String(f.feed_id) })),

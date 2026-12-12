@@ -33,23 +33,32 @@ jest.unstable_mockModule('@/domain/db/client', () => ({
   createDatabase: () => 'db',
 }));
 
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/repository is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/repository', () => ({
-  DEFAULT_PREFERENCES: { briefing_enabled: true },
-  Repository: class {
-    dueSources = async () => [
-      { id: 1, url: 'https://a.test/f', title: 'A' },
-      { id: 2, url: 'https://b.test/f', title: 'B' },
-    ];
-    readerIds = async () => [7, 8];
-    allPreferences = async () => new Map([[8, { briefing_enabled: false }]]);
-    findBriefing = async (user: number, slot: string, date: string) =>
-      written.has(`${user}:${slot}:${date}`) ? { id: 1 } : undefined;
-    allCustomEditions = async () => [{ id: 30, user_id: 7 }];
-    recordFetch = async (id: number, error?: string) => {
-      calls.push(`recordFetch:${id}:${error}`);
-    };
-  },
+// eslint-disable-next-line tslop/no-module-mocking -- @/domain/services is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
+jest.unstable_mockModule('@/domain/services', () => ({
+  dataServices: () => ({
+    models: {
+      feeds: {
+        dueSources: async () => [
+          { id: 1, url: 'https://a.test/f', title: 'A' },
+          { id: 2, url: 'https://b.test/f', title: 'B' },
+        ],
+      },
+    },
+    subscriptions: { readerIds: async () => [7, 8] },
+    preferences: {
+      all: async () => new Map([[8, { briefing_enabled: false }]]),
+    },
+    editions: {
+      findBriefing: async (user: number, slot: string, date: string) =>
+        written.has(`${user}:${slot}:${date}`) ? { id: 1 } : undefined,
+      allCustomEditions: async () => [{ id: 30, user_id: 7 }],
+    },
+    sources: {
+      recordFetch: async (id: number, error?: string) => {
+        calls.push(`recordFetch:${id}:${error}`);
+      },
+    },
+  }),
 }));
 
 // eslint-disable-next-line tslop/no-module-mocking -- @/domain/scraping/index is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
@@ -243,7 +252,7 @@ const {
   dueBriefings,
   isDailyRun,
 } = await import('@/domain/worker-extras');
-const { Repository } = await import('@/domain/repository');
+const { dataServices } = await import('@/domain/services');
 
 /** The cron trigger that fires at `time`, every five minutes. */
 const tick = (time: string): ScheduledController => ({
@@ -565,17 +574,15 @@ describe('FeedImportRun', () => {
 
 describe('dueBriefings', () => {
   it('lists the slots due for each reader with briefings on', async () => {
-    expect(await dueBriefings(new Repository(fakeDb().db), new Date())).toEqual(
-      [
-        { user: 7, slot: 'morning', date: '2026-11-01' },
-        { user: 7, slot: 'evening', date: '2026-11-01' },
-      ],
-    );
+    expect(await dueBriefings(dataServices(fakeDb().db), new Date())).toEqual([
+      { user: 7, slot: 'morning', date: '2026-11-01' },
+      { user: 7, slot: 'evening', date: '2026-11-01' },
+    ]);
   });
 
   it('leaves out a slot already written', async () => {
     written.add('7:morning:2026-11-01');
-    const due = await dueBriefings(new Repository(fakeDb().db), new Date());
+    const due = await dueBriefings(dataServices(fakeDb().db), new Date());
     expect(due.map((d) => d.slot)).toEqual(['evening']);
   });
 });

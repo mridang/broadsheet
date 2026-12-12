@@ -11,7 +11,7 @@ import { DEFAULT_LIMIT, MAX_LIMIT, paging } from '@/lib/api/paging';
 import { verdict } from '@/domain/render/tiers';
 import type { Tier, Training, Verdict } from '@/domain/render/tiers';
 import type { Issue } from '@/domain/issues';
-import type { IssueListing } from '@/domain/repository';
+import type { IssueListing } from '@/domain/shapes';
 import type { Category } from '@/domain/briefing';
 
 /** One story as the issue prints it. */

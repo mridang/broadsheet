@@ -14,7 +14,7 @@ import {
   presetQuestion,
 } from '@/domain/assistant';
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -61,9 +61,12 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  const { source_id } = (await repo.addFeed(7, 'https://a.test/f'))!;
-  await repo.writeEdition(source_id, '2026-10-20', [
+  const repo = dataServices(db);
+  const { source_id } = (await repo.models.feeds.addFeed(
+    7,
+    'https://a.test/f',
+  ))!;
+  await repo.models.reading.writeEdition(source_id, '2026-10-20', [
     {
       url: 'https://x/1',
       title: 'One',
@@ -76,7 +79,7 @@ beforeEach(async () => {
       body_text: 'All about rust.',
     },
   ]);
-  const sourced = await repo.sourceArticles(source_id, '2026-10-20');
+  const sourced = await repo.articles.sourceArticles(source_id, '2026-10-20');
   story = sourced[0]!.id;
   auth = await cookieFor(7);
 });
@@ -171,7 +174,7 @@ describe('POST /api/articles/:id/answers', () => {
 
   it('answers 429 with Retry-After once today’s budget is used up', async () => {
     for (let index = 0; index < DAILY_LIMITS.answer; index++) {
-      await new Repository(db).recordUsage(7, 'answer');
+      await dataServices(db).assistant.recordUsage(7, 'answer');
     }
     const res = await ask(story, '{"question":"Q"}');
     expect(res.status).toBe(429);

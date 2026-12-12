@@ -16,7 +16,7 @@ import { isMember } from '@/domain/members';
 import { isObject } from '@/domain/json';
 import { INTELLIGENCE } from '@/domain/render/tiers';
 import type { Category } from '@/domain/briefing';
-import type { Preferences } from '@/domain/repository';
+import type { Preferences } from '@/domain/shapes';
 
 const BRIEFING_CHANGES_PATTERN = /^(all|section:[1-9]\d{0,14})$/u;
 const SOURCE_SECTION_PATTERN = /^section:([1-9]\d*)$/u;

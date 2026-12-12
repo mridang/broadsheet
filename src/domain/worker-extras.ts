@@ -22,7 +22,8 @@ import {
   sendBriefingReady,
   sendIssueReady,
 } from '@/domain/notify';
-import { DEFAULT_PREFERENCES, Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
+import { DEFAULT_PREFERENCES } from '@/domain/shapes';
 import {
   FETCH_FAILED,
   backfillRecent,
@@ -30,6 +31,7 @@ import {
   scrapeSource,
 } from '@/domain/scraping/index';
 import { errorMessage, logError, logInfo } from '@/utils/log';
+import type { Data } from '@/domain/services';
 import type { Fetchable } from '@/domain/scraping/index';
 import type { Slot } from '@/domain/briefings';
 import type { WorkflowEvent, WorkflowStep } from 'cloudflare:workers';
@@ -91,7 +93,7 @@ export class DailyScrape extends WorkflowEntrypoint<
     const db = createDatabase(this.env.DB);
     const edition = event.timestamp.toISOString().slice(0, 10);
     const sources = await step.do('list sources', async () => {
-      const due = await new Repository(db).dueSources();
+      const due = await dataServices(db).models.feeds.dueSources();
       return due.map(
         ({ id, url, etag, last_modified, last_fetched_at }): Fetchable => ({
           id,
@@ -118,7 +120,7 @@ export class DailyScrape extends WorkflowEntrypoint<
           };
         } catch (error) {
           await step.do(`record failure of source ${source.id}`, async () => {
-            await new Repository(db).recordFetch(
+            await dataServices(db).sources.recordFetch(
               source.id,
               error instanceof Error ? error.message : FETCH_FAILED,
             );
@@ -167,7 +169,7 @@ export class DailyScrape extends WorkflowEntrypoint<
       await backfillRecent(db, this.env, 7);
     });
     const readers = await step.do('list readers', async () =>
-      new Repository(db).readerIds(),
+      dataServices(db).subscriptions.readerIds(),
     );
     const readerIssues = await readers.reduce(async (previous, reader) => {
       const count = await previous;
@@ -197,7 +199,7 @@ export class DailyScrape extends WorkflowEntrypoint<
       return count + 1;
     }, Promise.resolve(0));
     const papers = await step.do('list custom editions', async () =>
-      new Repository(db).allCustomEditions(),
+      dataServices(db).editions.allCustomEditions(),
     );
     const issues = await papers.reduce(async (previous, paper) => {
       const count = await previous;
@@ -243,12 +245,12 @@ export interface DueBriefing {
  * has come on their own clock.
  */
 export async function dueBriefings(
-  repo: Repository,
+  repo: Data,
   at: Date,
 ): Promise<DueBriefing[]> {
   const [readers, prefs] = await Promise.all([
-    repo.readerIds(),
-    repo.allPreferences(),
+    repo.subscriptions.readerIds(),
+    repo.preferences.all(),
   ]);
   const candidates = readers.flatMap((user) =>
     dueSlots(prefs.get(user) ?? DEFAULT_PREFERENCES, at).map(
@@ -259,7 +261,7 @@ export async function dueBriefings(
   return candidates.reduce<Promise<DueBriefing[]>>(
     async (previous, candidate) => {
       const due = await previous;
-      return (await repo.findBriefing(
+      return (await repo.editions.findBriefing(
         candidate.user,
         candidate.slot,
         candidate.date,
@@ -301,7 +303,9 @@ export class BriefingRun extends WorkflowEntrypoint<CloudflareEnv> {
             `brief user ${user} ${slot} ${date}`,
             AI_STEP,
             async () => {
-              if (await new Repository(db).findBriefing(user, slot, date)) {
+              if (
+                await dataServices(db).editions.findBriefing(user, slot, date)
+              ) {
                 return null;
               }
               const { briefing } = await writeScheduledBriefing(
@@ -469,7 +473,7 @@ export async function purgeExpired(
 /** Start a run that writes the briefings due at `at`, if any are. */
 async function startBriefings(env: CloudflareEnv, at: Date): Promise<void> {
   try {
-    const due = await dueBriefings(new Repository(createDatabase(env.DB)), at);
+    const due = await dueBriefings(dataServices(createDatabase(env.DB)), at);
     if (due.length === 0) {
       return;
     }

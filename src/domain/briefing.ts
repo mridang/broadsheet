@@ -23,7 +23,7 @@ import { isMember } from '@/domain/members';
 import { coverageBoost, hostOf, weight } from '@/domain/render/tiers';
 import { isObject } from '@/domain/json';
 import { logWarn } from '@/utils/log';
-import type { Article, Preferences } from '@/domain/repository';
+import type { Article, Preferences } from '@/domain/shapes';
 
 const WORD_COUNT_PATTERN = /\s+/u;
 

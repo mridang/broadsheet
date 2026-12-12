@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../../helpers/db/migrations';
 import {
@@ -42,9 +42,12 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const repo = new Repository(db);
-  const { source_id } = (await repo.addFeed(7, 'https://a.test/f'))!;
-  await repo.writeEdition(source_id, '2026-10-20', [
+  const repo = dataServices(db);
+  const { source_id } = (await repo.models.feeds.addFeed(
+    7,
+    'https://a.test/f',
+  ))!;
+  await repo.models.reading.writeEdition(source_id, '2026-10-20', [
     {
       url: 'https://x/1',
       title: 'One',
@@ -56,7 +59,7 @@ beforeEach(async () => {
       points: 0,
     },
   ]);
-  const articles = await repo.sourceArticles(source_id, '2026-10-20');
+  const articles = await repo.articles.sourceArticles(source_id, '2026-10-20');
   story = articles[0]!.id;
   auth = await cookieFor(7);
 });
@@ -82,7 +85,7 @@ const json = (body: string) => ({
   headers: { 'Content-Type': 'application/json' },
 });
 
-const saves = async () => new Repository(db).listSaves(7);
+const saves = async () => dataServices(db).models.reading.listSaves(7);
 
 describe('POST /api/users/self/saves/:article_id', () => {
   it('answers 201 with no body, saving the story untagged', async () => {
@@ -133,7 +136,7 @@ describe('POST /api/users/self/saves/:article_id', () => {
 
 describe('DELETE /api/users/self/saves/:article_id', () => {
   beforeEach(async () => {
-    await new Repository(db).saveArticle(7, story, []);
+    await dataServices(db).models.reading.saveArticle(7, story, []);
   });
 
   it('answers 204 and the save is gone', async () => {

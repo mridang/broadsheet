@@ -14,10 +14,12 @@ import {
   writeScheduledBriefing,
 } from '@/domain/briefings';
 import { createDatabase } from '@/domain/db/client';
-import { DEFAULT_PREFERENCES, Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
+import { DEFAULT_PREFERENCES } from '@/domain/shapes';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
 import { fixtureArticle, fixtureEnv } from './fixtures';
+import type { Data } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 
@@ -209,7 +211,7 @@ describe('clusterEntries', () => {
 
 describe('writeScheduledBriefing', () => {
   let db: Database;
-  let repo: Repository;
+  let repo: Data;
   let uid: number;
   let sourceId: number;
   const now = new Date();
@@ -240,11 +242,19 @@ describe('writeScheduledBriefing', () => {
 
   beforeEach(async () => {
     db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-    repo = new Repository(db);
-    const user = await repo.upsertUser({ sub: 'g', email: 'a@b.c' });
+    repo = dataServices(db);
+    const user = await repo.identity.upsertUser({ sub: 'g', email: 'a@b.c' });
     uid = user.id;
-    sourceId = (await repo.addFeed(uid, 'https://x.test/rss', 'X'))!.source_id;
-    await repo.writeEdition(sourceId, today, [item(1), item(2), item(3)]);
+    sourceId = (await repo.models.feeds.addFeed(
+      uid,
+      'https://x.test/rss',
+      'X',
+    ))!.source_id;
+    await repo.models.reading.writeEdition(sourceId, today, [
+      item(1),
+      item(2),
+      item(3),
+    ]);
   });
 
   it('stores a complete briefing with its stories, sections and cost', async () => {
@@ -287,7 +297,7 @@ describe('writeScheduledBriefing', () => {
       now,
     );
     expect(again.replaced).toBe(true);
-    const briefings = await repo.listBriefings(uid, 10);
+    const briefings = await repo.editions.listBriefings(uid, 10);
     expect(briefings.map((b) => b.summary)).toEqual(['Two.']);
   });
 
@@ -307,7 +317,7 @@ describe('writeScheduledBriefing', () => {
   });
 
   it('writes nothing with too few stories, without asking the model', async () => {
-    await repo.writeEdition(sourceId, today, [item(1)]);
+    await repo.models.reading.writeEdition(sourceId, today, [item(1)]);
     const { run, env } = envWith('Note.');
     const result = await writeScheduledBriefing(
       db,
@@ -323,8 +333,8 @@ describe('writeScheduledBriefing', () => {
   });
 
   it('takes one story twice a day', async () => {
-    await repo.writeEdition(sourceId, today, [item(1)]);
-    await repo.updatePreferences(uid, { briefing_frequency: 'twice_daily' });
+    await repo.models.reading.writeEdition(sourceId, today, [item(1)]);
+    await repo.preferences.update(uid, { briefing_frequency: 'twice_daily' });
     const { briefing } = await writeScheduledBriefing(
       db,
       envWith('Note.').env,
@@ -359,8 +369,8 @@ describe('writeScheduledBriefing', () => {
   });
 
   it('reads only the chosen section’s feeds', async () => {
-    const section = await repo.addSection(uid, 'Tech');
-    await repo.updatePreferences(uid, {
+    const section = await repo.subscriptions.addSection(uid, 'Tech');
+    await repo.preferences.update(uid, {
       briefing_sources: `section:${section.id}`,
     });
     const result = await writeScheduledBriefing(
@@ -377,13 +387,13 @@ describe('writeScheduledBriefing', () => {
   it('adds keyword stories under the reader’s own section', async () => {
     // One source gives the personal sections three; the fourth is found
     // only by the reader's keywords.
-    await repo.writeEdition(sourceId, today, [
+    await repo.models.reading.writeEdition(sourceId, today, [
       item(5),
       item(6),
       item(7),
       item(1, { title: 'Quantum chips arrive', points: 0 }),
     ]);
-    await repo.updatePreferences(uid, { briefing_prompts: ['quantum'] });
+    await repo.preferences.update(uid, { briefing_prompts: ['quantum'] });
     const { briefing } = await writeScheduledBriefing(
       db,
       envWith('Note.').env,
@@ -396,7 +406,7 @@ describe('writeScheduledBriefing', () => {
   });
 
   it('writes with the reader’s model', async () => {
-    await repo.updatePreferences(uid, {
+    await repo.preferences.update(uid, {
       briefing_model: '@cf/google/gemma-3-12b-it',
     });
     const { run, env } = envWith('Note.');

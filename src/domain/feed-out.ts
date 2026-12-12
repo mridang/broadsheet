@@ -13,12 +13,12 @@ import { atomXml } from '@/domain/atom';
 import { rfc3339 } from '@/domain/api/feed-resource';
 import { OutboundRepository } from '@/domain/outbound';
 import { verdict } from '@/domain/render/tiers';
-import { Repository } from '@/domain/repository';
+import { dataServices } from '@/domain/services';
 import { compareText } from '@/domain/intl';
 import { sha256Hex } from '@/domain/outbound/tokens';
 import type { FeedFilter, FeedToken } from '@/domain/outbound';
 import type { Verdict } from '@/domain/render/tiers';
-import type { ArticleSummary } from '@/domain/repository';
+import type { ArticleSummary } from '@/domain/shapes';
 import type { AtomEntry } from '@/domain/atom';
 import type { Database } from '@/domain/db/client';
 
@@ -99,10 +99,13 @@ async function contentOf(
   origin: string,
   now: string,
 ): Promise<{ title: string; site?: string; entries: AtomEntry[] } | undefined> {
-  const repo = new Repository(db);
+  const repo = dataServices(db);
   const outbound = new OutboundRepository(db);
   if (token.scope === 'saves') {
-    const listed = await repo.listSaves(token.user_id, token.tag ?? undefined);
+    const listed = await repo.models.reading.listSaves(
+      token.user_id,
+      token.tag ?? undefined,
+    );
     const saves = listed.slice(0, 100);
     const bodies = await outbound.bodies(saves.map((s) => s.article.id));
     return {
@@ -119,7 +122,7 @@ async function contentOf(
     };
   }
   if (token.scope === 'highlights') {
-    const saved = await repo.listSaves(token.user_id);
+    const saved = await repo.models.reading.listSaves(token.user_id);
     const marked = saved.filter((s) => s.highlights?.length).slice(0, 100);
     return {
       title: 'Highlights',
@@ -136,11 +139,11 @@ async function contentOf(
     const search =
       token.search_id === null
         ? undefined
-        : await repo.getSearch(token.user_id, token.search_id);
+        : await repo.filters.getSearch(token.user_id, token.search_id);
     if (!search) {
       return undefined;
     }
-    const found = await repo.searchArticles(token.user_id, {
+    const found = await repo.models.feeds.searchArticles(token.user_id, {
       q: search.query,
       ...(search.feed_id === null ? {} : { feed: search.feed_id }),
       limit: 100,
@@ -154,14 +157,16 @@ async function contentOf(
   }
   const section =
     token.scope === 'section' && token.section_id !== null
-      ? await repo.getSection(token.user_id, token.section_id)
+      ? await repo.subscriptions.getSection(token.user_id, token.section_id)
       : undefined;
   if (token.scope === 'section' && !section) {
     return undefined;
   }
   const title = section?.name ?? 'Today’s edition';
   const training =
-    token.filter === 'all' ? [] : await repo.listClassifiers(token.user_id);
+    token.filter === 'all'
+      ? []
+      : await repo.filters.listClassifiers(token.user_id);
   const edition = await outbound.editionStories(
     token.user_id,
     token.scope === 'section' ? (token.section_id ?? undefined) : undefined,

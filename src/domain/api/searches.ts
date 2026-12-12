@@ -14,9 +14,8 @@ import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/domain/api/feeds';
 import { newestPage } from '@/domain/api/paging';
 import { parseSearchInput, searchResource } from '@/domain/api/search-resource';
-import { Repository } from '@/domain/repository';
-import { getDatabase } from '@/domain/db/client';
-import type { SavedSearch } from '@/domain/repository';
+import { services } from '@/domain/services';
+import type { SavedSearch } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 const location = (s: SavedSearch) => `/api/users/self/searches/${s.id}`;
@@ -53,9 +52,7 @@ export function createSearchesCollection(
       headers: { 'Cache-Control': 'no-store' },
       view: (search: SavedSearch) => searchResource(search),
       handle: async ({ caller, page }) => {
-        const searches = await new Repository(getDatabase()).listSearches(
-          caller.uid,
-        );
+        const searches = await services().filters.listSearches(caller.uid);
         return newestPage(
           searches,
           (s) => ({ key: s.created_at ?? '', id: String(s.id) }),
@@ -79,13 +76,16 @@ export function createSearchesCollection(
           );
         }
         const { query, feed_id } = input.input;
-        const repo = new Repository(getDatabase());
-        if (feed_id !== null && !(await repo.getFeed(caller.uid, feed_id))) {
+        const repo = services();
+        if (
+          feed_id !== null &&
+          !(await repo.models.feeds.getFeed(caller.uid, feed_id))
+        ) {
           throw ApiError.badRequest('The saved search is not valid.', [
             'feed_id: no such feed.',
           ]);
         }
-        return repo.addSearch(caller.uid, query, feed_id);
+        return repo.filters.addSearch(caller.uid, query, feed_id);
       },
     });
 }
@@ -112,7 +112,7 @@ export function createSearchItem(
       const id = parseFeedId(idOf(request));
       const removed =
         id !== undefined &&
-        (await new Repository(getDatabase()).removeSearch(caller.uid, id));
+        (await services().filters.removeSearch(caller.uid, id));
       if (!removed) {
         throw ApiError.notFound('saved search');
       }
