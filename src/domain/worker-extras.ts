@@ -10,11 +10,9 @@
 
 import { WorkflowEntrypoint } from 'cloudflare:workers';
 
-import { dueSlots, writeScheduledBriefing } from '@/domain/briefings';
 import { purgeAuthData } from '@/domain/auth/purge';
 import { createDatabase } from '@/domain/db/client';
 import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
-import { publishEditionIssue, publishIssue } from '@/domain/issues';
 import {
   notifyNewStories,
   sendBriefingReady,
@@ -31,7 +29,7 @@ import {
 import { errorMessage, logError, logInfo } from '@/utils/log';
 import type { Data } from '@/domain/services';
 import type { Fetchable } from '@/domain/scraping/index';
-import type { Slot } from '@/domain/briefings';
+import type { Slot } from '@/domain/modules/schedules';
 import type { WorkflowEvent, WorkflowStep } from 'cloudflare:workers';
 import type { OpmlFeed } from '@/domain/api/opml';
 
@@ -172,7 +170,7 @@ export class DailyScrape extends WorkflowEntrypoint<
       const count = await previous;
       try {
         await step.do(`lay out issue for user ${reader}`, AI_STEP, async () =>
-          publishIssue(db, this.env, reader, edition),
+          dataServices(db, this.env).publishIssue.run(reader, edition),
         );
       } catch (error) {
         logError({
@@ -204,7 +202,8 @@ export class DailyScrape extends WorkflowEntrypoint<
         await step.do(
           `lay out issue for edition ${paper.id}`,
           AI_STEP,
-          async () => publishEditionIssue(db, this.env, paper, edition),
+          async () =>
+            dataServices(db, this.env).publishEditionIssue.run(paper, edition),
         );
         return count + 1;
       } catch (error) {
@@ -250,9 +249,9 @@ export async function dueBriefings(
     repo.preferences.all(),
   ]);
   const candidates = readers.flatMap((user) =>
-    dueSlots(prefs.get(user) ?? DEFAULT_PREFERENCES, at).map(
-      ({ slot, date }): DueBriefing => ({ user, slot, date }),
-    ),
+    repo.schedules
+      .dueSlots(prefs.get(user) ?? DEFAULT_PREFERENCES, at)
+      .map(({ slot, date }): DueBriefing => ({ user, slot, date })),
   );
   return candidates.reduce<Promise<DueBriefing[]>>(
     async (previous, candidate) => {
@@ -304,14 +303,10 @@ export class BriefingRun extends WorkflowEntrypoint<CloudflareEnv> {
               ) {
                 return null;
               }
-              const { briefing } = await writeScheduledBriefing(
+              const { briefing } = await dataServices(
                 db,
                 this.env,
-                user,
-                slot,
-                date,
-                at,
-              );
+              ).writeScheduledBriefing.run(user, slot, date, at);
               return briefing?.status === 'complete'
                 ? { id: briefing.id, title: briefing.title }
                 : null;

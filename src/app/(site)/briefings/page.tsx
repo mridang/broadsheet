@@ -3,7 +3,6 @@ import { Badge, EmptyState, PageHeader } from '@/domain/site/views/look';
 
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
-import { parseBriefedStories } from '@/domain/briefing';
 import { paragraphs } from '@/app/(site)/briefings/_components/briefing-view';
 import { WriteBriefing } from '@/app/(site)/briefings/_components/write-briefing';
 import { buttonClass } from '@/lib/ui';
@@ -59,7 +58,7 @@ export default async function BriefingsPage({
       {items.length > 0 ? (
         <ul className="mt-8 divide-y divide-line border-y border-line">
           {items.map((b) => {
-            const count = parseBriefedStories(b.stories).length;
+            const count = services().sections.parseStories(b.stories).length;
             const failed = b.status !== 'complete';
             const opening = paragraphs(b.summary)[0];
             return (

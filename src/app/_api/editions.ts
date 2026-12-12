@@ -18,12 +18,12 @@ import { issueResource } from '@/domain/api/issue-resource';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
-import { isIssueDate, storedEditionIssue } from '@/domain/issues';
+import { isIssueDate } from '@/domain/shapes';
 import type { Data } from '@/domain/services';
 import type { Parse } from '@/lib/endpoint';
 import type { CustomEdition, EditionChanges } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type { Issue } from '@/domain/issues';
+import type { Issue } from '@/domain/workflows';
 
 /** The changes an edition body names, checked as the body is read. */
 const editionBody =
@@ -175,7 +175,7 @@ export function createEditionIssueItem(
       }
       const repo = services();
       return (await repo.editions.getCustomEdition(uid, id))
-        ? storedEditionIssue(repo, id, date)
+        ? repo.storedEditionIssue.run(id, date)
         : undefined;
     },
   });

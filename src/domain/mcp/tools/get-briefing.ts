@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { issueResource } from '@/domain/api/issue-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
-import { isIssueDate, issueFor } from '@/domain/issues';
+import { isIssueDate } from '@/domain/shapes';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { dataServices } from '@/domain/services';
 import { todayEdition } from '@/domain/scraping/index';
@@ -50,6 +50,6 @@ export class GetBriefingTool extends JsonTool<'get_briefing', typeof SCHEMA> {
     if (!isIssueDate(day)) {
       throw new ToolFailureError('That is not a calendar date.');
     }
-    return issueResource(await issueFor(repo, uid, day, uid));
+    return issueResource(await repo.issueFor.run(uid, day, uid));
   }
 }

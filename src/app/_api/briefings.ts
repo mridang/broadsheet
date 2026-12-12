@@ -13,19 +13,12 @@ import {
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/app/_api/feeds';
-import { parseBriefedStories } from '@/domain/briefing';
-import {
-  currentSlot,
-  localTime,
-  writeScheduledBriefing,
-} from '@/domain/briefings';
-import { getDatabase } from '@/domain/db/client';
-import { dataServices, services } from '@/domain/services';
+import { services } from '@/domain/services';
 import { Api, ApiError } from '@/lib/api';
-import { appOrigins, runtime } from '@/lib/cloudflare';
+import { appOrigins } from '@/lib/cloudflare';
 import type { Data } from '@/domain/services';
 import type { Article, StoredBriefing } from '@/domain/shapes';
-import type { Written } from '@/domain/briefings';
+import type { Written } from '@/domain/modules/schedules';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { BriefingQuery } from '@/app/_api/briefing-resource';
 
@@ -34,15 +27,13 @@ export type BriefingWriter = (userId: number) => Promise<Written>;
 
 /** The production writer: Workers AI and D1 from the Worker's bindings. */
 const writeNow: BriefingWriter = async (userId) => {
-  const db = getDatabase();
   const now = new Date();
-  const { timezone } = await dataServices(db).preferences.get(userId);
-  return writeScheduledBriefing(
-    db,
-    runtime.env(),
+  const repo = services();
+  const { timezone } = await repo.preferences.get(userId);
+  return repo.writeScheduledBriefing.run(
     userId,
-    currentSlot(now, timezone),
-    localTime(now, timezone).date,
+    repo.schedules.currentSlot(now, timezone),
+    repo.schedules.localTime(now, timezone).date,
     now,
   );
 };
@@ -61,7 +52,7 @@ async function show(
   list: readonly StoredBriefing[],
 ): Promise<Shown[]> {
   const ids = list.flatMap((b) =>
-    parseBriefedStories(b.stories).map((s) => s.id),
+    repo.sections.parseStories(b.stories).map((s) => s.id),
   );
   const [rows, reads] = await Promise.all([
     repo.articles.articlesByIds(ids),

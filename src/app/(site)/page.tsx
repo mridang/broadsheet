@@ -1,17 +1,9 @@
 import { ensurePublicUser } from '@/domain/account';
 import { getCurrentUser } from '@/domain/session';
-import { getDatabase } from '@/domain/db/client';
 import { services } from '@/domain/services';
 import { todayEdition } from '@/domain/scraping/index';
 import { sqliteSince, WINDOWS } from '@/domain/api/article-resource';
 import { parseFeedId } from '@/domain/api/feed-resource';
-import {
-  editionIssueFor,
-  issueArticles,
-  issueFor,
-  storedEditionIssue,
-  storedIssue,
-} from '@/domain/issues';
 import { FrontPage } from '@/app/(site)/_components/front-page';
 import { Paper } from '@/app/(site)/_components/paper';
 import { loadPersonal } from '@/app/(site)/_components/personal';
@@ -21,7 +13,6 @@ import { EditionBar } from '@/app/(site)/_components/edition-bar';
 import { EditionSwitcher } from '@/app/(site)/_components/edition-switcher';
 import { MostRead } from '@/app/(site)/_components/most-read';
 import { Rivers } from '@/app/(site)/_components/rivers';
-import { frontPageRivers } from '@/domain/rivers';
 import { KeyboardShortcuts } from '@/app/(site)/_components/keyboard-shortcuts';
 import { TopicPicker } from '@/app/(site)/_components/topic-picker';
 import { TOPICS } from '@/domain/modules/topics';
@@ -97,16 +88,14 @@ export default async function Home({
   const editions = await repo.models.feeds.listEditions(ownerId);
   const today = todayEdition();
   const stored = paper
-    ? await storedEditionIssue(repo, paper.id, today)
-    : await storedIssue(repo, ownerId, today);
+    ? await repo.storedEditionIssue.run(paper.id, today)
+    : await repo.storedIssue.run(ownerId, today);
   const selected = stored ? today : (editions[0] ?? today);
   const issue = paper
-    ? await editionIssueFor(repo, paper, selected)
-    : await issueFor(repo, ownerId, selected, user?.id);
+    ? await repo.editionIssueFor.run(paper, selected)
+    : await repo.issueFor.run(ownerId, selected, user?.id);
   const personal = user ? await loadPersonal(repo, user.id) : undefined;
-  const rivers = user
-    ? await frontPageRivers(getDatabase(), user.id)
-    : undefined;
+  const rivers = user ? await repo.frontPageRivers.run(user.id) : undefined;
   const ranked = await repo.models.reading.trendingArticles(ownerId, {
     order: 'reads',
     since: sqliteSince(new Date(), WINDOWS.week),
@@ -156,7 +145,7 @@ export default async function Home({
         {personal?.markReadOnScroll ? <ScrollReader /> : null}
         <Paper
           layout={issue.layout}
-          articles={await issueArticles(repo, issue.layout)}
+          articles={await repo.issueArticles.run(issue.layout)}
           briefing={issue.briefing}
           personal={personal}
         />

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
-import { RiverRepository } from '@/domain/rivers';
+import { RiversRepository, RiversService } from '@/domain/modules/rivers';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
@@ -56,7 +56,7 @@ const send = async (method: 'POST' | 'PUT', body: string, headers = {}) =>
     }),
   );
 
-const rivers = async () => new RiverRepository(db).list(7);
+const rivers = async () => new RiversService(new RiversRepository(db)).list(7);
 
 describe('POST /api/users/self/rivers', () => {
   it('answers 201 with the pinned river and where to find it', async () => {
@@ -155,7 +155,7 @@ describe('PUT /api/users/self/rivers', () => {
 
 describe('GET /api/users/self/rivers', () => {
   it('lists only the caller’s rivers', async () => {
-    await new RiverRepository(db).place(8, {
+    await new RiversService(new RiversRepository(db)).place(8, {
       river_id: 'all',
       side: 'left',
       position: 0,

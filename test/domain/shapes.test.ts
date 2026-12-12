@@ -12,16 +12,21 @@ import {
   searchTerms,
   MAX_BACKOFF_MINUTES,
   autoMarkReadDays,
+  dayBefore,
+  daysBefore,
   filedIn,
+  isIssueDate,
   sectionAndDescendants,
   sectionNames,
   sectionPath,
   treeOrder,
   storyTime,
+  wordCount,
 } from '@/domain/shapes';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { expectIndexed, recordedDatabase } from '../helpers/db/plan';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
+import { fixtureArticle } from './fixtures';
 import type { Data } from '@/domain/services';
 import type { Profile, Section } from '@/domain/shapes';
 import type { Database } from '@/domain/db/client';
@@ -3791,4 +3796,37 @@ describe('the plans of the statistics, trending and write queries', () => {
       { scans: ['articles'] },
     );
   });
+});
+
+describe('wordCount', () => {
+  it('counts the body, else the summary', () => {
+    expect(wordCount(fixtureArticle({ body_text: 'one two three' }))).toBe(3);
+    expect(wordCount(fixtureArticle({ summary: 'one two' }))).toBe(2);
+    expect(wordCount(fixtureArticle({}))).toBe(0);
+  });
+});
+
+describe('dayBefore', () => {
+  it('steps back over a month end', () => {
+    expect(dayBefore('2026-11-01')).toBe('2026-10-31');
+  });
+});
+
+describe('daysBefore', () => {
+  it('counts back the given number of days', () => {
+    expect(daysBefore('2026-11-01', 30)).toBe('2026-10-02');
+  });
+});
+
+describe('isIssueDate', () => {
+  it.each(['2026-11-01', '2024-02-29'])('accepts %s', (d) => {
+    expect(isIssueDate(d)).toBe(true);
+  });
+
+  it.each(['2026-13-01', '2026-02-30', '20261101', 'latest', '2026-1-1'])(
+    'refuses %s',
+    (d) => {
+      expect(isIssueDate(d)).toBe(false);
+    },
+  );
 });

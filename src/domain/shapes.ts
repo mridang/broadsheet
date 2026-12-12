@@ -361,6 +361,99 @@ export type NewBriefing = Omit<
   'id' | 'created_at'
 >;
 
+/**
+ * The personal sections, in the order a story is filed under the first that
+ * fits.
+ */
+export const PERSONAL_SECTIONS = [
+  'widely_covered',
+  'infrequent',
+  'follow_up',
+  'classifier_match',
+  'long_read',
+  'top_stories',
+] as const;
+/** The site-wide sections, from what everyone reads and saves. */
+export const GLOBAL_SECTIONS = [
+  'widely_read',
+  'long_reads',
+  'good_reads',
+  'global_shared',
+] as const;
+/** The reader's own keyword sections. */
+export const CUSTOM_SECTIONS = [
+  'custom_1',
+  'custom_2',
+  'custom_3',
+  'custom_4',
+  'custom_5',
+] as const;
+/** Every section a note can have. */
+export const CATEGORIES = [
+  ...PERSONAL_SECTIONS,
+  ...GLOBAL_SECTIONS,
+  ...CUSTOM_SECTIONS,
+] as const;
+/** One section a briefing story is filed under. */
+export type Category = (typeof CATEGORIES)[number];
+/** A section the paper files a story under by itself. */
+export type PersonalSection = (typeof PERSONAL_SECTIONS)[number];
+/** A section every reader of the paper shares. */
+export type GlobalSection = (typeof GLOBAL_SECTIONS)[number];
+/** A section a reader fills with one of their own keyword prompts. */
+export type CustomSection = (typeof CUSTOM_SECTIONS)[number];
+
+/** The order sections print in when the reader chose none. */
+export const DEFAULT_SECTION_ORDER: readonly Category[] = [
+  'top_stories',
+  'widely_covered',
+  'infrequent',
+  'follow_up',
+  'classifier_match',
+  'long_read',
+  ...GLOBAL_SECTIONS,
+  ...CUSTOM_SECTIONS,
+];
+
+/** What is known about one story a briefing might cover. */
+export interface Candidate {
+  readonly article: Article;
+  /** Whether a classifier likes it (dislikes never get here). */
+  readonly liked: boolean;
+  /** Whether a classifier likes its source, which the `focus` filter keeps. */
+  readonly source_liked?: boolean;
+  /** The classifiers that liked it, as `kind: value`. */
+  readonly matches: readonly string[];
+  readonly read: boolean;
+  /** How many sources covered its story, and the others' names. */
+  readonly coverage: number;
+  readonly also: readonly string[];
+  /** Stories its source published in the last 30 days. */
+  readonly monthly: number;
+  /** Whether the reader has read other stories from its source. */
+  readonly followed_up: boolean;
+}
+
+/** A story a briefing covers and the section it is filed under. */
+export interface Choice {
+  readonly candidate: Candidate;
+  readonly category: Category;
+}
+
+/** What a stored briefing keeps about one story it covers. */
+export interface BriefedStory {
+  readonly id: number;
+  readonly category: Category;
+}
+
+const WORD_COUNT_PATTERN = /\s+/u;
+
+/** Words in a story's text (its body, else its summary). */
+export function wordCount(a: Article): number {
+  const text = a.body_text || a.summary || '';
+  return text.split(WORD_COUNT_PATTERN).filter(Boolean).length;
+}
+
 /** One day in a person's list of stored issues. */
 export interface IssueListing {
   readonly date: string;
@@ -821,3 +914,26 @@ export function trimDots(text: string | undefined): string | undefined {
 export { notMuted } from '@/domain/muted';
 export { DEFAULT_PREFERENCES } from '@/domain/modules/preferences';
 export type { Preferences } from '@/domain/modules/preferences';
+
+const ISSUE_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
+
+/** The day `days` days before a YYYY-MM-DD date, as YYYY-MM-DD. */
+export function daysBefore(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) - days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** The day before a YYYY-MM-DD date. */
+export function dayBefore(date: string): string {
+  return daysBefore(date, 1);
+}
+
+/** Whether `date` is a calendar date written YYYY-MM-DD. */
+export function isIssueDate(date: string): boolean {
+  if (!ISSUE_DATE_PATTERN.test(date)) {
+    return false;
+  }
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(date);
+}

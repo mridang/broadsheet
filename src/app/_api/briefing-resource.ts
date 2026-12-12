@@ -6,12 +6,12 @@
  * person has read them, and checking the list's query.
  */
 
-import { CATEGORIES, parseBriefedStories } from '@/domain/briefing';
+import { CATEGORIES, SectionsService } from '@/domain/modules/sections';
 import { isMember } from '@/domain/members';
 import { hostOf } from '@/domain/render/tiers';
 import { paging, DEFAULT_LIMIT, MAX_LIMIT } from '@/lib/api/paging';
 import { parseFeedId } from '@/domain/api/feed-resource';
-import type { Category } from '@/domain/briefing';
+import type { Category } from '@/domain/modules/sections';
 import type { Article, StoredBriefing } from '@/domain/shapes';
 
 /** A story a briefing covers. */
@@ -74,6 +74,7 @@ export function briefingResource(
   read: ReadonlySet<number> = new Set(),
 ): BriefingResource {
   const created = timestamp(b.created_at);
+  const sections = new SectionsService();
   return {
     id: String(b.id),
     title: b.title,
@@ -85,7 +86,7 @@ export function briefingResource(
     ...(b.summary ? { summary: b.summary } : {}),
     ...(b.error ? { error: b.error } : {}),
     sections: sectionsOf(b.sections),
-    stories: parseBriefedStories(b.stories).map(({ id, category }) => {
+    stories: sections.parseStories(b.stories).map(({ id, category }) => {
       const a = articles.get(id);
       return {
         article_id: String(id),

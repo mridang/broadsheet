@@ -3,12 +3,7 @@ import { notFound } from 'next/navigation';
 import { ensurePublicUser } from '@/domain/account';
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
-import {
-  issueArticles,
-  issueFor,
-  isIssueDate,
-  storedIssue,
-} from '@/domain/issues';
+import { isIssueDate } from '@/domain/shapes';
 import { formatEdition } from '@/domain/render/tiers';
 import { FrontPage } from '@/app/(site)/_components/front-page';
 import { Paper } from '@/app/(site)/_components/paper';
@@ -47,10 +42,13 @@ export default async function Edition({
   const repo = services();
   const ownerId = user ? user.id : await ensurePublicUser();
   const editions = await repo.models.feeds.listEditions(ownerId);
-  if (!editions.includes(date) && !(await storedIssue(repo, ownerId, date))) {
+  if (
+    !editions.includes(date) &&
+    !(await repo.storedIssue.run(ownerId, date))
+  ) {
     notFound();
   }
-  const issue = await issueFor(repo, ownerId, date, user?.id);
+  const issue = await repo.issueFor.run(ownerId, date, user?.id);
   const personal = user ? await loadPersonal(repo, user.id) : undefined;
 
   return (
@@ -64,7 +62,7 @@ export default async function Edition({
       {personal?.markReadOnScroll ? <ScrollReader /> : null}
       <Paper
         layout={issue.layout}
-        articles={await issueArticles(repo, issue.layout)}
+        articles={await repo.issueArticles.run(issue.layout)}
         briefing={issue.briefing}
         personal={personal}
       />

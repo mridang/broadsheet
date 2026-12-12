@@ -6,13 +6,13 @@
  * checking the body that asks for an issue to be laid out again.
  */
 
-import { isIssueDate } from '@/domain/issues';
+import { isIssueDate } from '@/domain/shapes';
 import { DEFAULT_LIMIT, MAX_LIMIT, paging } from '@/lib/api/paging';
 import { verdict } from '@/domain/render/tiers';
 import type { Tier, Training, Verdict } from '@/domain/render/tiers';
-import type { Issue } from '@/domain/issues';
+import type { Issue } from '@/domain/workflows';
 import type { IssueListing } from '@/domain/shapes';
-import type { Category } from '@/domain/briefing';
+import type { Category } from '@/domain/modules/sections';
 
 /** One story as the issue prints it. */
 export interface IssueStoryResource {

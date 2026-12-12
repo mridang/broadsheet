@@ -18,11 +18,10 @@ import {
   parseRiverList,
   riverResource,
 } from '@/app/_api/river-resource';
-import { getDatabase } from '@/domain/db/client';
-import { ownsTarget, parseRiverId, RiverRepository } from '@/domain/rivers';
-import type { Database } from '@/domain/db/client';
+import { services } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type { River, RiverInput } from '@/domain/rivers';
+import type { Data } from '@/domain/services';
+import type { River, RiverInput } from '@/domain/modules/rivers';
 
 /** The river a `POST` pinned, and whether its place was free before. */
 interface Pinned {
@@ -39,13 +38,13 @@ async function bodyOf(request: Request) {
 
 /** Refuse rivers that list something not the caller's, naming each. */
 async function checkOwned(
-  db: Database,
+  repo: Data,
   uid: number,
   list: readonly RiverInput[],
 ): Promise<void> {
   const owned = await Promise.all(
     list.map(async (river) =>
-      ownsTarget(db, uid, parseRiverId(river.river_id)!),
+      repo.ownsRiverTarget.run(uid, repo.rivers.parseRiverId(river.river_id)!),
     ),
   );
   const errors = list.flatMap((river, index) =>
@@ -85,9 +84,7 @@ export function createRiversCollection(
       list: true,
       headers: { 'Cache-Control': 'no-store' },
       handle: async ({ caller }) => {
-        const rivers = await new RiverRepository(getDatabase()).list(
-          caller.uid,
-        );
+        const rivers = await services().rivers.list(caller.uid);
         return { items: rivers.map((river) => riverResource(river)) };
       },
     })
@@ -96,29 +93,26 @@ export function createRiversCollection(
       location: (out: Pinned) => `/api/users/self/rivers/${out.river.id}`,
       view: (out: Pinned) => riverResource(out.river),
       handle: async ({ request, caller }): Promise<Pinned> => {
-        const input = parseRiverInput(await bodyOf(request));
+        const input = parseRiverInput(await bodyOf(request), services().rivers);
         if (!input.ok) {
           throw ApiError.badRequest('The river is not valid.', input.errors);
         }
-        const db = getDatabase();
-        await checkOwned(db, caller.uid, [input.value]);
-        return new RiverRepository(db).place(caller.uid, input.value);
+        const repo = services();
+        await checkOwned(repo, caller.uid, [input.value]);
+        return repo.rivers.place(caller.uid, input.value);
       },
     })
     .on('PUT', {
       list: true,
       headers: { 'Cache-Control': 'no-store' },
       handle: async ({ request, caller }) => {
-        const input = parseRiverList(await bodyOf(request));
+        const input = parseRiverList(await bodyOf(request), services().rivers);
         if (!input.ok) {
           throw ApiError.badRequest('The rivers are not valid.', input.errors);
         }
-        const db = getDatabase();
-        await checkOwned(db, caller.uid, input.value);
-        const rivers = await new RiverRepository(db).replace(
-          caller.uid,
-          input.value,
-        );
+        const repo = services();
+        await checkOwned(repo, caller.uid, input.value);
+        const rivers = await repo.rivers.replace(caller.uid, input.value);
         return { items: rivers.map((river) => riverResource(river)) };
       },
     });
@@ -145,8 +139,7 @@ export function createRiverItem(
     handle: async ({ request, caller }) => {
       const id = parseFeedId(idOf(request));
       const removed =
-        id !== undefined &&
-        (await new RiverRepository(getDatabase()).remove(caller.uid, id));
+        id !== undefined && (await services().rivers.remove(caller.uid, id));
       if (!removed) {
         throw ApiError.notFound('river');
       }

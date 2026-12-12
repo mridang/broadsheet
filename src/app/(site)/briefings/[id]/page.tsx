@@ -9,7 +9,6 @@ import {
 
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
-import { parseBriefedStories } from '@/domain/briefing';
 import { briefingResource } from '@/app/_api/briefing-resource';
 import {
   groupBySection,
@@ -52,7 +51,7 @@ export default async function BriefingPage({
   }
   const [rows, reads] = await Promise.all([
     repo.articles.articlesByIds(
-      parseBriefedStories(stored.stories).map((s) => s.id),
+      repo.sections.parseStories(stored.stories).map((s) => s.id),
     ),
     repo.models.reading.readState(user.id),
   ]);

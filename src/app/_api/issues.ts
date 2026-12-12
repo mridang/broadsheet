@@ -16,13 +16,13 @@ import {
 import { Api, ApiError } from '@/lib/api';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { idOf } from '@/app/_api/feeds';
-import { services } from '@/domain/services';
+import { dataServices, services } from '@/domain/services';
 import { getDatabase } from '@/domain/db/client';
-import { isIssueDate, publishIssue, storedIssue } from '@/domain/issues';
+import { isIssueDate } from '@/domain/shapes';
 import { runtime } from '@/lib/cloudflare';
 import type { Data } from '@/domain/services';
 import type { Slice } from '@/lib/api';
-import type { Issue } from '@/domain/issues';
+import type { Issue } from '@/domain/workflows';
 import type { IssueListing } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { IssueView } from '@/domain/api/issue-resource';
@@ -33,7 +33,10 @@ export type Publisher = (userId: number, date: string) => Promise<void>;
 
 /** The production publisher: Workers AI and D1 from the Worker's bindings. */
 const publishWithEnv: Publisher = async (userId, date) => {
-  await publishIssue(getDatabase(), runtime.env(), userId, date);
+  await dataServices(getDatabase(), runtime.env()).publishIssue.run(
+    userId,
+    date,
+  );
 };
 
 /** What `uid` has done that marks an issue's copies. */
@@ -81,7 +84,7 @@ export function createIssueItem(
         return undefined;
       }
       const repo = services();
-      const issue = await storedIssue(repo, caller, date);
+      const issue = await repo.storedIssue.run(caller, date);
       return issue ? { issue, view: await viewFor(repo, caller) } : undefined;
     },
     missing: 'issue',
@@ -155,7 +158,7 @@ export function createIssuesCollection(
         const replaced =
           (await repo.editions.getIssue(caller, date)) !== undefined;
         await publish(caller, date);
-        const issue = await storedIssue(repo, caller, date);
+        const issue = await repo.storedIssue.run(caller, date);
         return issue
           ? { issue, replaced, view: await viewFor(repo, caller) }
           : undefined;
