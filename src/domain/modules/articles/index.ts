@@ -1,7 +1,12 @@
 /**
  * @packageDocumentation
  *
- * The articles module.
+ * Articles: the stories scraped from sources, kept once and read back by id,
+ * edition, source or search. This module owns the `articles` and `clusters`
+ * tables, the cluster bookkeeping that marks the same story told by several
+ * sources, and the search vocabulary (`ArticleSearch`, which writes a person's
+ * words as FTS5 queries). Joining articles to a person's reads or saves is not
+ * done here: those joins live in the read-model workflows.
  *
  * @example
  * ```ts

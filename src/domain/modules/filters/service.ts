@@ -1,13 +1,18 @@
 /**
  * @packageDocumentation
  *
- * The filters module's service: what callers ask of it.
+ * What callers ask of the filters module: a person's classifiers, saved searches and prompt scores. Each method is one thing a
+ * caller wants done, answered by the module's repository, so a caller never
+ * touches the tables.
  */
 
 import type { FiltersRepository } from '@/domain/modules/filters/repository';
 
-/** The filters module. */
+/** The one way into the filters module's data. It adds no rules of its own yet. */
 export class FiltersService {
+  /**
+   * @param store - the repository that reads and writes this module's tables
+   */
   constructor(readonly store: FiltersRepository) {}
 
   /** The person's saved search with this id, or undefined. */

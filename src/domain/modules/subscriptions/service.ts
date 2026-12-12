@@ -1,13 +1,18 @@
 /**
  * @packageDocumentation
  *
- * The subscriptions module's service: what callers ask of it.
+ * What callers ask of the subscriptions module: the feeds a person follows and the sections they file them under. Each method is one thing a
+ * caller wants done, answered by the module's repository, so a caller never
+ * touches the tables.
  */
 
 import type { SubscriptionsRepository } from '@/domain/modules/subscriptions/repository';
 
-/** The subscriptions module. */
+/** The one way into the subscriptions module's data. It adds no rules of its own yet. */
 export class SubscriptionsService {
+  /**
+   * @param store - the repository that reads and writes this module's tables
+   */
   constructor(readonly store: SubscriptionsRepository) {}
 
   /** The person's section with this id, or undefined when it is not theirs. */

@@ -1,13 +1,18 @@
 /**
  * @packageDocumentation
  *
- * The articles module's service: what callers ask of it.
+ * What callers ask of the articles module: the articles and the clusters they belong to. Each method is one thing a
+ * caller wants done, answered by the module's repository, so a caller never
+ * touches the tables.
  */
 
 import type { ArticlesRepository } from '@/domain/modules/articles/repository';
 
-/** The articles module. */
+/** The one way into the articles module's data. It adds no rules of its own yet. */
 export class ArticlesService {
+  /**
+   * @param store - the repository that reads and writes this module's tables
+   */
   constructor(readonly store: ArticlesRepository) {}
 
   /**

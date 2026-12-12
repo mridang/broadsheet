@@ -1,7 +1,12 @@
 /**
  * @packageDocumentation
  *
- * The subscriptions module.
+ * Subscriptions: the feeds a person follows and the sections they file them
+ * under. It keeps each subscription with its own title, mute, position and
+ * icon, the nested sections, the feeds recommended to everyone, and the merge
+ * of one source into another. It owns those tables and the section tree rules
+ * (`SectionTree`, `FeedFiling`). The feed's own data (address, validators,
+ * errors) belongs to the sources module.
  *
  * @example
  * ```ts

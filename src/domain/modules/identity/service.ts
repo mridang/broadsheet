@@ -1,13 +1,18 @@
 /**
  * @packageDocumentation
  *
- * The identity module's service: what callers ask of it.
+ * What callers ask of the identity module: signed-in people and their session epoch. Each method is one thing a
+ * caller wants done, answered by the module's repository, so a caller never
+ * touches the tables.
  */
 
 import type { IdentityRepository } from '@/domain/modules/identity/repository';
 
-/** The identity module. */
+/** The one way into the identity module's data. It adds no rules of its own yet. */
 export class IdentityService {
+  /**
+   * @param store - the repository that reads and writes this module's tables
+   */
   constructor(readonly store: IdentityRepository) {}
 
   /**
