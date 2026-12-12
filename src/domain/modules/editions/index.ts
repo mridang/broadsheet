@@ -1,7 +1,11 @@
 /**
  * @packageDocumentation
  *
- * The editions module.
+ * Editions and issues: the briefings written for a person, the papers stored
+ * for a day (their own and each custom edition's), and the custom editions
+ * themselves with the rules that pick their stories. It owns those tables and
+ * the date arithmetic that names an issue (`IssueDates`). Choosing the stories
+ * is the work of the briefing and workflow code.
  *
  * @example
  * ```ts

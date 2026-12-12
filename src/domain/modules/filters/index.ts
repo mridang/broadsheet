@@ -1,7 +1,11 @@
 /**
  * @packageDocumentation
  *
- * The filters module.
+ * Filters: what a person trained the paper with. It keeps their classifiers
+ * (the likes and dislikes by author, tag, title or feed), their saved
+ * searches, and the scores the AI prompts gave each story. It owns those
+ * tables. Judging a story against the classifiers is the classifier module's
+ * rule.
  *
  * @example
  * ```ts

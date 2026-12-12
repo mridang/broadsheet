@@ -1,13 +1,18 @@
 /**
  * @packageDocumentation
  *
- * The assistant module's service: what callers ask of it.
+ * What callers ask of the assistant module: a person's conversations with the assistant. Each method is one thing a
+ * caller wants done, answered by the module's repository, so a caller never
+ * touches the tables.
  */
 
 import type { AssistantRepository } from '@/domain/modules/assistant/repository';
 
-/** The assistant module. */
+/** The one way into the assistant module's data. It adds no rules of its own yet. */
 export class AssistantService {
+  /**
+   * @param store - the repository that reads and writes this module's tables
+   */
   constructor(readonly store: AssistantRepository) {}
 
   /** How many questions of `kind` the person asked of the model since `since` (stored time). */

@@ -1,13 +1,18 @@
 /**
  * @packageDocumentation
  *
- * The editions module's service: what callers ask of it.
+ * What callers ask of the editions module: stored issues, briefings and custom editions. Each method is one thing a
+ * caller wants done, answered by the module's repository, so a caller never
+ * touches the tables.
  */
 
 import type { EditionsRepository } from '@/domain/modules/editions/repository';
 
-/** The editions module. */
+/** The one way into the editions module's data. It adds no rules of its own yet. */
 export class EditionsService {
+  /**
+   * @param store - the repository that reads and writes this module's tables
+   */
   constructor(readonly store: EditionsRepository) {}
 
   /**

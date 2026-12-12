@@ -1,7 +1,11 @@
 /**
  * @packageDocumentation
  *
- * The identity module.
+ * Identity: who a person is. It keeps the signed-in people, created or
+ * refreshed from their Google profile, and the session epoch that lets someone
+ * sign out everywhere at once. It owns the `users` table. Cookies and tokens
+ * are handled by the sign-in service, which asks this module only for people
+ * and epochs.
  *
  * @example
  * ```ts
