@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import {
   isCurator,
@@ -31,6 +31,10 @@ describe('rankedSourceResource', () => {
 });
 
 describe('parseConversion', () => {
+  beforeEach(() => {
+    restore = installCloudflareContext(sqliteD1(...APP_MIGRATIONS).d1, {});
+  });
+
   it('finds the feed of an address', () => {
     expect(parseConversion({ url: 'https://x.substack.com' })).toMatchObject({
       ok: true,

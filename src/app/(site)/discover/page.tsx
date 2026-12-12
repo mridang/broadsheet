@@ -7,11 +7,7 @@ import {
 } from '@/app/(site)/discover/_components/discover-tabs';
 import { SearchForm } from '@/app/(site)/discover/_components/search-form';
 import { fetchJson } from '@/app/_api/discover';
-import {
-  GOOGLE_NEWS_TOPICS,
-  googleNewsFeed,
-  podcastsFrom,
-} from '@/domain/discover';
+import { GOOGLE_NEWS_TOPICS } from '@/domain/modules/discover';
 import { services } from '@/domain/services';
 import { pictureSrc } from '@/domain/render/pictures';
 import { getCurrentUser } from '@/domain/session';
@@ -120,24 +116,28 @@ async function podcasts(
   }
   return {
     feeds: await Promise.all(
-      podcastsFrom(body).map(async (p) => ({
-        url: p.feed_url,
-        title: p.name,
-        ...(p.author ? { detail: p.author } : {}),
-        meta: [p.genre ?? '', p.episodes ? count(p.episodes, 'episode') : ''],
-        picture: await served(p.artwork),
-        ...(p.link ? { link: p.link } : {}),
-        followed: followed.has(p.feed_url),
-      })),
+      services()
+        .podcasts.podcastsFrom(body)
+        .map(async (p) => ({
+          url: p.feed_url,
+          title: p.name,
+          ...(p.author ? { detail: p.author } : {}),
+          meta: [p.genre ?? '', p.episodes ? count(p.episodes, 'episode') : ''],
+          picture: await served(p.artwork),
+          ...(p.link ? { link: p.link } : {}),
+          followed: followed.has(p.feed_url),
+        })),
     ),
   };
 }
 
 /** Google News: a search for `q`, then each of its topics. */
 function news(q: string, followed: ReadonlySet<string>): Found {
-  const search = q ? googleNewsFeed({ query: q }) : undefined;
+  const search = q
+    ? services().discover.googleNewsFeed({ query: q })
+    : undefined;
   const topics = GOOGLE_NEWS_TOPICS.flatMap((t) => {
-    const feed = googleNewsFeed({ topic: t.id });
+    const feed = services().discover.googleNewsFeed({ topic: t.id });
     return feed ? [{ ...feed, title: t.name }] : [];
   });
   return {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { TOPICS, findTopic } from '@/domain/topics';
+import { TOPICS, TopicsService } from '@/domain/modules/topics';
 
 const HAS_UNIQUE_IDS_AND_PATTERN = /^[a-z]+$/u;
+
+const topics = new TopicsService();
 
 describe('TOPICS', () => {
   it('has unique ids and valid starter feeds', () => {
@@ -17,11 +19,11 @@ describe('TOPICS', () => {
   });
 });
 
-describe('findTopic', () => {
+describe('TopicsService', () => {
   it('finds a topic by id', () => {
-    expect(findTopic('technology')?.name).toBe('Technology');
+    expect(topics.byId('technology')?.name).toBe('Technology');
   });
   it('is undefined for an unknown id', () => {
-    expect(findTopic('nope')).toBeUndefined();
+    expect(topics.byId('nope')).toBeUndefined();
   });
 });

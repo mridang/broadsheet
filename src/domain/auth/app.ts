@@ -5,7 +5,7 @@
  * with: where people land, and the one provider they sign in with.
  */
 
-import { SITE_NAME, SITE_URL } from '@/domain/site';
+import { SITE_NAME, SITE_URL } from '@/domain/modules/brand';
 
 /** Name of the app, as sign-in pages and the OAuth consent screen show it. */
 export const APP_NAME: string = SITE_NAME;

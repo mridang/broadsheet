@@ -1,7 +1,9 @@
 /**
  * @packageDocumentation
  *
- * The curated topics a new reader picks from, each with a few starter feeds.
+ * What a starter topic is. A topic is a subject a new reader can pick, with the
+ * few feeds that cover it. The list is fixed in code, so it is the same for
+ * every reader and needs no table.
  */
 
 /** A starter feed within a topic. */
@@ -19,7 +21,11 @@ export interface Topic {
   readonly feeds: readonly TopicFeed[];
 }
 
-/** Every topic on offer, in the order they are shown. */
+/**
+ * Every topic on offer, in the order they are shown. Each id is a lowercase
+ * word, and each starter feed is an https address, so a reader can follow them
+ * straight away.
+ */
 export const TOPICS: readonly Topic[] = [
   {
     id: 'world',
@@ -100,8 +106,3 @@ export const TOPICS: readonly Topic[] = [
     ],
   },
 ];
-
-/** The topic with this id, or undefined. */
-export function findTopic(id: string): Topic | undefined {
-  return TOPICS.find((topic) => topic.id === id);
-}

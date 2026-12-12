@@ -6,7 +6,7 @@
 
 import { Api } from '@/lib/api';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
-import { TOPICS } from '@/domain/topics';
+import { TOPICS } from '@/domain/modules/topics';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The topics API; a signed-in person may read it, with the topics cached for an hour. */

@@ -1,5 +1,5 @@
 import { pageMetadata } from '@/app/_metadata';
-import { CONTACT_EMAIL, PRIVACY_LAST_UPDATED } from '@/domain/site';
+import { CONTACT_EMAIL, PRIVACY_LAST_UPDATED } from '@/domain/modules/brand';
 
 import {
   LegalCode,

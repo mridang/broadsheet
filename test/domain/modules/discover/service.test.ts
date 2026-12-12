@@ -1,11 +1,12 @@
-import { describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 
-import {
-  convertToFeed,
-  GOOGLE_NEWS_TOPICS,
-  googleNewsFeed,
-  podcastsFrom,
-} from '@/domain/discover';
+import { DiscoverService, GOOGLE_NEWS_TOPICS } from '@/domain/modules/discover';
+
+let discover: DiscoverService;
+
+beforeEach(() => {
+  discover = new DiscoverService();
+});
 
 describe('convertToFeed', () => {
   it.each([
@@ -53,13 +54,16 @@ describe('convertToFeed', () => {
     ['https://example.com/blog/rss/', 'https://example.com/blog/rss', 'direct'],
     ['https://example.com/blog', 'https://example.com/blog/feed', 'generic'],
   ])('finds the feed of %s', (url, feed, platform) => {
-    expect(convertToFeed(url)).toMatchObject({ feed_url: feed, platform });
+    expect(discover.convertToFeed(url)).toMatchObject({
+      feed_url: feed,
+      platform,
+    });
   });
 
   it('names a newsletter from its address', () => {
-    expect(convertToFeed('https://the-weekly.substack.com')?.title).toBe(
-      'The Weekly',
-    );
+    expect(
+      discover.convertToFeed('https://the-weekly.substack.com')?.title,
+    ).toBe('The Weekly');
   });
 
   it.each([
@@ -69,14 +73,26 @@ describe('convertToFeed', () => {
     'https://www.youtube.com/@handle',
     'not a url at all',
   ])('finds nothing for %s', (url) => {
-    expect(convertToFeed(url)).toBeUndefined();
+    expect(discover.convertToFeed(url)).toBeUndefined();
+  });
+
+  it.each([
+    ['https://example.com/blog', 'https://example.com/blog/feed'],
+    ['https://example.com/blog///', 'https://example.com/blog/feed'],
+    ['https://example.com/a//b/', 'https://example.com/a//b/feed'],
+  ])('reads %s as %s', (address, feed) => {
+    expect(discover.convertToFeed(address)?.feed_url).toBe(feed);
   });
 });
 
 describe('googleNewsFeed', () => {
   it('builds a topic feed in a language and region', () => {
     expect(
-      googleNewsFeed({ topic: 'science', language: 'de', region: 'de' }),
+      discover.googleNewsFeed({
+        topic: 'science',
+        language: 'de',
+        region: 'de',
+      }),
     ).toEqual({
       feed_url: `https://news.google.com/rss/topics/${GOOGLE_NEWS_TOPICS.find((t) => t.id === 'SCIENCE')!.topicKey}?hl=de&gl=DE&ceid=DE:de`,
       platform: 'google-news',
@@ -85,7 +101,7 @@ describe('googleNewsFeed', () => {
   });
 
   it('builds a search feed, in English and the US by default', () => {
-    expect(googleNewsFeed({ query: 'rust & go' })?.feed_url).toBe(
+    expect(discover.googleNewsFeed({ query: 'rust & go' })?.feed_url).toBe(
       'https://news.google.com/rss/search?q=rust%20%26%20go&hl=en&gl=US&ceid=US:en',
     );
   });
@@ -96,48 +112,6 @@ describe('googleNewsFeed', () => {
     { query: 'x', language: 'english' },
     { query: 'x', region: 'USA' },
   ])('builds nothing from %j', (request) => {
-    expect(googleNewsFeed(request)).toBeUndefined();
-  });
-});
-
-describe('podcastsFrom', () => {
-  it('keeps the podcasts with a feed', () => {
-    expect(
-      podcastsFrom({
-        results: [
-          {
-            collectionName: 'Pod',
-            artistName: 'A',
-            feedUrl: 'https://p/feed',
-            trackCount: 3,
-            primaryGenreName: 'News',
-          },
-          { collectionName: 'No feed' },
-        ],
-      }),
-    ).toEqual([
-      {
-        name: 'Pod',
-        author: 'A',
-        feed_url: 'https://p/feed',
-        genre: 'News',
-        episodes: 3,
-      },
-    ]);
-  });
-
-  it('finds none in an answer of another shape', () => {
-    expect(podcastsFrom(null)).toEqual([]);
-    expect(podcastsFrom({ results: 'x' })).toEqual([]);
-  });
-});
-
-describe('convertToFeed trailing slashes', () => {
-  it.each([
-    ['https://example.com/blog', 'https://example.com/blog/feed'],
-    ['https://example.com/blog///', 'https://example.com/blog/feed'],
-    ['https://example.com/a//b/', 'https://example.com/a//b/feed'],
-  ])('reads %s as %s', (address, feed) => {
-    expect(convertToFeed(address)?.feed_url).toBe(feed);
+    expect(discover.googleNewsFeed(request)).toBeUndefined();
   });
 });

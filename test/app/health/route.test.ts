@@ -11,9 +11,13 @@ jest.unstable_mockModule('@/lib/cloudflare', () => ({
   runtime: { isDatabaseBound: () => app.bound },
 }));
 
-// eslint-disable-next-line tslop/no-module-mocking -- the route imports its health report directly, so there is no seam to inject a fake through
-jest.unstable_mockModule('@/domain/health', () => ({
-  appHealth: async () => app.health,
+// eslint-disable-next-line tslop/no-module-mocking -- the route builds its health check directly, and a real check cannot report a failure, so there is no seam to inject one through
+jest.unstable_mockModule('@/domain/modules/health', () => ({
+  HealthService: class {
+    async check() {
+      return app.health;
+    }
+  },
 }));
 
 const { GET } = await import('@/app/health/route');

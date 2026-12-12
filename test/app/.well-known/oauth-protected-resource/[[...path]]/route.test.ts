@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { SITE_URL } from '@/domain/site';
+import { SITE_URL } from '@/domain/modules/brand';
 
 import {
   GET,

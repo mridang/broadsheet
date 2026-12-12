@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { googleProvider } from '@/domain/auth/better-auth';
-import { SITE_URL } from '@/domain/site';
+import { SITE_URL } from '@/domain/modules/brand';
 
 describe('googleProvider', () => {
   it('sends the callback to the path registered with Google', () => {

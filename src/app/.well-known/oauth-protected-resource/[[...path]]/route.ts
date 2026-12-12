@@ -8,7 +8,7 @@
 
 import { MCP_RESOURCE } from '@/domain/auth';
 import { SCOPE_READ, SCOPE_WRITE } from '@/domain/mcp/app';
-import { SITE_NAME, SITE_URL } from '@/domain/site';
+import { SITE_NAME, SITE_URL } from '@/domain/modules/brand';
 
 /** Metadata is public and safe for any page to read. */
 const CORS = { 'Access-Control-Allow-Origin': '*' };

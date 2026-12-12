@@ -33,7 +33,7 @@ import { getDatabase } from '@/domain/db/client';
 import { buildOpml, OPML_TYPE, parseOpml } from '@/domain/api/opml';
 import { importFeeds, MAX_IMPORT_FEEDS } from '@/domain/feed-import';
 import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
-import { findTopic } from '@/domain/topics';
+
 import type { Data } from '@/domain/services';
 import type { Parsed } from '@/lib/endpoint';
 import type { Slice } from '@/lib/api';
@@ -491,14 +491,14 @@ async function decodeImport(request: Request): Promise<ImportInput> {
         'topic_ids: required, a list of 1 to 50 topic ids.',
       ]);
     }
-    const unknown = ids.filter((id: string) => !findTopic(id));
+    const unknown = ids.filter((id: string) => !services().topics.byId(id));
     if (unknown.length > 0) {
       throw ApiError.badRequest('The import is not valid.', [
         `topic_ids: no such topic: ${unknown.slice(0, 5).join(', ')}.`,
       ]);
     }
     const feeds = ids.flatMap((id: string) => {
-      const topic = findTopic(id)!;
+      const topic = services().topics.byId(id)!;
       return topic.feeds.map((f) => ({
         url: f.url,
         title: f.title,

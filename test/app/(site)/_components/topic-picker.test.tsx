@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { TopicPicker } from '@/app/(site)/_components/topic-picker';
-import { TOPICS } from '@/domain/topics';
+import { TOPICS } from '@/domain/modules/topics';
 import { html } from '../../../helpers/render';
 
 describe('TopicPicker', () => {
