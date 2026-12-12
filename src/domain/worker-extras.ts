@@ -16,7 +16,6 @@ import { purgeAuthData } from '@/domain/auth/purge';
 import { createDatabase } from '@/domain/db/client';
 import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
 import { publishEditionIssue, publishIssue } from '@/domain/issues';
-import { NotificationRepository } from '@/domain/notifications';
 import {
   notifyNewStories,
   sendBriefingReady,
@@ -143,7 +142,7 @@ export class DailyScrape extends WorkflowEntrypoint<
       clusterEdition(db, this.env, edition),
     );
     const notified = await step.do('list notified readers', async () => {
-      const notifications = new NotificationRepository(db);
+      const notifications = dataServices(db).notifications;
       const [feeds, rules] = await Promise.all([
         notifications.notifiedUserIds(),
         notifications.ruleUserIds(),

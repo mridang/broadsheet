@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { z } from 'zod';
 import { createDatabase } from '@/domain/db/client';
-import { NotificationRepository } from '@/domain/notifications';
 import {
   deliverWebhooks,
   notifies,
@@ -237,7 +236,7 @@ async function notifying(
     '2026-10-02',
     titles.map((t, index) => story(`https://x/${index}`, t)),
   );
-  await new NotificationRepository(db).setFeedNotification(user.id, feed.id, {
+  await dataServices(db).notifications.setFeedNotification(user.id, feed.id, {
     filter,
     channels,
   });
@@ -318,7 +317,7 @@ describe('notifyNewStories', () => {
     const result = await notifyNewStories(mail, db, user.id, '2026-10-02');
     expect(result.emailed).toBe(1);
     expect(mail.sent[0]).toMatchObject({ to: 'me@b.co', subject: 'Feed: One' });
-    expect(await new NotificationRepository(db).emailsToday(user.id)).toBe(1);
+    expect(await dataServices(db).notifications.emailsToday(user.id)).toBe(1);
   });
 
   it('sends no email when email is not set up', async () => {
@@ -337,12 +336,12 @@ describe('notifyNewStories', () => {
       '2026-10-02',
     );
     expect(result).toMatchObject({ stories: 1, emailed: 0 });
-    expect(await new NotificationRepository(db).emailsToday(user.id)).toBe(0);
+    expect(await dataServices(db).notifications.emailsToday(user.id)).toBe(0);
   });
 
   it('stops emailing once the daily cap is reached', async () => {
     const { user } = await notifying(['email'], 'unread', ['One']);
-    const counts = new NotificationRepository(db);
+    const counts = dataServices(db).notifications;
     for (let id = 1000; id < 1025; id++) {
       await counts.claimDelivery(user.id, id);
       await counts.markEmailed(user.id, id);
@@ -418,7 +417,7 @@ describe('notifyNewStories rules and activity', () => {
       'Rust 4',
       'Go',
     ]);
-    await new NotificationRepository(db).addRule(user.id, {
+    await dataServices(db).notifications.addRule(user.id, {
       kind: 'title',
       value: 'rust',
       is_regex: false,
@@ -431,7 +430,7 @@ describe('notifyNewStories rules and activity', () => {
 
   it('tells about a story once when a feed and a rule both find it', async () => {
     const { user } = await notifying(['webhook'], 'unread', ['Rust']);
-    await new NotificationRepository(db).addRule(user.id, {
+    await dataServices(db).notifications.addRule(user.id, {
       kind: 'title',
       value: 'rust',
       is_regex: false,
@@ -444,7 +443,7 @@ describe('notifyNewStories rules and activity', () => {
 
   it('notifies about stories Workers AI says match a prompt rule', async () => {
     const { user } = await following(['Rust 1', 'Go', 'Rust 2']);
-    await new NotificationRepository(db).addRule(user.id, {
+    await dataServices(db).notifications.addRule(user.id, {
       kind: 'prompt',
       value: 'news about Rust',
       is_regex: false,
@@ -469,7 +468,7 @@ describe('notifyNewStories rules and activity', () => {
 
   it('matches nothing with a prompt rule when Workers AI is missing', async () => {
     const { user } = await following(['Rust 1']);
-    await new NotificationRepository(db).addRule(user.id, {
+    await dataServices(db).notifications.addRule(user.id, {
       kind: 'prompt',
       value: 'news about Rust',
       is_regex: false,
@@ -482,7 +481,7 @@ describe('notifyNewStories rules and activity', () => {
 
   it('tells nobody who has been away for more than 90 days', async () => {
     const { user } = await notifying(['webhook'], 'unread', ['One']);
-    await new NotificationRepository(db).noteSeen(user.id, '2026-06-01');
+    await dataServices(db).notifications.noteSeen(user.id, '2026-06-01');
     const result = await notifyNewStories({}, db, user.id, '2026-10-02');
     expect(result.stories).toBe(0);
   });

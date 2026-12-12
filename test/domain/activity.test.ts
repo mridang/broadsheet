@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { noteActivity } from '@/domain/activity';
 import { createDatabase } from '@/domain/db/client';
-import { NotificationRepository } from '@/domain/notifications';
+import { dataServices } from '@/domain/data';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
 
@@ -17,7 +17,7 @@ describe('noteActivity', () => {
     expect(await noteActivity(db, 41, new Date('2026-10-03T01:00:00Z'))).toBe(
       true,
     );
-    expect(await new NotificationRepository(db).lastSeen(41)).toBe(
+    expect(await dataServices(db).notifications.lastSeen(41)).toBe(
       '2026-10-03',
     );
   });

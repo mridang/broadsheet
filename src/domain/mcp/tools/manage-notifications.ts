@@ -16,8 +16,8 @@ import { checked, id } from '@/domain/mcp/tools/support';
 import {
   NOTIFICATION_CHANNELS,
   NOTIFICATION_FILTERS,
-  NotificationRepository,
-} from '@/domain/notifications';
+} from '@/domain/modules/notifications';
+import { dataServices } from '@/domain/data';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
@@ -64,7 +64,7 @@ export class ManageNotificationsTool extends JsonTool<
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    const notifications = new NotificationRepository(db);
+    const notifications = dataServices(db).notifications;
     if (action === 'list') {
       const rows = await notifications.feedNotifications(uid);
       return {

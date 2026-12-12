@@ -2,7 +2,6 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '@/domain/session';
 import { getDatabase } from '@/domain/db/client';
-import { NotificationRepository } from '@/domain/notifications';
 import { OutboundRepository } from '@/domain/outbound';
 import { hostOf } from '@/domain/render/tiers';
 import { dataServices } from '@/domain/services';
@@ -61,8 +60,8 @@ export default async function SettingsPage() {
       dataServices(db).tokens.list(user.id),
       repo.subscriptions.listSections(user.id),
       repo.models.feeds.listFeeds(user.id),
-      new NotificationRepository(db).feedNotifications(user.id),
-      new NotificationRepository(db).rules(user.id),
+      dataServices(db).notifications.feedNotifications(user.id),
+      dataServices(db).notifications.rules(user.id),
       repo.preferences.get(user.id),
     ]);
   const settings = new Map(notifying.map((n) => [n.feed_id, n]));

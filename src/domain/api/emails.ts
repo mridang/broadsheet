@@ -14,7 +14,6 @@ import { parseFeedId } from '@/domain/api/feed-resource';
 import { parseEmailInput } from '@/domain/api/outbound-resource';
 import { escapeXml } from '@/domain/atom';
 import { getDatabase } from '@/domain/db/client';
-import { NotificationRepository } from '@/domain/notifications';
 import { dataServices } from '@/domain/services';
 import { BRAND_NAME } from '@/app/_brand';
 import { Api, ApiError } from '@/lib/api';
@@ -147,7 +146,7 @@ export function createArticleEmails(
           { headers: { 'Retry-After': '86400' } },
         );
       }
-      const counts = new NotificationRepository(db);
+      const counts = dataServices(db).notifications;
       if ((await counts.storyEmailsToday(user.id)) >= DAILY_STORY_EMAILS) {
         throw ApiError.rateLimited(
           `You can email ${DAILY_STORY_EMAILS} stories a day.`,

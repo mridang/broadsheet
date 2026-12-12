@@ -14,7 +14,10 @@
  * when the rule is made, and the text it runs over is capped.
  */
 
-import type { FollowedStory, NotificationRule } from '@/domain/notifications';
+import type {
+  FollowedStory,
+  NotificationRule,
+} from '@/domain/modules/notifications';
 
 const REGEX_PROBLEM_PATTERN = /\\[1-9]|\\k</u;
 const REPEATS_AGROUP_PATTERN = /[+*}]/u;
