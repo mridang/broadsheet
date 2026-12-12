@@ -8,6 +8,7 @@
 
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { AuthService } from '@/domain/auth/service';
+import { refreshSource } from '@/domain/scraping/index';
 import { getDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/data';
 import type { Database } from '@/domain/db/client';
@@ -30,7 +31,11 @@ const built = new WeakMap<object, Services>();
  * @returns the services
  */
 function build(env: CloudflareEnv, db: Database): Services {
+  const data = dataServices(db, env, {
+    refresh: async (source) => refreshSource(db, env, source),
+  });
   const auth = new AuthService({
+    seeds: data.seedDefaults,
     db,
     config: {
       secret: env.SESSION_SECRET,
@@ -42,7 +47,7 @@ function build(env: CloudflareEnv, db: Database): Services {
     origins: appOrigins,
     fetcher: async (input, init) => fetch(input, init),
   });
-  return { auth, ...dataServices(db, env) };
+  return { auth, ...data };
 }
 
 /**

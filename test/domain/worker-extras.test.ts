@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { fakeDb } from '../helpers/db/fake-db';
+import { CadenceService } from '@/domain/modules/cadence';
+import { FetchSources } from '@/domain/workflows/fetch-sources';
+import { LayOutIssues } from '@/domain/workflows/lay-out-issues';
+import { ListDueBriefings } from '@/domain/workflows/list-due-briefings';
+import { NotifyReaders } from '@/domain/workflows/notify-readers';
+import { RunDailyScrape } from '@/domain/workflows/run-daily-scrape';
+import { StartBriefings } from '@/domain/workflows/start-briefings';
+import { WriteDueBriefings } from '@/domain/workflows/write-due-briefings';
+import { standIn } from '../helpers/workflow-double';
 import { fixtureContext, fixtureEnv } from './fixtures';
-import type { DueBriefing } from '@/domain/worker-extras';
+import type { Data } from '@/domain/data';
+import type { DueBriefing } from '@/domain/workflows/list-due-briefings';
 import type { WorkflowStep } from 'cloudflare:workers';
 
 const calls: string[] = [];
@@ -13,6 +22,40 @@ const failingNotices = new Set<number>();
 const written = new Set<string>();
 const failingBriefings = new Set<number>();
 const thinBriefings = new Set<number>();
+
+/**
+ * The services of the app, with the workflows built over them the way the
+ * composition root builds them, so the code under test runs the real workflows.
+ */
+const wired = (s: Data) => ({
+  ...s,
+  cadence: new CadenceService(),
+  startBriefings: new StartBriefings(
+    new ListDueBriefings(
+      s.subscriptions,
+      s.preferences,
+      s.schedules,
+      s.editions,
+    ),
+  ),
+  writeDueBriefings: new WriteDueBriefings(
+    s.editions,
+    s.writeScheduledBriefing,
+    s.sendBriefingReady,
+  ),
+  scrapeDaily: new RunDailyScrape(
+    new FetchSources(s.models.feeds, s.sources),
+    s.clusterArticles,
+    new NotifyReaders(s.notifications, s.notifyNewStories),
+    new LayOutIssues(
+      s.subscriptions,
+      s.editions,
+      s.publishIssue,
+      s.sendIssueReady,
+      s.publishEditionIssue,
+    ),
+  ),
+});
 
 // eslint-disable-next-line tslop/no-module-mocking -- cloudflare:workers is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
 jest.unstable_mockModule(
@@ -35,106 +78,128 @@ jest.unstable_mockModule('@/domain/db/client', () => ({
 
 // eslint-disable-next-line tslop/no-module-mocking -- @/domain/services is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
 jest.unstable_mockModule('@/domain/services', () => ({
-  dataServices: () => ({
-    clusterArticles: {
-      run: async (edition: string) => {
-        calls.push(`cluster:${edition}`);
-        return { articles: 10, clusters: 1 };
-      },
-    },
-    models: {
-      feeds: {
-        dueSources: async () => [
-          { id: 1, url: 'https://a.test/f', title: 'A' },
-          { id: 2, url: 'https://b.test/f', title: 'B' },
-        ],
-      },
-    },
-    schedules: {
-      dueSlots: (prefs: { briefing_enabled: boolean }) =>
-        prefs.briefing_enabled
-          ? [
-              { slot: 'morning', date: '2026-11-01' },
-              { slot: 'evening', date: '2026-11-01' },
-            ]
-          : [],
-    },
-    sendBriefingReady: {
-      run: async (_env: unknown, user: number, id: number) => {
-        calls.push(`briefing-push:${user}:${id}`);
-        return { sent: 1, failed: 0, removed: 0 };
-      },
-    },
-    sendIssueReady: {
-      run: async (_env: unknown, user: number, date: string) => {
-        calls.push(`push:${user}:${date}`);
-        if (failingPushes.has(user)) {
-          throw new Error('database down');
-        }
-        return { sent: 1, failed: 0, removed: 0 };
-      },
-    },
-    notifyNewStories: {
-      run: async (_env: unknown, user: number, date: string) => {
-        calls.push(`notice:${user}:${date}`);
-        if (failingNotices.has(user)) {
-          throw new Error('database down');
-        }
-        return { stories: 1, pushed: 1, emailed: 0, hooked: 0 };
-      },
-    },
-    writeScheduledBriefing: {
-      run: async (user: number, slot: string, date: string) => {
-        calls.push(`brief:${user}:${slot}:${date}`);
-        if (failingBriefings.has(user)) {
-          throw new Error('model down');
-        }
-        if (thinBriefings.has(user)) {
-          return { replaced: false };
-        }
-        return {
-          briefing: { id: 40, title: 'Morning', status: 'complete' },
-          replaced: false,
-        };
-      },
-    },
-    subscriptions: { readerIds: async () => [7, 8] },
-    publishIssue: {
-      run: async (user: number, date: string) => {
-        calls.push(`issue:${user}:${date}`);
-        if (failingIssues.has(user)) {
-          throw new Error('model down');
-        }
-        return 3;
-      },
-    },
-    publishEditionIssue: {
-      run: async (edition: { id: number }, date: string) => {
-        calls.push(`edition:${edition.id}:${date}`);
-        if (failingIssues.has(edition.id)) {
-          throw new Error('model down');
-        }
-        return 2;
-      },
-    },
-    notifications: {
-      notifiedUserIds: async () => [7],
-      ruleUserIds: async () => [7, 9],
-    },
-    preferences: {
-      all: async () => new Map([[8, { briefing_enabled: false }]]),
-    },
-    editions: {
-      findBriefing: async (user: number, slot: string, date: string) =>
-        written.has(`${user}:${slot}:${date}`) ? { id: 1 } : undefined,
-      allCustomEditions: async () => [{ id: 30, user_id: 7 }],
-    },
-    sources: {
-      recordFetch: async (id: number, error?: string) => {
-        calls.push(`recordFetch:${id}:${error}`);
-      },
-    },
-  }),
+  dataServices: () =>
+    wired(
+      standIn<Data>({
+        imports: {
+          importChunk: async (id: string, user: number, feeds: unknown[]) => {
+            calls.push(`chunk:${id}:${user}:${feeds.length}`);
+            if (failingChunks.has(feeds.length)) {
+              throw new Error('database down');
+            }
+            return feeds.map((_f, index) => ({
+              id: 100 + index,
+              url: `https://f.test/${index}`,
+            }));
+          },
+          finish: async (id: string, status: string) => {
+            calls.push(`finish:${id}:${status}`);
+          },
+          purgeFinished: async (before: Date) => {
+            calls.push(`purgeImports:${before.toISOString()}`);
+            return 1;
+          },
+        },
+        clusterArticles: {
+          run: async (edition: string) => {
+            calls.push(`cluster:${edition}`);
+            return { articles: 10, clusters: 1 };
+          },
+        },
+        models: {
+          feeds: {
+            dueSources: async () => [
+              { id: 1, url: 'https://a.test/f', title: 'A' },
+              { id: 2, url: 'https://b.test/f', title: 'B' },
+            ],
+          },
+        },
+        schedules: {
+          dueSlots: (prefs: { briefing_enabled: boolean }) =>
+            prefs.briefing_enabled
+              ? [
+                  { slot: 'morning', date: '2026-11-01' },
+                  { slot: 'evening', date: '2026-11-01' },
+                ]
+              : [],
+        },
+        sendBriefingReady: {
+          run: async (_env: unknown, user: number, id: number) => {
+            calls.push(`briefing-push:${user}:${id}`);
+            return { sent: 1, failed: 0, removed: 0 };
+          },
+        },
+        sendIssueReady: {
+          run: async (_env: unknown, user: number, date: string) => {
+            calls.push(`push:${user}:${date}`);
+            if (failingPushes.has(user)) {
+              throw new Error('database down');
+            }
+            return { sent: 1, failed: 0, removed: 0 };
+          },
+        },
+        notifyNewStories: {
+          run: async (_env: unknown, user: number, date: string) => {
+            calls.push(`notice:${user}:${date}`);
+            if (failingNotices.has(user)) {
+              throw new Error('database down');
+            }
+            return { stories: 1, pushed: 1, emailed: 0, hooked: 0 };
+          },
+        },
+        writeScheduledBriefing: {
+          run: async (user: number, slot: string, date: string) => {
+            calls.push(`brief:${user}:${slot}:${date}`);
+            if (failingBriefings.has(user)) {
+              throw new Error('model down');
+            }
+            if (thinBriefings.has(user)) {
+              return { replaced: false };
+            }
+            return {
+              briefing: { id: 40, title: 'Morning', status: 'complete' },
+              replaced: false,
+            };
+          },
+        },
+        subscriptions: { readerIds: async () => [7, 8] },
+        publishIssue: {
+          run: async (user: number, date: string) => {
+            calls.push(`issue:${user}:${date}`);
+            if (failingIssues.has(user)) {
+              throw new Error('model down');
+            }
+            return 3;
+          },
+        },
+        publishEditionIssue: {
+          run: async (edition: { id: number }, date: string) => {
+            calls.push(`edition:${edition.id}:${date}`);
+            if (failingIssues.has(edition.id)) {
+              throw new Error('model down');
+            }
+            return 2;
+          },
+        },
+        notifications: {
+          notifiedUserIds: async () => [7],
+          ruleUserIds: async () => [7, 9],
+        },
+        preferences: {
+          all: async () => new Map([[8, { briefing_enabled: false }]]),
+        },
+        editions: {
+          findBriefing: async (user: number, slot: string, date: string) =>
+            written.has(`${user}:${slot}:${date}`) ? { id: 1 } : undefined,
+          allCustomEditions: async () => [{ id: 30, user_id: 7 }],
+        },
+        sources: {
+          recordFetch: async (id: number, error?: string) => {
+            calls.push(`recordFetch:${id}:${error}`);
+          },
+        },
+      }),
+    ),
 }));
 
 // eslint-disable-next-line tslop/no-module-mocking -- @/domain/scraping/index is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
@@ -175,28 +240,9 @@ jest.unstable_mockModule('@/domain/scraping/index', () => ({
 const failingChunks = new Set<number>();
 let purgeFails = false;
 
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/feed-import-runs is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/feed-import-runs', () => ({
+// eslint-disable-next-line tslop/no-module-mocking -- @/domain/modules/imports is imported directly by the code under test for its chunk size, which has no injection point; ESM needs the module replaced before the import
+jest.unstable_mockModule('@/domain/modules/imports', () => ({
   IMPORT_CHUNK: 2,
-  FeedImportRuns: class {
-    importChunk = async (id: string, user: number, feeds: unknown[]) => {
-      calls.push(`chunk:${id}:${user}:${feeds.length}`);
-      if (failingChunks.has(feeds.length)) {
-        throw new Error('database down');
-      }
-      return feeds.map((_f, index) => ({
-        id: 100 + index,
-        url: `https://f.test/${index}`,
-      }));
-    };
-    finish = async (id: string, status: string) => {
-      calls.push(`finish:${id}:${status}`);
-    };
-    purgeFinished = async (before: Date) => {
-      calls.push(`purgeImports:${before.toISOString()}`);
-      return 1;
-    };
-  },
 }));
 
 // eslint-disable-next-line tslop/no-module-mocking -- @/domain/auth/purge is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
@@ -214,10 +260,7 @@ const {
   BriefingRun,
   DailyScrape,
   FeedImportRun,
-  dueBriefings,
-  isDailyRun,
 } = await import('@/domain/worker-extras');
-const { dataServices } = await import('@/domain/services');
 
 /** The cron trigger that fires at `time`, every five minutes. */
 const tick = (time: string): ScheduledController => ({
@@ -396,18 +439,6 @@ describe('DailyScrape fetch-only runs', () => {
   });
 });
 
-describe('isDailyRun', () => {
-  it.each([
-    ['2026-11-01T06:00:00Z', true],
-    ['2026-11-01T06:04:59Z', true],
-    ['2026-11-01T06:05:00Z', false],
-    ['2026-11-01T05:55:00Z', false],
-    ['2026-11-01T18:00:00Z', false],
-  ])('at %s is %s', (time, daily) => {
-    expect(isDailyRun(Date.parse(time))).toBe(daily);
-  });
-});
-
 describe('scheduled', () => {
   const fire = async (
     create: (options: unknown) => Promise<{ id: string }>,
@@ -534,21 +565,6 @@ describe('FeedImportRun', () => {
     await importRun(2);
     expect(String(error.mock.calls[0]?.[0])).toContain('fetch.failed');
     expect(calls).toContain('refresh:101');
-  });
-});
-
-describe('dueBriefings', () => {
-  it('lists the slots due for each reader with briefings on', async () => {
-    expect(await dueBriefings(dataServices(fakeDb().db), new Date())).toEqual([
-      { user: 7, slot: 'morning', date: '2026-11-01' },
-      { user: 7, slot: 'evening', date: '2026-11-01' },
-    ]);
-  });
-
-  it('leaves out a slot already written', async () => {
-    written.add('7:morning:2026-11-01');
-    const due = await dueBriefings(dataServices(fakeDb().db), new Date());
-    expect(due.map((d) => d.slot)).toEqual(['evening']);
   });
 });
 

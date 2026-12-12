@@ -2,11 +2,10 @@ import { notFound } from 'next/navigation';
 
 import { AskBox } from '@/app/(site)/article/[id]/_components/ask-box';
 import { ReadTimer } from '@/app/(site)/article/[id]/_components/read-timer';
-import { ensurePublicUser } from '@/domain/account';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { getDatabase } from '@/domain/db/client';
 import { hostOf } from '@/domain/render/tiers';
-import { dataServices } from '@/domain/services';
+import { dataServices, services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import { withText } from '@/domain/scraping/index';
 import { mailtoLink } from '@/domain/api/emails';
@@ -53,7 +52,7 @@ export default async function ArticlePage({
     notFound();
   }
   const user = await getCurrentUser();
-  const ownerId = user ? user.id : await ensurePublicUser();
+  const ownerId = user ? user.id : await services().ensurePublicUser.run();
   const db = getDatabase();
   const repo = dataServices(db);
   const stored = await repo.models.feeds.getArticle(ownerId, id);

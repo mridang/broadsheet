@@ -8,7 +8,6 @@
 
 import { and, eq } from 'drizzle-orm';
 
-import { seedDefaults } from '@/domain/account';
 import { users } from '@/domain/db/schema';
 import { account, user } from './schema';
 import type { Database } from '@/domain/db/client';
@@ -23,17 +22,30 @@ export interface SignInProfile {
   readonly image?: string | null;
 }
 
+/** Gives a person who has just been made their starting feeds. */
+export interface NewUserSeeds {
+  /**
+   * Give the person their starting feeds.
+   *
+   * @param userId - the person's app id
+   */
+  run(userId: number): Promise<void>;
+}
+
 /** The app's people, and the link from each sign-in user to their row. */
 export class UserRepository {
   readonly #db: Database;
+  readonly #seeds: NewUserSeeds;
 
   /**
    * Make the repository.
    *
    * @param db - the database
+   * @param seeds - gives a person their starting feeds when their row is made
    */
-  public constructor(db: Database) {
+  public constructor(db: Database, seeds: NewUserSeeds) {
     this.#db = db;
+    this.#seeds = seeds;
   }
 
   /**
@@ -88,7 +100,7 @@ export class UserRepository {
       .set({ appUserId: row.id })
       .where(eq(user.id, authUserId));
     if (created) {
-      await seedDefaults(row.id);
+      await this.#seeds.run(row.id);
     }
     return row;
   }

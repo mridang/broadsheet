@@ -1,42 +1,20 @@
 /**
  * @packageDocumentation
  *
- * A large OPML import, run in the background by the `FeedImportRun` Workflow
- * a chunk of feeds at a time, with its progress kept in `feed_imports` so the
- * person can watch it at `/api/feeds/imports/:id`.
+ * The `feed_imports` table: starting an import, recording what each chunk
+ * did, marking it finished, reading one back for its owner and deleting the
+ * finished ones that are old. It reads and writes that table only.
  */
 
 import { and, eq, isNotNull, lt, sql } from 'drizzle-orm';
 
 import { feedImports } from '@/domain/db/schema';
-import { importFeeds } from '@/domain/feed-import';
-import { dataServices } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
-import type { OpmlFeed } from '@/domain/api/opml';
-
-/** Imports of more feeds than this run in a Workflow, in chunks of this many. */
-export const IMPORT_CHUNK = 50;
-
-/** Where an import is. */
-export type ImportStatus = 'running' | 'complete' | 'failed';
-
-/** An import's progress and what it did so far. */
-export interface ImportRun {
-  readonly id: string;
-  readonly status: ImportStatus;
-  /** Entries in the file. */
-  readonly total: number;
-  /** Entries looked at so far. */
-  readonly processed: number;
-  readonly added: number;
-  readonly skipped: number;
-  readonly sections_added: number;
-  /** Entries that could not be followed, with why. */
-  readonly rejected: readonly {
-    readonly url: string;
-    readonly reason: string;
-  }[];
-}
+import type {
+  ImportRun,
+  ImportStatus,
+  ImportSummary,
+} from '@/domain/modules/imports/model';
 
 /** A stored `rejected` list, or none. */
 function rejectedOf(stored: string): ImportRun['rejected'] {
@@ -48,18 +26,14 @@ function rejectedOf(stored: string): ImportRun['rejected'] {
   }
 }
 
-/** The stored imports. */
-export class FeedImportRuns {
-  readonly #db: Database;
+/** Reads and writes the imports of the people who use the paper. */
+export class ImportsRepository {
+  constructor(readonly db: Database) {}
 
-  constructor(db: Database) {
-    this.#db = db;
-  }
-
-  /** Record a new import of `total` entries for `uid`, returning its id. */
+  /** Record a new import of `total` entries for `uid`, returning it as running. */
   async start(uid: number, total: number): Promise<ImportRun> {
     const id = crypto.randomUUID();
-    const insert = this.#db.insert(feedImports).values({
+    const insert = this.db.insert(feedImports).values({
       id,
       user_id: uid,
       total,
@@ -79,7 +53,7 @@ export class FeedImportRuns {
 
   /** One of `uid`'s imports, or none. */
   async get(uid: number, id: string): Promise<ImportRun | undefined> {
-    const [row] = await this.#db
+    const [row] = await this.db
       .select()
       .from(feedImports)
       .where(and(eq(feedImports.id, id), eq(feedImports.user_id, uid)))
@@ -99,24 +73,23 @@ export class FeedImportRuns {
   }
 
   /**
-   * Follow one chunk of an import's entries and add what it did to the
-   * import, returning the feeds it newly followed.
+   * Add what a chunk did to the import: the entries it looked at, the counts,
+   * and its rejected entries appended to those already kept.
    */
-  async importChunk(
+  async addChunk(
     id: string,
-    uid: number,
-    entries: readonly OpmlFeed[],
-  ): Promise<{ readonly id: number; readonly url: string }[]> {
-    const summary = await importFeeds(dataServices(this.#db), uid, entries);
-    const [row] = await this.#db
+    processed: number,
+    summary: ImportSummary,
+  ): Promise<void> {
+    const [row] = await this.db
       .select({ rejected: feedImports.rejected })
       .from(feedImports)
       .where(eq(feedImports.id, id))
       .limit(1);
-    await this.#db
+    await this.db
       .update(feedImports)
       .set({
-        processed: sql`${feedImports.processed} + ${entries.length}`,
+        processed: sql`${feedImports.processed} + ${processed}`,
         added: sql`${feedImports.added} + ${summary.added}`,
         skipped: sql`${feedImports.skipped} + ${summary.skipped}`,
         sections_added: sql`${feedImports.sections_added} + ${summary.sections_added}`,
@@ -126,12 +99,11 @@ export class FeedImportRuns {
         ]),
       })
       .where(eq(feedImports.id, id));
-    return summary.feeds.map((feed) => ({ id: feed.source_id, url: feed.url }));
   }
 
-  /** Mark an import done, or failed. */
+  /** Mark an import done, or failed, and stamp when it finished. */
   async finish(id: string, status: Exclude<ImportStatus, 'running'>) {
-    await this.#db
+    await this.db
       .update(feedImports)
       .set({ status, finished_at: sql`(datetime('now'))` })
       .where(eq(feedImports.id, id));
@@ -140,7 +112,7 @@ export class FeedImportRuns {
   /** Delete the imports that finished before `before`, returning how many. */
   async purgeFinished(before: Date): Promise<number> {
     const stamp = before.toISOString().slice(0, 19).replace('T', ' ');
-    const gone = await this.#db
+    const gone = await this.db
       .delete(feedImports)
       .where(
         and(

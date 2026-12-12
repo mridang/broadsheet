@@ -180,6 +180,8 @@ export default [
     'composer',
     'schedules',
     'rivers',
+    'imports',
+    'cadence',
     'usage',
     'answers',
     'archive',

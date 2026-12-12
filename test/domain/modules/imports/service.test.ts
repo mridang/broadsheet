@@ -1,27 +1,34 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { FeedImportRuns } from '@/domain/feed-import-runs';
-import { dataServices } from '@/domain/services';
-import { APP_MIGRATIONS } from '../helpers/db/migrations';
-import { sqliteD1 } from '../helpers/db/sqlite-d1';
-import type { Data } from '@/domain/services';
+import { ImportsRepository, ImportsService } from '@/domain/modules/imports';
+import {
+  SubscriptionsRepository,
+  SubscriptionsService,
+} from '@/domain/modules/subscriptions';
+import { FeedsReadModel, ImportFeeds } from '@/domain/workflows';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 
 import type { DatabaseSync } from 'node:sqlite';
 
-let runs: FeedImportRuns;
-let repo: Data;
+let runs: ImportsService;
+let feeds: FeedsReadModel;
 let raw: DatabaseSync;
 
 beforeEach(() => {
   const made = sqliteD1(...APP_MIGRATIONS);
   raw = made.raw;
   const db = createDatabase(made.d1);
-  runs = new FeedImportRuns(db);
-  repo = dataServices(db);
+  feeds = new FeedsReadModel(db);
+  const importer = new ImportFeeds(
+    new SubscriptionsService(new SubscriptionsRepository(db)),
+    feeds,
+  );
+  runs = new ImportsService(new ImportsRepository(db), { importer });
 });
 
-describe('FeedImportRuns', () => {
+describe('ImportsService', () => {
   it('starts an import running with nothing done', async () => {
     const run = await runs.start(7, 120);
     expect(await runs.get(7, run.id)).toEqual({
@@ -42,7 +49,7 @@ describe('FeedImportRuns', () => {
   });
 
   it('adds what each chunk did to the import', async () => {
-    await repo.models.feeds.addFeed(7, 'https://a.test/old');
+    await feeds.addFeed(7, 'https://a.test/old');
     const run = await runs.start(7, 4);
     const fetched = await runs.importChunk(run.id, 7, [
       { url: 'https://a.test/1', sections: ['Tech'] },

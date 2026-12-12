@@ -15,7 +15,12 @@ import { z } from 'zod';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
-import { FeedImportRuns } from '@/domain/feed-import-runs';
+import { ImportsRepository, ImportsService } from '@/domain/modules/imports';
+import {
+  SubscriptionsRepository,
+  SubscriptionsService,
+} from '@/domain/modules/subscriptions';
+import { FeedsReadModel, ImportFeeds } from '@/domain/workflows';
 import { isMember } from '@/domain/members';
 import { isObject } from '@/domain/json';
 import { APP_MIGRATIONS } from './helpers/db/migrations';
@@ -1280,10 +1285,13 @@ async function world(): Promise<World> {
     JSON.stringify({ groups: [{ name: null, desks: [] }] }),
     null,
   );
-  const feedImport = await new FeedImportRuns(createDatabase(made.d1)).start(
-    ME,
-    3,
-  );
+  const importDb = createDatabase(made.d1);
+  const feedImport = await new ImportsService(new ImportsRepository(importDb), {
+    importer: new ImportFeeds(
+      new SubscriptionsService(new SubscriptionsRepository(importDb)),
+      new FeedsReadModel(importDb),
+    ),
+  }).start(ME, 3);
   return {
     feed: String(feed.id),
     source: String(feed.source_id),

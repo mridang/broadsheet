@@ -5,6 +5,7 @@
  */
 
 export { CountFeedVerdicts } from '@/domain/workflows/count-feed-verdicts';
+export { ImportFeeds } from '@/domain/workflows/import-feeds';
 export { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 export { NoteActivity } from '@/domain/workflows/note-activity';
 export { OutboundReadModel } from '@/domain/workflows/read-models/outbound';
@@ -51,3 +52,28 @@ export { PromptMatches } from '@/domain/workflows/prompt-matches';
 export { NotifyNewStories } from '@/domain/workflows/notify-new-stories';
 export type { NotifyEnvironment } from '@/domain/workflows/notify-new-stories';
 export { AnswerTurn } from '@/domain/workflows/answer-turn';
+export { WarmFeeds } from '@/domain/workflows/warm-feeds';
+export type { FeedRefresh } from '@/domain/workflows/warm-feeds';
+export { SeedDefaults } from '@/domain/workflows/seed-defaults';
+export { EnsurePublicUser } from '@/domain/workflows/ensure-public-user';
+export { ListDueBriefings } from '@/domain/workflows/list-due-briefings';
+export type { DueBriefing } from '@/domain/workflows/list-due-briefings';
+export { StartBriefings } from '@/domain/workflows/start-briefings';
+export { WriteDueBriefings } from '@/domain/workflows/write-due-briefings';
+export { PurgeExpired } from '@/domain/workflows/purge-expired';
+export type { AuthPurge, ImportPurge } from '@/domain/workflows/purge-expired';
+export { RunFeedImport } from '@/domain/workflows/run-feed-import';
+export type {
+  ImportChunks,
+  SourceRefresh,
+} from '@/domain/workflows/run-feed-import';
+export { FetchSources } from '@/domain/workflows/fetch-sources';
+export type {
+  FetchableSource,
+  FetchOutcome,
+  SourceScraper,
+  SourceTotals,
+} from '@/domain/workflows/fetch-sources';
+export { NotifyReaders } from '@/domain/workflows/notify-readers';
+export { LayOutIssues } from '@/domain/workflows/lay-out-issues';
+export { RunDailyScrape } from '@/domain/workflows/run-daily-scrape';

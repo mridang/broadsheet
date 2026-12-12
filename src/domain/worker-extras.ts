@@ -3,75 +3,50 @@
  *
  * What this app adds to the Worker in `src/worker.ts`, which is the same in
  * every app: handlers besides `fetch` (a cron trigger's `scheduled`), and the
- * Workflow or Durable Object classes the Worker must export by name. This app
- * has a daily cron that starts the {@link DailyScrape} Workflow, and runs
- * large OPML imports in the {@link FeedImportRun} Workflow.
+ * Workflow classes the Worker must export by name. This file is a thin adapter
+ * and a documented exception to the module layout: it holds only the
+ * Cloudflare entry points, and each one hands its work to a workflow in
+ * `src/domain/workflows`, built by `dataServices`. The pieces that need the
+ * Cloudflare runtime (the step runner, the bindings, the database handle) are
+ * passed in here, so the workflows stay free of them.
+ *
+ * This app has a five-minute cron that starts the {@link DailyScrape} Workflow
+ * (a fetch of the due sources, or at 06:00 UTC the whole pipeline), starts the
+ * {@link BriefingRun} Workflow for briefings that came due, and runs large OPML
+ * imports in the {@link FeedImportRun} Workflow.
  */
 
 import { WorkflowEntrypoint } from 'cloudflare:workers';
 
 import { purgeAuthData } from '@/domain/auth/purge';
 import { createDatabase } from '@/domain/db/client';
-import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
-import { dataServices } from '@/domain/services';
-import { DEFAULT_PREFERENCES } from '@/domain/shapes';
+import { IMPORT_CHUNK } from '@/domain/modules/imports';
 import {
   FETCH_FAILED,
   backfillRecent,
   refreshSource,
   scrapeSource,
 } from '@/domain/scraping/index';
+import { dataServices } from '@/domain/services';
+import { PurgeExpired, RunFeedImport } from '@/domain/workflows';
 import { errorMessage, logError, logInfo } from '@/utils/log';
-import type { Data } from '@/domain/services';
-import type { Fetchable } from '@/domain/scraping/index';
-import type { Slot } from '@/domain/modules/schedules';
+import type {
+  DueBriefing,
+  SourceScraper,
+  SourceTotals,
+} from '@/domain/workflows';
 import type { WorkflowEvent, WorkflowStep } from 'cloudflare:workers';
 import type { OpmlFeed } from '@/domain/api/opml';
 
-/** How a source's fetch is retried before it is recorded as failed. */
-const FETCH_STEP = {
-  retries: { limit: 3, delay: '30 seconds', backoff: 'exponential' },
-  timeout: '5 minutes',
-} as const;
-
-/** How the steps that call Workers AI or Vectorize are retried. */
-const AI_STEP = {
-  retries: { limit: 2, delay: '1 minute', backoff: 'exponential' },
-  timeout: '10 minutes',
-} as const;
-
-/**
- * What a run is asked to do: with `fetchOnly`, just fetch the sources that are
- * due (the five-minute runs); otherwise the whole daily pipeline.
- */
+/** What a daily run is asked to do: with `fetchOnly`, just the sources that are due. */
 interface ScrapeParams {
   readonly fetchOnly?: boolean;
 }
 
-/** The five-minute run that also lays out the paper: 06:00 UTC. */
-const DAILY_HOUR = 6;
-
 /**
- * Whether a cron firing at `time` starts the whole daily pipeline rather than
- * a fetch of the sources that are due.
- */
-export function isDailyRun(time: number): boolean {
-  const at = new Date(time);
-  return at.getUTCHours() === DAILY_HOUR && at.getUTCMinutes() < 5;
-}
-
-/**
- * The scrape, as a Workflow: list the sources somebody follows that are due
- * (each is scheduled from how often it publishes and how many follow it, as
- * NewsBlur does, and a failing source backs off), fetch
- * each as its own step (retried on its own, so one slow or broken feed neither
- * holds up nor reruns the others), cluster the edition's near-duplicates,
- * tell each person with notifying feeds about the new stories in them,
- * backfill the recent HN editions, then lay out and store each reader's issue
- * as its own step and push a notice to their browsers that it is ready. A
- * source that still fails after its retries has the failure recorded on it and
- * the run moves on. The edition is the day the run was started, so a step
- * replayed after midnight still writes the same day.
+ * The scrape, as a Workflow: the daily pipeline of {@link RunDailyScrape}, with
+ * each source fetched as its own retried step. The edition is the day the run
+ * was started, so a step replayed after midnight still writes the same day.
  */
 export class DailyScrape extends WorkflowEntrypoint<
   CloudflareEnv,
@@ -80,202 +55,29 @@ export class DailyScrape extends WorkflowEntrypoint<
   override async run(
     event: Readonly<WorkflowEvent<ScrapeParams | undefined>>,
     step: WorkflowStep,
-  ): Promise<{ sources: number; ok: number; articles: number }> {
+  ): Promise<SourceTotals> {
     const db = createDatabase(this.env.DB);
     const edition = event.timestamp.toISOString().slice(0, 10);
-    const sources = await step.do('list sources', async () => {
-      const due = await dataServices(db).models.feeds.dueSources();
-      return due.map(
-        ({ id, url, etag, last_modified, last_fetched_at }): Fetchable => ({
-          id,
-          url,
-          etag,
-          last_modified,
-          last_fetched_at,
-        }),
-      );
-    });
-    const { ok, articles } = await sources.reduce(
-      async (previous, source) => {
-        const totals = await previous;
-        try {
-          const result = await step.do(
-            `fetch source ${source.id}`,
-            FETCH_STEP,
-            async () => scrapeSource(db, this.env, source, edition),
-          );
-          return {
-            ok: totals.ok + (result.failed ? 0 : 1),
-            articles: totals.articles + result.articles,
-          };
-        } catch (error) {
-          await step.do(`record failure of source ${source.id}`, async () => {
-            await dataServices(db).sources.recordFetch(
-              source.id,
-              error instanceof Error ? error.message : FETCH_FAILED,
-            );
-          });
-          return totals;
-        }
+    const scraper: SourceScraper = {
+      fallbackError: FETCH_FAILED,
+      scrape: async (source, day) => scrapeSource(db, this.env, source, day),
+      backfill: async (days) => {
+        await backfillRecent(db, this.env, days);
       },
-      Promise.resolve({ ok: 0, articles: 0 }),
-    );
-    if (event.payload?.fetchOnly) {
-      logInfo({
-        event: 'fetch.completed',
-        edition,
-        sources: sources.length,
-        ok,
-        articles,
-      });
-      return { sources: sources.length, ok, articles };
-    }
-    const clustered = await step.do('cluster edition', AI_STEP, async () =>
-      dataServices(db).clusterArticles.run(edition, this.env),
-    );
-    const notified = await step.do('list notified readers', async () => {
-      const notifications = dataServices(db).notifications;
-      const [feeds, rules] = await Promise.all([
-        notifications.notifiedUserIds(),
-        notifications.ruleUserIds(),
-      ]);
-      return [...new Set([feeds, rules].flat())].toSorted((a, b) => a - b);
-    });
-    await notified.reduce(async (previous, reader) => {
-      await previous;
-      try {
-        await step.do(`notify new stories for user ${reader}`, async () =>
-          dataServices(db, this.env).notifyNewStories.run(
-            this.env,
-            reader,
-            edition,
-          ),
-        );
-      } catch (error) {
-        logError({
-          event: 'notification.failed',
-          user: reader,
-          error: errorMessage(error),
-        });
-      }
-    }, Promise.resolve());
-    await step.do('backfill recent editions', async () => {
-      await backfillRecent(db, this.env, 7);
-    });
-    const readers = await step.do('list readers', async () =>
-      dataServices(db).subscriptions.readerIds(),
-    );
-    const readerIssues = await readers.reduce(async (previous, reader) => {
-      const count = await previous;
-      try {
-        await step.do(`lay out issue for user ${reader}`, AI_STEP, async () =>
-          dataServices(db, this.env).publishIssue.run(reader, edition),
-        );
-      } catch (error) {
-        logError({
-          event: 'issue.failed',
-          user: reader,
-          error: errorMessage(error),
-        });
-        return count;
-      }
-      try {
-        await step.do(`notify user ${reader}`, async () =>
-          dataServices(db, this.env).sendIssueReady.run(
-            this.env,
-            reader,
-            edition,
-          ),
-        );
-      } catch (error) {
-        logError({
-          event: 'push.failed',
-          user: reader,
-          error: errorMessage(error),
-        });
-      }
-      return count + 1;
-    }, Promise.resolve(0));
-    const papers = await step.do('list custom editions', async () =>
-      dataServices(db).editions.allCustomEditions(),
-    );
-    const issues = await papers.reduce(async (previous, paper) => {
-      const count = await previous;
-      try {
-        await step.do(
-          `lay out issue for edition ${paper.id}`,
-          AI_STEP,
-          async () =>
-            dataServices(db, this.env).publishEditionIssue.run(paper, edition),
-        );
-        return count + 1;
-      } catch (error) {
-        logError({
-          event: 'issue.failed',
-          edition: paper.id,
-          error: errorMessage(error),
-        });
-        return count;
-      }
-    }, Promise.resolve(readerIssues));
-    logInfo({
-      event: 'scrape.completed',
+    };
+    return dataServices(db, this.env).scrapeDaily.run(
+      step,
+      this.env,
+      scraper,
       edition,
-      sources: sources.length,
-      ok,
-      articles,
-      clusters: clustered.clusters,
-      issues,
-    });
-    return { sources: sources.length, ok, articles };
+      Boolean(event.payload?.fetchOnly),
+    );
   }
 }
 
-/** One briefing that is due: whose, which slot, and the reader's local date. */
-export interface DueBriefing {
-  readonly user: number;
-  readonly slot: Slot;
-  readonly date: string;
-}
-
 /**
- * The briefings due at `at` that are not written yet: every reader's slots
- * (by their preferences, the defaults for those who changed none) whose time
- * has come on their own clock.
- */
-export async function dueBriefings(
-  repo: Data,
-  at: Date,
-): Promise<DueBriefing[]> {
-  const [readers, prefs] = await Promise.all([
-    repo.subscriptions.readerIds(),
-    repo.preferences.all(),
-  ]);
-  const candidates = readers.flatMap((user) =>
-    repo.schedules
-      .dueSlots(prefs.get(user) ?? DEFAULT_PREFERENCES, at)
-      .map(({ slot, date }): DueBriefing => ({ user, slot, date })),
-  );
-  return candidates.reduce<Promise<DueBriefing[]>>(
-    async (previous, candidate) => {
-      const due = await previous;
-      return (await repo.editions.findBriefing(
-        candidate.user,
-        candidate.slot,
-        candidate.date,
-      ))
-        ? due
-        : [...due, candidate];
-    },
-    Promise.resolve([]),
-  );
-}
-
-/**
- * Writing the briefings that came due, as a Workflow: each as its own
- * retried step (so one failing model call neither holds up nor reruns the
- * others), skipping one another run wrote meanwhile, and pushing a notice to
- * the reader's browsers when a new one is ready.
+ * Writing the briefings that came due, as a Workflow: each as its own retried
+ * step, handled by {@link WriteDueBriefings} in the workflows.
  */
 export class BriefingRun extends WorkflowEntrypoint<CloudflareEnv> {
   override async run(
@@ -283,66 +85,12 @@ export class BriefingRun extends WorkflowEntrypoint<CloudflareEnv> {
     step: WorkflowStep,
   ): Promise<{ due: number; written: number }> {
     const db = createDatabase(this.env.DB);
-    const at = new Date(event.payload.at);
-    const written = await event.payload.due.reduce(
-      async (previous, { user, slot, date }) => {
-        const count = await previous;
-        const failed = (error: unknown) => {
-          logError({
-            event: 'briefing.failed',
-            user,
-            slot,
-            date,
-            error: errorMessage(error),
-          });
-        };
-        try {
-          const done = await step.do(
-            `brief user ${user} ${slot} ${date}`,
-            AI_STEP,
-            async () => {
-              if (
-                await dataServices(db).editions.findBriefing(user, slot, date)
-              ) {
-                return null;
-              }
-              const { briefing } = await dataServices(
-                db,
-                this.env,
-              ).writeScheduledBriefing.run(user, slot, date, at);
-              return briefing?.status === 'complete'
-                ? { id: briefing.id, title: briefing.title }
-                : null;
-            },
-          );
-          if (!done) {
-            return count;
-          }
-          try {
-            await step.do(
-              `notify user ${user} of briefing ${done.id}`,
-              async () =>
-                dataServices(db, this.env)
-                  .sendBriefingReady.run(this.env, user, done.id, done.title)
-                  .then(() => null),
-            );
-          } catch (error) {
-            failed(error);
-          }
-          return count + 1;
-        } catch (error) {
-          failed(error);
-          return count;
-        }
-      },
-      Promise.resolve(0),
+    return dataServices(db, this.env).writeDueBriefings.run(
+      step,
+      this.env,
+      event.payload.due,
+      new Date(event.payload.at),
     );
-    logInfo({
-      event: 'briefings.completed',
-      due: event.payload.due.length,
-      written,
-    });
-    return { due: event.payload.due.length, written };
   }
 }
 
@@ -353,17 +101,11 @@ export interface ImportParams {
   readonly feeds: readonly OpmlFeed[];
 }
 
-/** How many of an import's new feeds are fetched as soon as it is done. */
-const FIRST_FETCHES = 10;
-
 /**
- * A large OPML import, as a Workflow: the entries are followed
- * {@link IMPORT_CHUNK} at a time, each chunk its own retried step that adds
- * what it did to the import's progress (so a person polling the import sees
- * it move, and a failure reruns one chunk, not the file), then the first few
- * new feeds are fetched so they have stories straight away. An import whose
- * chunk still fails after its retries is marked failed with what it did so
- * far.
+ * A large OPML import, as a Workflow: the entries are followed a chunk at a
+ * time, and the first new feeds are fetched, by {@link RunFeedImport}. The
+ * import's progress is kept in the feed import table, which is what a person
+ * polling the import reads.
  */
 export class FeedImportRun extends WorkflowEntrypoint<
   CloudflareEnv,
@@ -375,122 +117,41 @@ export class FeedImportRun extends WorkflowEntrypoint<
   ): Promise<{ added: number }> {
     const { id, user, feeds } = event.payload;
     const db = createDatabase(this.env.DB);
-    const runs = new FeedImportRuns(db);
-    const chunks = Array.from(
-      { length: Math.ceil(feeds.length / IMPORT_CHUNK) },
-      (_, index) => index * IMPORT_CHUNK,
-    );
-    const imported = await chunks.reduce(
-      async (previous, start) => {
-        const soFar = await previous;
-        if (soFar.failed) {
-          return soFar;
-        }
-        const chunk = feeds.slice(start, start + IMPORT_CHUNK);
-        try {
-          const rows = await step.do(
-            `import feeds from ${start}`,
-            FETCH_STEP,
-            async () => runs.importChunk(id, user, chunk),
-          );
-          return { ...soFar, added: [...soFar.added, ...rows] };
-        } catch (error) {
-          await step.do('mark failed', async () => runs.finish(id, 'failed'));
-          logError({
-            event: 'import.failed',
-            import: id,
-            error: errorMessage(error),
-          });
-          return { ...soFar, failed: true };
-        }
-      },
-      Promise.resolve({
-        added: [] as { id: number; url: string }[],
-        failed: false,
-      }),
-    );
-    const { added, failed } = imported;
-    if (failed) {
-      return { added: added.length };
-    }
-    await step.do('mark complete', async () => runs.finish(id, 'complete'));
-    await added.slice(0, FIRST_FETCHES).reduce(async (previous, source) => {
-      await previous;
-      try {
-        await step.do(`fetch source ${source.id}`, FETCH_STEP, async () =>
-          refreshSource(db, this.env, source).then(() => null),
-        );
-      } catch (error) {
-        logError({
-          event: 'fetch.failed',
-          source: source.id,
-          error: errorMessage(error),
-        });
-      }
-    }, Promise.resolve());
-    logInfo({ event: 'import.completed', import: id, added: added.length });
-    return { added: added.length };
-  }
-}
-
-/** How long a finished import's progress is kept: a week. */
-const IMPORT_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
-
-/**
- * Delete what no longer serves anyone: OAuth codes and tokens past their
- * expiry, and the progress of imports that finished over a week ago.
- */
-export async function purgeExpired(
-  env: CloudflareEnv,
-  at: Date,
-): Promise<void> {
-  try {
-    const db = createDatabase(env.DB);
-    await purgeAuthData(db, Math.floor(at.getTime() / 1000));
-    const imports = await new FeedImportRuns(db).purgeFinished(
-      new Date(at.getTime() - IMPORT_KEPT_MS),
-    );
-    logInfo({ event: 'purge.completed', imports });
-  } catch (error) {
-    logError({ event: 'purge.failed', error: errorMessage(error) });
+    const refresh = {
+      refresh: async (source: { readonly id: number; readonly url: string }) =>
+        refreshSource(db, this.env, source),
+    };
+    return new RunFeedImport(
+      dataServices(db, this.env).imports,
+      refresh,
+      IMPORT_CHUNK,
+    ).run(step, id, user, feeds);
   }
 }
 
 /**
- * The handlers this app adds to the Worker, besides `fetch`.
- *
- * `scheduled` runs every five minutes and starts a {@link DailyScrape} run:
- * a fetch of the sources that are due, or at 06:00 UTC the whole pipeline,
- * which also clusters the edition, backfills missing recent days for the HN
- * feeds from real historical HN data (Algolia) and lays out the issues.
+ * The handlers this app adds to the Worker, besides `fetch`. `scheduled` runs
+ * every five minutes: it starts a {@link DailyScrape} run, starts the briefings
+ * that came due, and deletes what no longer serves anyone.
  */
-/** Start a run that writes the briefings due at `at`, if any are. */
-async function startBriefings(env: CloudflareEnv, at: Date): Promise<void> {
-  try {
-    const due = await dueBriefings(dataServices(createDatabase(env.DB)), at);
-    if (due.length === 0) {
-      return;
-    }
-    const run = await env.BRIEFINGS.create({
-      params: { due, at: at.toISOString() },
-    });
-    logInfo({ event: 'briefings.started', run: run.id, due: due.length });
-  } catch (error) {
-    logError({ event: 'briefings.failed', error: errorMessage(error) });
-  }
-}
-
 const extraHandlers: Partial<ExportedHandler<CloudflareEnv>> = {
   async scheduled(event, env) {
+    const at = new Date(event.scheduledTime);
+    const db = createDatabase(env.DB);
+    const services = dataServices(db, env);
     try {
-      const fetchOnly = !isDailyRun(event.scheduledTime);
+      const fetchOnly = !services.cadence.isDailyRun(event.scheduledTime);
       const run = await env.DAILY_SCRAPE.create({ params: { fetchOnly } });
       logInfo({ event: 'scrape.started', run: run.id, fetchOnly });
     } catch (error) {
       logError({ event: 'scrape.failed', error: errorMessage(error) });
     }
-    await startBriefings(env, new Date(event.scheduledTime));
-    await purgeExpired(env, new Date(event.scheduledTime));
+    await services.startBriefings.run(env, at);
+    await new PurgeExpired(
+      services.cadence,
+      { purge: async (now) => purgeAuthData(db, now) },
+      services.imports,
+    ).run(at);
   },
 };
 

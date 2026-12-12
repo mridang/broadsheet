@@ -1,4 +1,3 @@
-import { ensurePublicUser } from '@/domain/account';
 import { parseArticleQuery } from '@/domain/api/article-resource';
 import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
@@ -53,7 +52,7 @@ export default async function TrendingPage({
   const input = parseArticleQuery(params);
   const trending = input.ok ? input.trending : undefined;
   const user = await getCurrentUser();
-  const ownerId = user ? user.id : await ensurePublicUser();
+  const ownerId = user ? user.id : await services().ensurePublicUser.run();
   const rows = trending
     ? await services().models.reading.trendingArticles(ownerId, {
         ...trending,

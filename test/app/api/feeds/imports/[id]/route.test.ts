@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { createDatabase } from '@/domain/db/client';
-import { FeedImportRuns } from '@/domain/feed-import-runs';
+import { ImportsRepository, ImportsService } from '@/domain/modules/imports';
+import {
+  SubscriptionsRepository,
+  SubscriptionsService,
+} from '@/domain/modules/subscriptions';
+import { FeedsReadModel, ImportFeeds } from '@/domain/workflows';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
@@ -16,7 +21,7 @@ import {
 const route = await import('@/app/api/feeds/imports/[id]/route');
 
 let restore: () => void;
-let runs: FeedImportRuns;
+let runs: ImportsService;
 /** The Cookie header of the signed-in caller; empty for a signed-out one. */
 interface CallerCookie {
   [name: string]: string;
@@ -32,7 +37,13 @@ beforeEach(async () => {
       'INSERT INTO users (id, google_sub, email, session_epoch) VALUES (7, ?, ?, 0), (8, ?, ?, 0)',
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
-  runs = new FeedImportRuns(createDatabase(made.d1));
+  const db = createDatabase(made.d1);
+  runs = new ImportsService(new ImportsRepository(db), {
+    importer: new ImportFeeds(
+      new SubscriptionsService(new SubscriptionsRepository(db)),
+      new FeedsReadModel(db),
+    ),
+  });
   auth = {
     cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
   };
