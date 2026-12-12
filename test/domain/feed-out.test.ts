@@ -2,12 +2,11 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { highlightsText, keeps, serveFeed } from '@/domain/feed-out';
-import { OutboundRepository } from '@/domain/outbound';
 import { dataServices } from '@/domain/services';
 import { sha256Hex } from '@/domain/outbound/tokens';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
-import type { FeedTokenInput } from '@/domain/outbound';
+import type { FeedTokenInput } from '@/domain/modules/tokens';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 
@@ -32,7 +31,7 @@ const story = (url: string, title: string, bodyText?: string): ScrapedItem => ({
 
 /** A token for person 1 with this scope; the token text. */
 async function token(input: FeedTokenInput): Promise<string> {
-  await new OutboundRepository(db).addFeedToken(1, await sha256Hex('t'), input);
+  await dataServices(db).tokens.add(1, await sha256Hex('t'), input);
   return 't';
 }
 

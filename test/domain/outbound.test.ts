@@ -71,25 +71,6 @@ describe('webhooks', () => {
   });
 });
 
-describe('feed tokens', () => {
-  it('finds a token by its hash and revokes only the person’s own', async () => {
-    const token = await repo.addFeedToken(1, 'h1', {
-      scope: 'saves',
-      tag: 'x',
-    });
-    expect(await repo.feedTokenByHash('h1')).toMatchObject({
-      id: token.id,
-      scope: 'saves',
-      tag: 'x',
-      section_id: null,
-    });
-    expect(await repo.feedTokenByHash('h2')).toBeUndefined();
-    expect(await repo.removeFeedToken(2, token.id)).toBe(false);
-    expect(await repo.removeFeedToken(1, token.id)).toBe(true);
-    expect(await repo.listFeedTokens(1)).toEqual([]);
-  });
-});
-
 describe('editionStories', () => {
   it('lists the newest edition of unmuted feeds, best first, optionally one section', async () => {
     const main = dataServices(db);
@@ -175,17 +156,5 @@ describe('bodies', () => {
     const bodies = await repo.bodies(ids);
     expect(bodies.size).toBe(94);
     expect(await repo.bodies([])).toEqual(new Map<number, string>());
-  });
-});
-
-describe('feed token filters', () => {
-  it('keeps the filter, and reads every token as all by default', async () => {
-    const focused = await repo.addFeedToken(1, 'h1', {
-      scope: 'edition',
-      filter: 'focus',
-    });
-    expect(focused.filter).toBe('focus');
-    const everything = await repo.addFeedToken(1, 'h2', { scope: 'edition' });
-    expect(everything.filter).toBe('all');
   });
 });

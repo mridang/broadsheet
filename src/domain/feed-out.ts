@@ -16,7 +16,7 @@ import { verdict } from '@/domain/render/tiers';
 import { dataServices } from '@/domain/services';
 import { compareText } from '@/domain/intl';
 import { sha256Hex } from '@/domain/outbound/tokens';
-import type { FeedFilter, FeedToken } from '@/domain/outbound';
+import type { FeedFilter, FeedToken } from '@/domain/modules/tokens';
 import type { Verdict } from '@/domain/render/tiers';
 import type { ArticleSummary } from '@/domain/shapes';
 import type { AtomEntry } from '@/domain/atom';
@@ -199,9 +199,7 @@ export async function serveFeed(
   if (!token) {
     return refuse(400, 'Add ?token= with a feed token.');
   }
-  const row = await new OutboundRepository(db).feedTokenByHash(
-    await sha256Hex(token),
-  );
+  const row = await dataServices(db).tokens.byHash(await sha256Hex(token));
   const stamp = now.toISOString().replace(WHEN_PATTERN_2, 'Z');
   const content = row ? await contentOf(db, row, origin, stamp) : undefined;
   if (!row || !content) {

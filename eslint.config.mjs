@@ -425,6 +425,37 @@ export default [
     },
   },
   {
+    files: ['src/domain/modules/tokens/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/app',
+                '@/app/**',
+                '@/domain/workflows',
+                '@/domain/workflows/**',
+                '../*',
+                '../**',
+              ],
+              message: 'A module imports only its own files.',
+            },
+            {
+              group: [
+                '@/domain/modules/*',
+                '!@/domain/modules/tokens',
+                '!@/domain/modules/tokens/**',
+              ],
+              message: 'A module never imports another module.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Behaviour lives in classes: modules and workflows export classes, types and constants, never free functions.
     files: ['src/domain/modules/**/*.ts', 'src/domain/workflows/**/*.ts'],
     rules: {
