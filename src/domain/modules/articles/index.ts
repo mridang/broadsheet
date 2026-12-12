@@ -11,3 +11,4 @@
 
 export { ArticlesRepository } from '@/domain/modules/articles/repository';
 export { ArticlesService } from '@/domain/modules/articles/service';
+export type { ArticlesPorts } from '@/domain/modules/articles/ports';

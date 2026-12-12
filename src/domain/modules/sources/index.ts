@@ -11,3 +11,4 @@
 
 export { SourcesRepository } from '@/domain/modules/sources/repository';
 export { SourcesService } from '@/domain/modules/sources/service';
+export type { SourcesPorts } from '@/domain/modules/sources/ports';

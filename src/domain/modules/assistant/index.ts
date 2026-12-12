@@ -11,3 +11,10 @@
 
 export { AssistantRepository } from '@/domain/modules/assistant/repository';
 export { AssistantService } from '@/domain/modules/assistant/service';
+export type { AssistantPorts } from '@/domain/modules/assistant/ports';
+export type {
+  Conversation,
+  ConversationSummary,
+  Message,
+  UsageKind,
+} from '@/domain/modules/assistant/model';

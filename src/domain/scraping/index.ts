@@ -9,7 +9,7 @@
  */
 import { z } from 'zod';
 
-import { dataServices } from '@/domain/services';
+import { dataServices } from '@/domain/data';
 import { errorMessage, logInfo, logWarn } from '@/utils/log';
 import {
   articleText,
@@ -40,7 +40,7 @@ import {
   pageIcons,
 } from '@/domain/scraping/icons';
 import { needsSubscription, subscribeToHub } from '@/domain/websub';
-import type { Data } from '@/domain/services';
+import type { Data } from '@/domain/data';
 import type { IconFetcher } from '@/domain/scraping/icons';
 import type { Source } from '@/domain/shapes';
 import type {

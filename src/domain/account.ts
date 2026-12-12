@@ -6,7 +6,7 @@
  * logged-out edition. Who is signed in, and signing in itself, live in
  * `auth/`.
  */
-import { services } from '@/domain/services';
+import { dataServices } from '@/domain/data';
 import { refreshSource } from '@/domain/scraping/index';
 import { runtime } from '@/lib/cloudflare';
 import { getDatabase } from '@/domain/db/client';
@@ -25,7 +25,7 @@ const PUBLIC_FEEDS: [string, string][] = [
 
 /** Seed a new user's default feeds and warm them in the background. */
 export async function seedDefaults(userId: number): Promise<void> {
-  const repo = services();
+  const repo = dataServices(getDatabase());
   const existing = await repo.models.feeds.listFeeds(userId);
   if (existing.length > 0) {
     return;
@@ -44,7 +44,7 @@ export async function seedDefaults(userId: number): Promise<void> {
 
 /** The logged-out edition is backed by a hidden system user. Returns its id. */
 export async function ensurePublicUser(): Promise<number> {
-  const repo = services();
+  const repo = dataServices(getDatabase());
   const u = await repo.identity.upsertUser({
     sub: '__public__',
     email: 'public',

@@ -98,11 +98,6 @@ export class ReadingReadModel {
    * since its newest story.
    */
   async sourceActivity(sourceId: number): Promise<FeedActivity> {
-    // Both reads run on idx_articles_source_published (migration 0035), keyed
-    // by the same expression: the count reads only the last 30 days of this
-    // source's entries, the newest story is the last entry. They read every
-    // article of the source (twice over) before. A rolling window cannot be a
-    // stored counter, as it changes with time alone.
     const published = sql`julianday(coalesce(nullif(${articles.published_at}, ''), ${articles.fetched_at}))`;
     const [recent] = await this.db
       .select({ n: sql<number>`count(distinct ${articles.url})` })
@@ -162,27 +157,22 @@ export class ReadingReadModel {
     items: ScrapedItem[],
     prune = true,
   ): Promise<void> {
-    // The addresses go in as one JSON parameter: D1 binds at most 100.
     const listed = JSON.stringify(items.map((a) => a.url));
     const guids = JSON.stringify(
       items.flatMap((a) => (a.guid ? [a.guid] : [])),
     );
-    const stale = this.db.delete(articles).where(
-      and(
-        eq(articles.source_id, sourceId),
-        eq(articles.edition, edition),
-        sql`${articles.url} NOT IN (SELECT value FROM json_each(${listed}))`,
-        // A story still listed by its id is renamed below, not dropped.
-        sql`ifnull(${articles.guid}, '') NOT IN (SELECT value FROM json_each(${guids}))`,
-        // Probed per candidate through idx_saves_article and idx_reads_article;
-        // `NOT IN (select ... from reads)` built the list of every read by
-        // everyone before it could compare the first row.
-        sql`not exists (select 1 from ${saves} where ${saves.article_id} = ${articles.id})`,
-        sql`not exists (select 1 from ${reads} where ${reads.article_id} = ${articles.id})`,
-      ),
-    );
-    // One INSERT per row: a single multi-row insert blows past D1's ~100
-    // bound-variable limit. db.batch runs them in one transaction.
+    const stale = this.db
+      .delete(articles)
+      .where(
+        and(
+          eq(articles.source_id, sourceId),
+          eq(articles.edition, edition),
+          sql`${articles.url} NOT IN (SELECT value FROM json_each(${listed}))`,
+          sql`ifnull(${articles.guid}, '') NOT IN (SELECT value FROM json_each(${guids}))`,
+          sql`not exists (select 1 from ${saves} where ${saves.article_id} = ${articles.id})`,
+          sql`not exists (select 1 from ${reads} where ${reads.article_id} = ${articles.id})`,
+        ),
+      );
     const upserts = items.map((a) => {
       const row = {
         title: a.title,
@@ -211,12 +201,6 @@ export class ReadingReadModel {
           },
         });
     });
-    // A story the feed still lists by its id under a new address keeps its row.
-    // One read of the edition's rows decides which items need the update, so
-    // an edition is read once and not once per item (the update has no index
-    // on the id to search). A fetch that races this one may see the rows a
-    // moment later than this read; the worst case is a rename left for the
-    // next fetch.
     const renamed = await this.renamedStories(sourceId, edition, items);
     const renames = renamed.map((a) =>
       this.db
@@ -228,7 +212,6 @@ export class ReadingReadModel {
             eq(articles.edition, edition),
             eq(articles.guid, a.guid!),
             ne(articles.url, a.url),
-            // Leave it when the new address already has its own row.
             sql`not exists (select 1 from articles as taken where taken.source_id = ${sourceId} and taken.edition = ${edition} and taken.url = ${a.url})`,
           ),
         ),
@@ -240,7 +223,7 @@ export class ReadingReadModel {
     } else if (first) {
       await this.db.batch([first, ...rest]);
     } else {
-      // Nothing to write: no renames and no new rows.
+      // nothing to prune and nothing to write
     }
   }
 
@@ -518,8 +501,6 @@ export class ReadingReadModel {
 
   /** How much of the person's archive there is, overall and per feed. */
   async archiveStats(userId: number): Promise<ArchiveStats> {
-    // One pass over the index entries (source, edition) serves the counts per
-    // feed and the totals; they were two passes over the same entries.
     const [feeds, days, [saved], [read]] = await Promise.all([
       this.feeds.listFeeds(userId),
       this.db
@@ -590,8 +571,6 @@ export class ReadingReadModel {
     const text = sql`trim(coalesce(${articles.body_text}, ''))`;
     const words = sql<number>`(case when ${text} = '' then 0 else length(${text}) - length(replace(${text}, ' ', '')) + 1 end)`;
     const savers = sql<number>`(select count(*) from ${saves} where ${saves.article_id} = ${articles.id} and ${saves.created_at} >= ${since})`;
-    // The source's own counter: a count of its subscriptions per article read
-    // every follower once for each story.
     const followers = sql<number>`${sources.follower_count}`;
     const acts = order === 'saves' ? saves : reads;
     const rows = await this.db
@@ -1187,7 +1166,6 @@ export class ReadingReadModel {
       );
     });
     const unread = inScope.filter((a) => !a.read);
-    // Thirty rows per INSERT keeps under D1's limit on bound variables.
     const inserts = chunks(unread, 30).map((part) =>
       this.db
         .insert(reads)
@@ -1264,8 +1242,6 @@ export class ReadingReadModel {
         return this.ranked(userId, null, and(), limit);
       }
       case 'rising': {
-        // `group by +source_id` keeps the planner on the time index: grouped
-        // by the bare column it scanned idx_subscriptions_source to avoid a sort.
         return this.ranked(
           userId,
           sql<number>`recent.n * 1.0 / ${followers}`,

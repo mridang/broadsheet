@@ -20,3 +20,4 @@ export type {
 } from '@/domain/modules/preferences/model';
 export { PreferencesRepository } from '@/domain/modules/preferences/repository';
 export { PreferencesService } from '@/domain/modules/preferences/service';
+export type { PreferencesPorts } from '@/domain/modules/preferences/ports';

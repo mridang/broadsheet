@@ -229,8 +229,6 @@ export class FeedsReadModel {
       (changes.section_ids !== undefined || changes.section_id !== undefined) &&
       (await this.getFeed(userId, id))
     ) {
-      // A new set of sections replaces the old; a new print section alone
-      // keeps the others, but not twice.
       const extra =
         changes.section_ids?.slice(1) ??
         (await this.getFeed(userId, id))!.section_ids.filter(
@@ -379,7 +377,6 @@ export class FeedsReadModel {
         await this.subscriptions.removeFeed(userId, feed.id);
       }
     }
-    // Deepest first, so no section is lifted into one about to go.
     // eslint-disable-next-line functional/no-loop-statements -- the order is the point: each section is dropped before the one above it
     for (const section of all.filter((s) => doomed.has(s.id)).toReversed()) {
       await this.dropSection(userId, section.id);
@@ -476,7 +473,6 @@ export class FeedsReadModel {
     const published = sql`julianday(coalesce(nullif(${articles.published_at}, ''), ${articles.fetched_at}))`;
     const direction = oldest ? asc : desc;
     const cursorOp = oldest ? sql`>` : sql`<`;
-    // No cursor is the first page.
     const dateCursor: SQL | undefined =
       before !== undefined && byDate
         ? sql`(${published}, ${articles.id}) ${cursorOp} (select julianday(coalesce(nullif(c.published_at, ''), c.fetched_at)), c.id from articles as c where c.id = ${before})`
@@ -640,10 +636,6 @@ export class FeedsReadModel {
     if (!source) {
       return undefined;
     }
-    // Two passes over the source's articles do what six did. The first, over
-    // the index entries (source, edition), gives the stories of every edition
-    // and the days, months, weekdays and totals are summed from them; the
-    // second, over the rows, buckets them by hour and counts the archived ones.
     const perEdition = await this.db
       .select({
         edition: articles.edition,
@@ -708,7 +700,6 @@ export class FeedsReadModel {
       ),
       archived: byHour.reduce((n, r) => n + r.archived, 0),
     };
-    // All followers are the source's counter; only the unmuted need counting.
     const [followers] = await this.db
       .select({ active: sql<number>`count(*)` })
       .from(subscriptions)

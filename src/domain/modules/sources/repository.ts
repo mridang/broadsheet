@@ -54,9 +54,6 @@ export class SourcesRepository {
   ): Promise<void> {
     const { error, retryAfter, etag, lastModified, durationMs, nextFetch } =
       typeof outcome === 'string' ? { error: outcome } : outcome;
-    // A day longer for each failure in a row before this one, up to a week,
-    // or longer when the server asked for it (NewsBlur's geometric backoff on
-    // a daily schedule). A source is never given up on.
     const wait = sql`max(min(${sources.fail_count} * 1440, ${MAX_BACKOFF_MINUTES}), ${retryAfter ?? 0})`;
     await this.db
       .update(sources)
@@ -89,8 +86,6 @@ export class SourcesRepository {
       duration_ms: durationMs ?? null,
     });
     await history;
-    // Keep the newest FETCH_HISTORY_LIMIT rows: find the id of the oldest one
-    // kept (one index position) and delete the rows older than it by range.
     await this.db.run(
       sql`DELETE FROM fetch_history WHERE source_id = ${sourceId} AND id < (SELECT id FROM fetch_history WHERE source_id = ${sourceId} ORDER BY id DESC LIMIT 1 OFFSET ${FETCH_HISTORY_LIMIT - 1})`,
     );

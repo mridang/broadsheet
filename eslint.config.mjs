@@ -424,4 +424,26 @@ export default [
       ],
     },
   },
+  {
+    // Behaviour lives in classes: modules and workflows export classes, types and constants, never free functions.
+    files: ['src/domain/modules/**/*.ts', 'src/domain/workflows/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ExportNamedDeclaration > FunctionDeclaration',
+          message: 'Export a class, not a free function.',
+        },
+        {
+          selector:
+            'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type=/^(ArrowFunctionExpression|FunctionExpression)$/]',
+          message: 'Export a class, not a function expression.',
+        },
+        {
+          selector: 'ExportDefaultDeclaration > FunctionDeclaration',
+          message: 'Export a class, not a free function.',
+        },
+      ],
+    },
+  },
 ];

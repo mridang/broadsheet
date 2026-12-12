@@ -75,38 +75,3 @@ export const DEFAULT_PREFERENCES: Preferences = {
   briefing_prompts: [],
   mark_read_on_scroll: false,
 };
-
-/** A stored JSON value, or `fallback` when it does not parse. */
-export function storedJson<T>(
-  stored: string | null,
-  fallback: T,
-  valid: (v: unknown) => v is T,
-): T {
-  if (!stored) {
-    return fallback;
-  }
-  try {
-    const parsed: unknown = JSON.parse(stored);
-    return valid(parsed) ? parsed : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-/** `value` when it is one of `allowed`, else `fallback`. */
-export function oneOf<T extends string>(
-  value: string,
-  allowed: readonly T[],
-  fallback: T,
-): T {
-  return allowed.find((a) => a === value) ?? fallback;
-}
-
-export const isStringList = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.every((x) => typeof x === 'string');
-
-export const isSwitches = (v: unknown): v is Record<string, boolean> =>
-  typeof v === 'object' &&
-  v !== null &&
-  !Array.isArray(v) &&
-  Object.values(v).every((x) => typeof x === 'boolean');

@@ -7,15 +7,44 @@
 
 import { eq, sql } from 'drizzle-orm';
 import { preferences } from '@/domain/db/schema';
-import {
-  DEFAULT_PREFERENCES,
-  isStringList,
-  isSwitches,
-  oneOf,
-  storedJson,
-} from '@/domain/modules/preferences/model';
+import { DEFAULT_PREFERENCES } from '@/domain/modules/preferences/model';
 import type { Database } from '@/domain/db/client';
 import type { Preferences } from '@/domain/modules/preferences/model';
+
+/** A stored JSON value, or `fallback` when it does not parse. */
+function storedJson<T>(
+  stored: string | null,
+  fallback: T,
+  valid: (v: unknown) => v is T,
+): T {
+  if (!stored) {
+    return fallback;
+  }
+  try {
+    const parsed: unknown = JSON.parse(stored);
+    return valid(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** `value` when it is one of `allowed`, else `fallback`. */
+function oneOf<T extends string>(
+  value: string,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  return allowed.find((a) => a === value) ?? fallback;
+}
+
+const isStringList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+const isSwitches = (v: unknown): v is Record<string, boolean> =>
+  typeof v === 'object' &&
+  v !== null &&
+  !Array.isArray(v) &&
+  Object.values(v).every((x) => typeof x === 'boolean');
 
 /** Reads and writes the preferences table. */
 export class PreferencesRepository {
