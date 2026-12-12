@@ -18,6 +18,7 @@ export type {
   FeedScope,
   FeedToken,
   FeedTokenInput,
+  StoryScore,
 } from '@/domain/modules/tokens/model';
 export type { TokensPorts } from '@/domain/modules/tokens/ports';
 export { TokensRepository } from '@/domain/modules/tokens/repository';

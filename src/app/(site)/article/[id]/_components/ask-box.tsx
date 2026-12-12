@@ -21,10 +21,10 @@ import {
   HISTORY_TURNS,
   MAX_QUESTION_LENGTH,
   PRESET_QUESTIONS,
-} from '@/domain/assistant';
+} from '@/domain/modules/answers';
 import { Button } from '@/lib/ui';
 import { countOf } from '@/domain/intl';
-import type { AnswerModelName } from '@/domain/assistant';
+import type { AnswerModelName } from '@/domain/modules/answers';
 import type {
   AskInput,
   AskTurn,

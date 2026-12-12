@@ -18,7 +18,7 @@ import {
   saveResource,
 } from '@/domain/api/save-resource';
 import { services } from '@/domain/services';
-import { fireWebhooks } from '@/domain/notify';
+import { runtime } from '@/lib/cloudflare';
 import type { SavedStory } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
@@ -167,7 +167,13 @@ export function createSaveItem(
           story: annotated ?? saved.story,
         };
         if (result) {
-          fireWebhooks(caller.uid, 'save', saveResource(result.story));
+          runtime.runInBackground(
+            services().deliverWebhooks.run(
+              caller.uid,
+              'save',
+              saveResource(result.story),
+            ),
+          );
         }
         return result;
       },

@@ -13,11 +13,6 @@ import { WorkflowEntrypoint } from 'cloudflare:workers';
 import { purgeAuthData } from '@/domain/auth/purge';
 import { createDatabase } from '@/domain/db/client';
 import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
-import {
-  notifyNewStories,
-  sendBriefingReady,
-  sendIssueReady,
-} from '@/domain/notify';
 import { dataServices } from '@/domain/services';
 import { DEFAULT_PREFERENCES } from '@/domain/shapes';
 import {
@@ -150,7 +145,11 @@ export class DailyScrape extends WorkflowEntrypoint<
       await previous;
       try {
         await step.do(`notify new stories for user ${reader}`, async () =>
-          notifyNewStories(this.env, db, reader, edition),
+          dataServices(db, this.env).notifyNewStories.run(
+            this.env,
+            reader,
+            edition,
+          ),
         );
       } catch (error) {
         logError({
@@ -182,7 +181,11 @@ export class DailyScrape extends WorkflowEntrypoint<
       }
       try {
         await step.do(`notify user ${reader}`, async () =>
-          sendIssueReady(this.env, db, reader, edition),
+          dataServices(db, this.env).sendIssueReady.run(
+            this.env,
+            reader,
+            edition,
+          ),
         );
       } catch (error) {
         logError({
@@ -319,9 +322,9 @@ export class BriefingRun extends WorkflowEntrypoint<CloudflareEnv> {
             await step.do(
               `notify user ${user} of briefing ${done.id}`,
               async () =>
-                sendBriefingReady(this.env, db, user, done.id, done.title).then(
-                  () => null,
-                ),
+                dataServices(db, this.env)
+                  .sendBriefingReady.run(this.env, user, done.id, done.title)
+                  .then(() => null),
             );
           } catch (error) {
             failed(error);

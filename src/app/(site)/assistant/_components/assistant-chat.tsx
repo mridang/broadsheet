@@ -17,7 +17,7 @@ import {
 } from '@/app/(site)/assistant/_components/assistant-requests';
 import { useApiAction } from '@/domain/views/http';
 import { Markdown } from '@/domain/site/views/markdown';
-import { MAX_QUESTION_LENGTH } from '@/domain/assistant';
+import { MAX_QUESTION_LENGTH } from '@/domain/modules/answers';
 import type { Turn } from '@/app/(site)/assistant/_components/assistant-requests';
 import type { SubmitEvent, ReactElement } from 'react';
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { budget, overBudget } from '@/domain/api/usage';
-import { DAILY_LIMITS } from '@/domain/assistant';
+import { DAILY_LIMITS } from '@/domain/modules/usage';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';

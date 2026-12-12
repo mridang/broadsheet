@@ -12,14 +12,15 @@
 import { lazyCookieResolver, sessionUser } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { parseEmailInput } from '@/domain/api/outbound-resource';
-import { AtomService } from '@/domain/modules/atom';
 import { getDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { BRAND_NAME } from '@/app/_brand';
+import { storyEmail } from '@/domain/outbound/story-email';
 import { Api, ApiError } from '@/lib/api';
 import { runtime } from '@/lib/cloudflare';
 import { errorMessage, logError } from '@/utils/log';
-import type { Article, User } from '@/domain/shapes';
+import type { EmailedStory } from '@/domain/outbound/story-email';
+import type { User } from '@/domain/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The binding and sender address an email needs. */
@@ -30,71 +31,10 @@ export type EmailEnvironment = Partial<
 /** How many stories one person may email to others in a day. */
 export const DAILY_STORY_EMAILS = 32;
 
-/** The most of a story's text an email carries. */
-const MAX_BODY = 20_000;
-
 /** The article id in `/api/articles/:id/emails`. */
 function articleIdOf(request: Request): number | undefined {
   const segments = new URL(request.url).pathname.split('/');
   return parseFeedId(segments.at(-2) ?? '');
-}
-
-/** The parts of a story an email shows. */
-export type EmailedStory = Pick<
-  Article,
-  'title' | 'url' | 'summary' | 'source'
-> &
-  Partial<Pick<Article, 'body_text'>>;
-
-/** Who is sending, and what they add. */
-export interface StoryEmailOptions {
-  readonly sender?: string;
-  readonly comment?: string;
-}
-
-/**
- * The email for one story, as plain text and HTML: the sender's note, the
- * headline, where it is from, its summary and kept text, and the link.
- */
-export function storyEmail(
-  article: EmailedStory,
-  options: StoryEmailOptions = {},
-) {
-  const atom = new AtomService();
-  const title = article.title || article.url;
-  const body = (article.body_text ?? '').slice(0, MAX_BODY);
-  const paragraphs = [
-    options.comment && options.sender
-      ? `${options.sender} wrote: ${options.comment}`
-      : (options.comment ?? ''),
-    title,
-    article.source ? `From ${article.source}` : '',
-    article.summary ?? '',
-    ...body.split('\n\n'),
-    article.url,
-    options.sender
-      ? `Sent by ${options.sender} from ${BRAND_NAME}.`
-      : `Sent from ${BRAND_NAME}.`,
-  ].filter((line) => line.trim());
-  const paragraphHtml = (p: string): string => {
-    if (p === article.url) {
-      return `<p><a href="${atom.escapeXml(p)}">${atom.escapeXml(p)}</a></p>`;
-    }
-    if (p === title) {
-      return `<h1>${atom.escapeXml(p)}</h1>`;
-    }
-    return `<p>${atom.escapeXml(p)}</p>`;
-  };
-  const html = [
-    '<!doctype html><html><body>',
-    ...paragraphs.map((p) => paragraphHtml(p)),
-    '</body></html>',
-  ].join('\n');
-  return {
-    subject: title.replaceAll(/\s+/gu, ' '),
-    text: paragraphs.join('\n\n'),
-    html,
-  };
 }
 
 /**

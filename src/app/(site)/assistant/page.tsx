@@ -12,7 +12,6 @@ import { AssistantChat } from '@/app/(site)/assistant/_components/assistant-chat
 import { DeleteConversationButton } from '@/app/(site)/assistant/_components/delete-conversation-button';
 import { conversationResource } from '@/domain/api/conversation-resource';
 import { parseFeedId } from '@/domain/api/feed-resource';
-import { starterQuestions } from '@/domain/assistant';
 import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import type { ReactElement } from 'react';
@@ -77,7 +76,7 @@ export default async function AssistantPage({
           key={current?.id ?? 'new'}
           conversationId={current?.id}
           initialTurns={current?.messages ?? []}
-          suggestions={current ? [] : starterQuestions(summary)}
+          suggestions={current ? [] : services().archive.starters(summary)}
         />
       </div>
       {past.length > 0 ? (

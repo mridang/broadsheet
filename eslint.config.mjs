@@ -180,6 +180,14 @@ export default [
     'composer',
     'schedules',
     'rivers',
+    'usage',
+    'answers',
+    'archive',
+    'inference',
+    'agent',
+    'tools',
+    'audience',
+    'notices',
   ].map((name) => ({
     files: [`src/domain/modules/${name}/**/*.ts`],
     rules: {

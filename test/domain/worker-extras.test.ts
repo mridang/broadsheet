@@ -59,6 +59,30 @@ jest.unstable_mockModule('@/domain/services', () => ({
             ]
           : [],
     },
+    sendBriefingReady: {
+      run: async (_env: unknown, user: number, id: number) => {
+        calls.push(`briefing-push:${user}:${id}`);
+        return { sent: 1, failed: 0, removed: 0 };
+      },
+    },
+    sendIssueReady: {
+      run: async (_env: unknown, user: number, date: string) => {
+        calls.push(`push:${user}:${date}`);
+        if (failingPushes.has(user)) {
+          throw new Error('database down');
+        }
+        return { sent: 1, failed: 0, removed: 0 };
+      },
+    },
+    notifyNewStories: {
+      run: async (_env: unknown, user: number, date: string) => {
+        calls.push(`notice:${user}:${date}`);
+        if (failingNotices.has(user)) {
+          throw new Error('database down');
+        }
+        return { stories: 1, pushed: 1, emailed: 0, hooked: 0 };
+      },
+    },
     writeScheduledBriefing: {
       run: async (user: number, slot: string, date: string) => {
         calls.push(`brief:${user}:${slot}:${date}`);
@@ -146,43 +170,6 @@ jest.unstable_mockModule('@/domain/scraping/index', () => ({
     calls.push(`backfillRecent:${days}`);
   },
   todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/notify is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/notify', () => ({
-  sendBriefingReady: async (
-    _env: unknown,
-    _db: unknown,
-    user: number,
-    id: number,
-  ) => {
-    calls.push(`briefing-push:${user}:${id}`);
-    return { sent: 1, failed: 0, removed: 0 };
-  },
-  sendIssueReady: async (
-    _env: unknown,
-    _db: unknown,
-    user: number,
-    date: string,
-  ) => {
-    calls.push(`push:${user}:${date}`);
-    if (failingPushes.has(user)) {
-      throw new Error('database down');
-    }
-    return { sent: 1, failed: 0, removed: 0 };
-  },
-  notifyNewStories: async (
-    _env: unknown,
-    _db: unknown,
-    user: number,
-    date: string,
-  ) => {
-    calls.push(`notice:${user}:${date}`);
-    if (failingNotices.has(user)) {
-      throw new Error('database down');
-    }
-    return { stories: 1, pushed: 1, emailed: 0, hooked: 0 };
-  },
 }));
 
 const failingChunks = new Set<number>();

@@ -8,7 +8,7 @@
  * flood limit is the platform's (`RL_AI`); this is the business quota.
  */
 
-import { DAILY_LIMITS, usageDay } from '@/domain/assistant';
+import { DAILY_LIMITS } from '@/domain/modules/usage';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { Api, ApiError } from '@/lib/api';
 import { services } from '@/domain/services';
@@ -43,7 +43,7 @@ export async function budget(
   kind: UsageKind,
   now: Date = new Date(),
 ): Promise<BudgetResource> {
-  const day = usageDay(now);
+  const day = repo.usage.day(now);
   const used = await repo.assistant.usageSince(uid, kind, day.since);
   const limit = DAILY_LIMITS[kind];
   return {
@@ -78,7 +78,7 @@ export async function overBudget(
   }[kind];
   return ApiError.rateLimited(
     `You have used all ${limit} ${what} for today. They reset at midnight UTC.`,
-    usageDay(now).retryAfter,
+    repo.usage.day(now).retryAfter,
   ).toResponse();
 }
 

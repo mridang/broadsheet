@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { z } from 'zod';
 
-import { DAILY_LIMITS } from '@/domain/assistant';
+import { DAILY_LIMITS } from '@/domain/modules/usage';
 import { createDatabase } from '@/domain/db/client';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { callTool } from '@/domain/mcp/tool-calls';
@@ -12,7 +12,7 @@ import { fixtureUser } from '../../fixtures';
 import type { Database } from '@/domain/db/client';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolServices } from '@/domain/mcp/tool-services';
-import type { AnswerModel } from '@/domain/assistant';
+import type { AnswerModel } from '@/domain/modules/inference';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 
 let db: Database;

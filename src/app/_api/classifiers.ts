@@ -14,9 +14,8 @@ import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/app/_api/feeds';
 import { newestPage } from '@/app/_api/paging';
 import { Api, ApiError } from '@/lib/api';
-import { appOrigins } from '@/lib/cloudflare';
+import { appOrigins, runtime } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
-import { fireWebhooks } from '@/domain/notify';
 import type { Classifier, ClassifierInput } from '@/domain/shapes';
 import type { Parse } from '@/lib/endpoint';
 import type { CurrentUserResolver } from '@/domain/api/auth';
@@ -97,7 +96,13 @@ export function createClassifiersCollection(
         }
         const result = await repo.filters.addClassifier(uid, input);
         if (result.classifier.score > 0) {
-          fireWebhooks(uid, 'like', classifierResource(result.classifier));
+          runtime.runInBackground(
+            services().deliverWebhooks.run(
+              uid,
+              'like',
+              classifierResource(result.classifier),
+            ),
+          );
         }
         return result;
       },

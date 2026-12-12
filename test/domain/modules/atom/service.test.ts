@@ -79,4 +79,12 @@ describe('AtomService', () => {
     expect(atom.escapeXml('a\tb\nc\rd')).toBe('a\tb\nc\rd');
     expect(atom.escapeXml('a\u0000\u000B\u001Fb')).toBe('ab');
   });
+
+  it('quotes each highlight, then the note', () => {
+    expect(atom.highlightsText(['a', 'b'], 'n')).toBe('“a”\n\n“b”\n\nn');
+  });
+
+  it('leaves out a missing note', () => {
+    expect(atom.highlightsText(['a'], null)).toBe('“a”');
+  });
 });

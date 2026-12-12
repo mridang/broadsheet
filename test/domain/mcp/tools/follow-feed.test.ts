@@ -10,7 +10,7 @@ import insecure from '../../../fixtures/insecure-urls.json';
 import { fixtureUser } from '../../fixtures';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolServices } from '@/domain/mcp/tool-services';
-import type { AnswerModel } from '@/domain/assistant';
+import type { AnswerModel } from '@/domain/modules/inference';
 import type { Database } from '@/domain/db/client';
 
 let db: Database;

@@ -44,4 +44,16 @@ describe('TokensService', () => {
     const listed = await tokens.list(1);
     expect(listed.map((t) => t.id)).toEqual([second.id, first.id]);
   });
+
+  it.each([
+    ['all', -2, true],
+    ['all', -1, true],
+    ['unread', -2, false],
+    ['unread', -1, false],
+    ['unread', 0, true],
+    ['focus', 0, false],
+    ['focus', 1, true],
+  ] as const)('a %s feed keeps a story scored %d: %s', (filter, score, yes) => {
+    expect(tokens.keeps(filter, score)).toBe(yes);
+  });
 });
