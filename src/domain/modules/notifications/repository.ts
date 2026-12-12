@@ -7,55 +7,27 @@
  * caps (stories emailed to the person, and stories they emailed to others).
  */
 
-import { and, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, sql } from 'drizzle-orm';
 
 import {
-  articles,
   feedNotifications,
   notificationDeliveries,
   notificationRules,
-  sections,
-  sources,
   storyEmails,
-  subscriptions,
   userActivity,
 } from '@/domain/db/schema';
 import { isMember } from '@/domain/shared/members';
-import { notMuted } from '@/domain/shared/muted';
 import {
-  NOTIFICATION_CHANNELS,
+  StoredSetting,
   RULE_KINDS,
   RULE_SCOPES,
 } from '@/domain/modules/notifications/model';
 import type {
-  FeedNotification,
-  FollowedStory,
-  NotifiableStory,
-  NotificationChannel,
-  NotificationFilter,
   NotificationRule,
   NotificationRuleInput,
   NotificationSetting,
 } from '@/domain/modules/notifications/model';
 import type { Database } from '@/domain/db/client';
-
-/** The channels stored for a setting, keeping only the ones we know. */
-function channelsOf(stored: string): NotificationChannel[] {
-  try {
-    const parsed: unknown = JSON.parse(stored);
-    return Array.isArray(parsed)
-      ? parsed.filter((c): c is NotificationChannel =>
-          isMember(NOTIFICATION_CHANNELS, c),
-        )
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-/** A stored filter, unread unless it is focus. */
-const filterOf = (stored: string): NotificationFilter =>
-  stored === 'focus' ? 'focus' : 'unread';
 
 /** A stored rule row as a {@link NotificationRule}. */
 function ruleOf(row: typeof notificationRules.$inferSelect): NotificationRule {
@@ -67,18 +39,9 @@ function ruleOf(row: typeof notificationRules.$inferSelect): NotificationRule {
     scope: isMember(RULE_SCOPES, row.scope) ? row.scope : 'all',
     ...(row.subscription_id === null ? {} : { feed_id: row.subscription_id }),
     ...(row.section_id === null ? {} : { section_id: row.section_id }),
-    channels: channelsOf(row.channels),
+    channels: StoredSetting.channels(row.channels),
     created_at: row.created_at,
   };
-}
-
-/**
- * The article is none the person was told about. Probed for each candidate
- * through the key (user_id, article_id); `NOT IN (select ...)` listed every
- * delivery they ever had before comparing the first story.
- */
-function notDelivered(userId: number) {
-  return sql`not exists (select 1 from ${notificationDeliveries} as told where told.user_id = ${userId} and told.article_id = ${articles.id})`;
 }
 
 /** Queries over the notification tables. */
@@ -94,16 +57,6 @@ export class NotificationsRepository {
     feedId: number,
     setting: NotificationSetting,
   ): Promise<{ created: boolean } | undefined> {
-    const [feed] = await this.db
-      .select({ id: subscriptions.id })
-      .from(subscriptions)
-      .where(
-        and(eq(subscriptions.id, feedId), eq(subscriptions.user_id, userId)),
-      )
-      .limit(1);
-    if (!feed) {
-      return undefined;
-    }
     const [before] = await this.db
       .select({ id: feedNotifications.subscription_id })
       .from(feedNotifications)
@@ -145,35 +98,6 @@ export class NotificationsRepository {
     return removed.length > 0;
   }
 
-  /** The person's notifying feeds that they still follow and have not muted. */
-  async feedNotifications(userId: number): Promise<FeedNotification[]> {
-    const rows = await this.db
-      .select({
-        feed_id: subscriptions.id,
-        source_id: subscriptions.source_id,
-        title: subscriptions.title_override,
-        source_title: sources.title,
-        url: sources.url,
-        filter: feedNotifications.filter,
-        channels: feedNotifications.channels,
-      })
-      .from(feedNotifications)
-      .innerJoin(
-        subscriptions,
-        eq(feedNotifications.subscription_id, subscriptions.id),
-      )
-      .innerJoin(sources, eq(subscriptions.source_id, sources.id))
-      .where(and(eq(feedNotifications.user_id, userId), notMuted))
-      .orderBy(subscriptions.id);
-    return rows.map((r) => ({
-      feed_id: r.feed_id,
-      source_id: r.source_id,
-      feed_title: r.title || r.source_title || r.url,
-      filter: filterOf(r.filter),
-      channels: channelsOf(r.channels),
-    }));
-  }
-
   /** Everyone who has a feed that notifies. */
   async notifiedUserIds(): Promise<number[]> {
     const rows = await this.db
@@ -181,34 +105,6 @@ export class NotificationsRepository {
       .from(feedNotifications)
       .orderBy(feedNotifications.user_id);
     return rows.map((r) => r.id);
-  }
-
-  /**
-   * The stories of a source's edition the person has not been told about,
-   * newest first.
-   */
-  async undeliveredStories(
-    userId: number,
-    sourceId: number,
-    edition: string,
-  ): Promise<NotifiableStory[]> {
-    return this.db
-      .select({
-        id: articles.id,
-        title: articles.title,
-        url: articles.url,
-        source: articles.source,
-        summary: articles.summary,
-      })
-      .from(articles)
-      .where(
-        and(
-          eq(articles.source_id, sourceId),
-          eq(articles.edition, edition),
-          notDelivered(userId),
-        ),
-      )
-      .orderBy(desc(articles.published_at), desc(articles.id));
   }
 
   /**
@@ -286,33 +182,6 @@ export class NotificationsRepository {
     userId: number,
     input: NotificationRuleInput,
   ): Promise<NotificationRule | undefined> {
-    if (input.feed_id !== undefined) {
-      const [feed] = await this.db
-        .select({ id: subscriptions.id })
-        .from(subscriptions)
-        .where(
-          and(
-            eq(subscriptions.id, input.feed_id),
-            eq(subscriptions.user_id, userId),
-          ),
-        )
-        .limit(1);
-      if (!feed) {
-        return undefined;
-      }
-    }
-    if (input.section_id !== undefined) {
-      const [section] = await this.db
-        .select({ id: sections.id })
-        .from(sections)
-        .where(
-          and(eq(sections.id, input.section_id), eq(sections.user_id, userId)),
-        )
-        .limit(1);
-      if (!section) {
-        return undefined;
-      }
-    }
     const [row] = await this.db
       .insert(notificationRules)
       .values({
@@ -360,46 +229,6 @@ export class NotificationsRepository {
       .from(notificationRules)
       .orderBy(notificationRules.user_id);
     return rows.map((r) => r.id);
-  }
-
-  /**
-   * The stories of `edition` from every feed the person follows and has not
-   * muted that they have not been told about, newest first.
-   */
-  async undeliveredFollowedStories(
-    userId: number,
-    edition: string,
-  ): Promise<FollowedStory[]> {
-    const rows = await this.db
-      .select({
-        id: articles.id,
-        title: articles.title,
-        url: articles.url,
-        source: articles.source,
-        summary: articles.summary,
-        body_text: articles.body_text,
-        feed_id: subscriptions.id,
-        section_id: subscriptions.section_id,
-        title_override: subscriptions.title_override,
-        source_title: sources.title,
-        feed_url: sources.url,
-      })
-      .from(articles)
-      .innerJoin(subscriptions, eq(articles.source_id, subscriptions.source_id))
-      .innerJoin(sources, eq(subscriptions.source_id, sources.id))
-      .where(
-        and(
-          eq(subscriptions.user_id, userId),
-          eq(subscriptions.muted, 0),
-          eq(articles.edition, edition),
-          notDelivered(userId),
-        ),
-      )
-      .orderBy(desc(articles.published_at), desc(articles.id));
-    return rows.map(({ title_override, source_title, feed_url, ...story }) => ({
-      ...story,
-      feed_title: title_override || source_title || feed_url,
-    }));
   }
 
   /** Note that the person used the app on `day` (YYYY-MM-DD). */

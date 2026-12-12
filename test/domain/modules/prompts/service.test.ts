@@ -56,8 +56,7 @@ const prompts = (
         const quota = await budget(repo, userId, 'classifier');
         return quota.remaining;
       },
-      record: async (userId) =>
-        repo.assistant.recordUsage(userId, 'classifier'),
+      record: async (userId) => repo.usage.recordUsage(userId, 'classifier'),
     },
     feeds: repo.models.feeds,
     scores: repo.filters,
@@ -188,7 +187,7 @@ describe('PromptsService', () => {
 
     it('stops at the daily budget', async () => {
       for (let index = 0; index < 499; index++) {
-        await repo.assistant.recordUsage(uid, 'classifier');
+        await repo.usage.recordUsage(uid, 'classifier');
       }
       await repo.filters.addClassifier(uid, {
         kind: 'prompt',

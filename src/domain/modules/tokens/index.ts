@@ -10,6 +10,9 @@
  * const made = await tokens.add(userId, hashOfSecret, { scope: 'saves' });
  * const found = await tokens.byHash(hashOfSecret);
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export { FEED_FILTERS, FEED_SCOPES } from '@/domain/modules/tokens/model';

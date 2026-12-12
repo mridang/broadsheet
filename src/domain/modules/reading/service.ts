@@ -38,13 +38,6 @@ export class ReadingService {
     return this.store.saveAnnotation(...args);
   }
 
-  /** The ids of the articles this person shares. */
-  async sharedArticleIds(
-    ...args: Parameters<ReadingRepository['sharedArticleIds']>
-  ): ReturnType<ReadingRepository['sharedArticleIds']> {
-    return this.store.sharedArticleIds(...args);
-  }
-
   /** The tags on the person's saves, each with how many saves carry it. */
   async savedTagCounts(
     ...args: Parameters<ReadingRepository['savedTagCounts']>

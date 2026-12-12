@@ -12,6 +12,9 @@
  * const health = new HealthService();
  * const { ok, details } = await health.check();
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export type { AppHealth } from '@/domain/modules/health/model';

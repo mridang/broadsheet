@@ -9,7 +9,7 @@
  *
  * @example
  * ```ts
- * const websub = new WebsubService(new WebsubRepository(db), {
+ * const websub = new WebsubService(sources, {
  *   siteUrl: SITE_URL,
  *   fetcher: (url, init) => fetch(url, init),
  * });
@@ -19,6 +19,5 @@
  */
 
 export type { WebsubSubscription } from '@/domain/modules/websub/model';
-export type { WebsubPorts } from '@/domain/modules/websub/ports';
-export { WebsubRepository } from '@/domain/modules/websub/repository';
+export type { WebsubPorts, WebsubStore } from '@/domain/modules/websub/ports';
 export { WebsubService } from '@/domain/modules/websub/service';

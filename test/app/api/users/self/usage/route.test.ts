@@ -46,7 +46,7 @@ const usage = async () =>
 
 describe('GET /api/users/self/usage', () => {
   it('answers 200 with today’s budgets', async () => {
-    await repo.assistant.recordUsage(7, 'answer');
+    await repo.usage.recordUsage(7, 'answer');
     const res = await usage();
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
@@ -57,7 +57,7 @@ describe('GET /api/users/self/usage', () => {
   });
 
   it('includes the AI classifier budget', async () => {
-    await repo.assistant.recordUsage(7, 'classifier');
+    await repo.usage.recordUsage(7, 'classifier');
     const res = await usage();
     expect(await res.json()).toMatchObject({
       classifiers: { used: 1, limit: DAILY_LIMITS.classifier },
@@ -65,7 +65,7 @@ describe('GET /api/users/self/usage', () => {
   });
 
   it('counts only the caller’s questions', async () => {
-    await repo.assistant.recordUsage(8, 'answer');
+    await repo.usage.recordUsage(8, 'answer');
     const res = await usage();
     expect(await res.json()).toMatchObject({
       answers: { used: 0 },

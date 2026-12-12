@@ -14,6 +14,9 @@
  * const order = sections.sectionOrder({ briefing_section_order: null });
  * const stories = sections.parseStories(storedBriefing.stories);
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export {

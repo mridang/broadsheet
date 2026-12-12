@@ -7,14 +7,14 @@
  * a story without learning how to reach them.
  */
 
-import type { articles } from '@/domain/db/schema';
+import type { ArticleRow } from '@/domain/shared/rows';
 
 /**
  * An article as a shared story shows it: every column of the article except its
  * body text. It is derived from the articles table, so this module does not
  * import the articles module.
  */
-export type SharedArticle = Omit<typeof articles.$inferSelect, 'body_text'>;
+export type SharedArticle = Omit<ArticleRow, 'body_text'>;
 
 /** A shared story. */
 export interface SharedStory {

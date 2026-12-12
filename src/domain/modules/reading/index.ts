@@ -3,13 +3,15 @@
  *
  * A person's reading: the stories they keep and their tags, the notes and
  * highlights on them, how long they read each one, and which stories they have
- * opened. Its tables are `reads` and `saves`, and the shares table is read only
- * to report what a person shares.
+ * opened. It owns the `reads` and `saves` tables and nothing else.
  *
  * @example
  * ```ts
  * const reading = new ReadingService(new ReadingRepository(db));
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export { ReadingRepository } from '@/domain/modules/reading/repository';

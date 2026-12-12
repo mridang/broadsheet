@@ -44,7 +44,7 @@ export async function budget(
   now: Date = new Date(),
 ): Promise<BudgetResource> {
   const day = repo.usage.day(now);
-  const used = await repo.assistant.usageSince(uid, kind, day.since);
+  const used = await repo.usage.usageSince(uid, kind, day.since);
   const limit = DAILY_LIMITS[kind];
   return {
     used,

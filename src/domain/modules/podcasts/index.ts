@@ -10,6 +10,9 @@
  * const podcasts = new PodcastsService();
  * const found = podcasts.podcastsFrom(await response.json());
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export type { Podcast } from '@/domain/modules/podcasts/model';

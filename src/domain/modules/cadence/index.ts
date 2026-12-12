@@ -13,6 +13,9 @@
  * const fetchOnly = !cadence.isDailyRun(event.scheduledTime);
  * const keptSince = cadence.importRetentionStart(new Date());
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export {

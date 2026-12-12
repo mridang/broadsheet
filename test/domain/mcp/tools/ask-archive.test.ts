@@ -113,7 +113,7 @@ describe('ask_archive', () => {
   it('refuses once today’s assistant budget is used up', async () => {
     const repo = dataServices(db);
     for (let index = 0; index < DAILY_LIMITS.assistant; index++) {
-      await repo.assistant.recordUsage(ctx.user.id, 'assistant');
+      await repo.usage.recordUsage(ctx.user.id, 'assistant');
     }
     ctx = asCaller(1, answering('x'));
     await expect(run('ask_archive', { question: 'Hi' })).rejects.toThrow(

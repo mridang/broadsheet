@@ -46,4 +46,32 @@ export class SourcesService {
   ): ReturnType<SourcesRepository['recordDetails']> {
     return this.store.recordDetails(...args);
   }
+
+  /** The source row for WebSub: its topic at the hub, when the source exists. */
+  async websubSource(
+    ...args: Parameters<SourcesRepository['websubSource']>
+  ): ReturnType<SourcesRepository['websubSource']> {
+    return this.store.websubSource(...args);
+  }
+
+  /** Keep the hub, topic and secret a WebSub subscription was asked with. */
+  async saveWebsubSubscription(
+    ...args: Parameters<SourcesRepository['saveWebsubSubscription']>
+  ): ReturnType<SourcesRepository['saveWebsubSubscription']> {
+    return this.store.saveWebsubSubscription(...args);
+  }
+
+  /** Keep when a verified WebSub lease runs out, in milliseconds. */
+  async saveWebsubExpiry(
+    ...args: Parameters<SourcesRepository['saveWebsubExpiry']>
+  ): ReturnType<SourcesRepository['saveWebsubExpiry']> {
+    return this.store.saveWebsubExpiry(...args);
+  }
+
+  /** Forget a source's WebSub subscription: the hub, topic, secret and lease. */
+  async forgetWebsub(
+    ...args: Parameters<SourcesRepository['forgetWebsub']>
+  ): ReturnType<SourcesRepository['forgetWebsub']> {
+    return this.store.forgetWebsub(...args);
+  }
 }

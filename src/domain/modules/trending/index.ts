@@ -18,6 +18,9 @@
  * // { id: 7, count: 2, keys: [2, 95] }
  * const sorted = [scored, other].toSorted((a, b) => trending.byRank(a, b));
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export {

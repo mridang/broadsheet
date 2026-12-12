@@ -6,7 +6,7 @@
  */
 
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
-import { aiUsage, answers, conversations, messages } from '@/domain/db/schema';
+import { conversations, messages } from '@/domain/db/schema';
 
 import { idsOf } from '@/domain/shared/json';
 import { ConversationTitles } from '@/domain/modules/assistant/model';
@@ -16,7 +16,6 @@ import type {
   Conversation,
   ConversationSummary,
   Message,
-  UsageKind,
 } from '@/domain/modules/assistant/model';
 
 const titles = new ConversationTitles();
@@ -84,79 +83,6 @@ export class AssistantRepository {
       citations: idsOf(row.citations),
       created_at: row.created_at,
     };
-  }
-
-  /** A preset answer the person was given about an article before, if any. */
-  async cachedAnswer(
-    userId: number,
-    articleId: number,
-    questionId: string,
-  ): Promise<string | undefined> {
-    const [row] = await this.db
-      .select({ answer: answers.answer })
-      .from(answers)
-      .where(
-        and(
-          eq(answers.user_id, userId),
-          eq(answers.article_id, articleId),
-          eq(answers.question_id, questionId),
-        ),
-      )
-      .limit(1);
-    return row?.answer;
-  }
-
-  /** Keep a preset answer, replacing any kept before. */
-  async storeAnswer(
-    userId: number,
-    articleId: number,
-    questionId: string,
-    answer: string,
-  ): Promise<void> {
-    await this.db
-      .insert(answers)
-      .values({
-        user_id: userId,
-        article_id: articleId,
-        question_id: questionId,
-        answer,
-      })
-      .onConflictDoUpdate({
-        target: [answers.user_id, answers.article_id, answers.question_id],
-        set: { answer, created_at: sql`datetime('now')` },
-      });
-  }
-
-  /** Note one question asked of the model; a cached answer is noted but not counted. */
-  async recordUsage(
-    userId: number,
-    kind: UsageKind,
-    cached = false,
-  ): Promise<void> {
-    const usage = this.db
-      .insert(aiUsage)
-      .values({ user_id: userId, kind, cached: cached ? 1 : 0 });
-    await usage;
-  }
-
-  /** How many questions of `kind` the person asked of the model since `since` (stored time). */
-  async usageSince(
-    userId: number,
-    kind: UsageKind,
-    since: string,
-  ): Promise<number> {
-    const [row] = await this.db
-      .select({ n: sql<number>`count(*)` })
-      .from(aiUsage)
-      .where(
-        and(
-          eq(aiUsage.user_id, userId),
-          eq(aiUsage.kind, kind),
-          eq(aiUsage.cached, 0),
-          sql`${aiUsage.created_at} >= ${since}`,
-        ),
-      );
-    return row?.n ?? 0;
   }
 
   /** The person's conversations, last active first. */

@@ -11,6 +11,9 @@
  * ```ts
  * const identity = new IdentityService(new IdentityRepository(db));
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export { IdentityRepository } from '@/domain/modules/identity/repository';

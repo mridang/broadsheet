@@ -194,10 +194,10 @@ export function createAnswersCollection(
           ? repo.answers.cacheKey(preset.id, input)
           : undefined;
       const cached = key
-        ? await repo.assistant.cachedAnswer(uid, article.id, key)
+        ? await repo.answerCache.cachedAnswer(uid, article.id, key)
         : undefined;
       if (cached !== undefined) {
-        await repo.assistant.recordUsage(uid, 'answer', true);
+        await repo.usage.recordUsage(uid, 'answer', true);
         const resource = await answered(cached, true);
         return stream
           ? streamed(
@@ -214,9 +214,9 @@ export function createAnswersCollection(
       }
       const prompt = repo.archive.articlePrompt(article, text, history);
       const keep = async (answer: string): Promise<AnswerResource> => {
-        await repo.assistant.recordUsage(uid, 'answer');
+        await repo.usage.recordUsage(uid, 'answer');
         if (key) {
-          await repo.assistant.storeAnswer(uid, article.id, key, answer);
+          await repo.answerCache.storeAnswer(uid, article.id, key, answer);
         }
         return answered(answer, false);
       };

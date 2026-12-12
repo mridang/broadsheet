@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
+import { NotificationsReadModel } from '@/domain/workflows/read-models/notifications';
 import {
   NotificationsRepository,
   NotificationsService,
@@ -11,8 +12,10 @@ import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 let notifications: NotificationsService;
 
 beforeEach(() => {
+  const database = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
   notifications = new NotificationsService(
-    new NotificationsRepository(createDatabase(sqliteD1(...APP_MIGRATIONS).d1)),
+    new NotificationsRepository(database),
+    { reads: new NotificationsReadModel(database) },
   );
 });
 

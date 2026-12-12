@@ -15,39 +15,11 @@ export class AssistantService {
    */
   constructor(readonly store: AssistantRepository) {}
 
-  /** How many questions of `kind` the person asked of the model since `since` (stored time). */
-  async usageSince(
-    ...args: Parameters<AssistantRepository['usageSince']>
-  ): ReturnType<AssistantRepository['usageSince']> {
-    return this.store.usageSince(...args);
-  }
-
-  /** Note one question asked of the model; a cached answer is noted but not counted. */
-  async recordUsage(
-    ...args: Parameters<AssistantRepository['recordUsage']>
-  ): ReturnType<AssistantRepository['recordUsage']> {
-    return this.store.recordUsage(...args);
-  }
-
   /** Add a turn to a conversation. */
   async addMessage(
     ...args: Parameters<AssistantRepository['addMessage']>
   ): ReturnType<AssistantRepository['addMessage']> {
     return this.store.addMessage(...args);
-  }
-
-  /** Keep a preset answer, replacing any kept before. */
-  async storeAnswer(
-    ...args: Parameters<AssistantRepository['storeAnswer']>
-  ): ReturnType<AssistantRepository['storeAnswer']> {
-    return this.store.storeAnswer(...args);
-  }
-
-  /** A preset answer the person was given about an article before, if any. */
-  async cachedAnswer(
-    ...args: Parameters<AssistantRepository['cachedAnswer']>
-  ): ReturnType<AssistantRepository['cachedAnswer']> {
-    return this.store.cachedAnswer(...args);
   }
 
   /** The turns of a conversation, oldest first. */

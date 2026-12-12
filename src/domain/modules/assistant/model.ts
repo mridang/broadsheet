@@ -2,9 +2,8 @@
  * @packageDocumentation
  *
  * What the assistant module keeps of a person's questions to the archive
- * assistant: a conversation and its turns, the preset answers it can reuse, the
- * kinds of AI question it counts, and the rule that names a conversation after its
- * first question.
+ * assistant: a conversation and its turns, and the rule that names a
+ * conversation after its first question.
  */
 
 import { characterCount } from '@/domain/shared/intl';
@@ -32,14 +31,6 @@ export interface Message {
   /** When the turn was stored. */
   readonly created_at: string | null;
 }
-
-/**
- * The kinds of AI call counted against a person's daily budget: `answer` for a
- * question about one article, `assistant` for a question in a conversation,
- * `classifier` for a prompt classifier's scoring and `transcription` for speech
- * turned into text. The usage module declares the same union, so the two must be kept equal.
- */
-export type UsageKind = 'answer' | 'assistant' | 'classifier' | 'transcription';
 
 /**
  * Splits text into the characters a person sees, so a cut never lands inside
