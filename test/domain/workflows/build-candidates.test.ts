@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
+import { formatEdition, hostOf } from '@/domain/render/tiers';
 
 import { dataServices } from '@/domain/data';
 import { createDatabase } from '@/domain/db/client';
@@ -7,10 +8,10 @@ import { BuildCandidates } from '@/domain/workflows/build-candidates';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import type { Data } from '@/domain/data';
-import type { Article } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
 
 const today = new Date().toISOString().slice(0, 10);
-const schedules = new SchedulesService();
+const schedules = new SchedulesService({ format: { hostOf, formatEdition } });
 
 describe('BuildCandidates', () => {
   let repo: Data;

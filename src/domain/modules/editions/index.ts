@@ -21,3 +21,4 @@ export type {
   StoredEditionIssue,
   StoredIssue,
 } from '@/domain/modules/editions/model';
+export { IssueDates, EditionRows } from '@/domain/modules/editions/model';

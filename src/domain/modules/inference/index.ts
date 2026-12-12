@@ -2,7 +2,9 @@
  * @packageDocumentation
  *
  * The calls the assistant and Ask AI make to Workers AI: one reply, a streamed
- * reply and a transcription. The model binding is passed to each call.
+ * reply and a transcription. The model binding is passed to each call. The
+ * model ids, the chat and reply shapes and the error every caller throws when
+ * the model cannot answer are declared here too, and other modules copy them.
  *
  * @example
  * ```ts
@@ -11,8 +13,23 @@
  * ```
  */
 
-export { MAX_AUDIO_BYTES } from '@/domain/modules/inference/model';
+export {
+  ANSWER_MODEL,
+  ASSISTANT_MODEL,
+  MAX_AUDIO_BYTES,
+  MISTRAL_MODEL,
+  THINKING_MODEL,
+  TRANSCRIPTION_MODEL,
+} from '@/domain/modules/inference/model';
+export { AnswerUnavailableError } from '@/domain/modules/inference/model';
+export type {
+  AnswerModel,
+  ChatMessage,
+  ChatRole,
+  ModelId,
+  ModelOutput,
+  ModelReply,
+  ModelTool,
+} from '@/domain/modules/inference/model';
 export type { InferencePorts } from '@/domain/modules/inference/ports';
 export { InferenceService } from '@/domain/modules/inference/service';
-export { AnswerUnavailableError } from '@/domain/shared/shapes';
-export type { AnswerModel, ModelReply } from '@/domain/shared/shapes';

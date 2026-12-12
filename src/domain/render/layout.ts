@@ -16,7 +16,8 @@ import {
 import { TitlesService } from '@/domain/modules/titles';
 import { isObject } from '@/domain/shared/json';
 import type { Classifiable, Tier, Training } from '@/domain/render/tiers';
-import type { Article, Feed } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
+import type { Feed } from '@/domain/modules/subscriptions';
 
 /** One story as the paper prints it. */
 export interface LaidStory {

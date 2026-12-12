@@ -6,7 +6,7 @@ import {
   saveResource,
 } from '@/domain/api/save-resource';
 import { fixtureArticle } from '../fixtures';
-import type { ArticleSummary } from '@/domain/shared/shapes';
+import type { ArticleSummary } from '@/domain/modules/articles';
 
 const article: ArticleSummary = {
   id: 5,

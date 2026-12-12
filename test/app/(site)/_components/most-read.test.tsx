@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { MostRead } from '@/app/(site)/_components/most-read';
 import { html } from '../../../helpers/render';
 import { fixtureArticle } from '../../../domain/fixtures';
-import type { ArticleSummary } from '@/domain/shared/shapes';
+import type { ArticleSummary } from '@/domain/modules/articles';
 
 const LISTS_THE_STORIES_WITH_PATTERN = /<a[^>]*href="\/article\/1">Big<\/a>/u;
 

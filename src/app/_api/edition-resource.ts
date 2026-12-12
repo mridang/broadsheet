@@ -11,7 +11,7 @@ import {
   parseFeedId,
   rfc3339,
 } from '@/domain/api/feed-resource';
-import type { CustomEdition, EditionChanges } from '@/domain/shared/shapes';
+import type { CustomEdition, EditionChanges } from '@/domain/modules/editions';
 
 /** Longest tag an edition may pick by, in characters. */
 export const MAX_TAG_LENGTH = 50;

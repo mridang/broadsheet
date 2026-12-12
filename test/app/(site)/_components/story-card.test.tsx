@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { StoryCard, StoryMenuItems } from '@/app/(site)/_components/story-card';
 import { html } from '../../../helpers/render';
 import { fixtureArticle } from '../../../domain/fixtures';
-import type { Article } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
 
 const IS_COVERED_BY_ONE_PATTERN =
   /<a class="[^"]*" data-story-link="" href="https:\/\/a\.test\/story" target="_blank" rel="noopener noreferrer" aria-label="A headline">/u;

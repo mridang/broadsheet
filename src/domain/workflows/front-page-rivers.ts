@@ -11,7 +11,7 @@ import type {
   RiverChoice,
   RiversService,
 } from '@/domain/modules/rivers';
-import type { ArticleSummary } from '@/domain/shared/shapes';
+import type { ArticleSummary } from '@/domain/modules/articles';
 import type { ListRiverChoices } from '@/domain/workflows/list-river-choices';
 import type { ListRiverStories } from '@/domain/workflows/list-river-stories';
 

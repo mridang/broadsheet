@@ -17,10 +17,10 @@ import { VoiceButton } from '@/app/(site)/article/[id]/_components/voice-button'
 import { Markdown } from '@/domain/site/views/markdown';
 import {
   ANSWER_MODELS,
-  isAnswerModelName,
   HISTORY_TURNS,
   MAX_QUESTION_LENGTH,
   PRESET_QUESTIONS,
+  AnswerModelNames,
 } from '@/domain/modules/answers';
 import { Button } from '@/lib/ui';
 import { countOf } from '@/domain/shared/intl';
@@ -30,6 +30,8 @@ import type {
   AskTurn,
 } from '@/app/(site)/article/[id]/_components/answer-requests';
 import type { SubmitEvent, ReactElement } from 'react';
+
+const answerModelNames = new AnswerModelNames();
 
 /** The one field the question form posts. */
 const questionForm = z.object({ question: z.string().default('') });
@@ -139,7 +141,7 @@ export function AskBox({ id }: Readonly<{ id: number }>): ReactElement {
             value={model}
             onChange={(event) => {
               const picked = event.currentTarget.value;
-              if (isAnswerModelName(picked)) {
+              if (answerModelNames.isName(picked)) {
                 setModel(picked);
               }
             }}

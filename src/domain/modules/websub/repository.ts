@@ -9,9 +9,11 @@
 import { eq } from 'drizzle-orm';
 
 import { sources } from '@/domain/db/schema';
-import type { WebsubSubscription } from '@/domain/modules/websub/model';
+import type {
+  WebsubSource,
+  WebsubSubscription,
+} from '@/domain/modules/websub/model';
 import type { Database } from '@/domain/db/client';
-import type { Source } from '@/domain/shared/shapes';
 
 /** A lease's end as the SQLite UTC datetime the column keeps. */
 function sqliteTime(at: number): string {
@@ -25,7 +27,7 @@ export class WebsubRepository {
   /** The source's row when it exists, with the topic it follows at its hub. */
   async findSource(
     sourceId: number,
-  ): Promise<Pick<Source, 'websub_topic'> | undefined> {
+  ): Promise<Pick<WebsubSource, 'websub_topic'> | undefined> {
     return this.db.query.sources.findFirst({
       where: eq(sources.id, sourceId),
     });

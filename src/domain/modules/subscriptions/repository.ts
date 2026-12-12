@@ -13,14 +13,15 @@ import {
   subscriptions,
 } from '@/domain/db/schema';
 
-import { treeOrder } from '@/domain/shared/shapes';
-import type { Database } from '@/domain/db/client';
-
+import { SectionTree } from '@/domain/modules/subscriptions/model';
 import type {
   FeedRecommendation,
   Section,
   SectionChanges,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/subscriptions/model';
+import type { Database } from '@/domain/db/client';
+
+const sectionTree = new SectionTree();
 
 /** Reads and writes the tables of the subscriptions module. */
 export class SubscriptionsRepository {
@@ -86,7 +87,7 @@ export class SubscriptionsRepository {
       .from(sections)
       .where(eq(sections.user_id, userId))
       .orderBy(asc(sections.position), asc(sections.id));
-    return treeOrder(rows);
+    return sectionTree.order(rows);
   }
 
   /** The person's section with this id, or undefined when it is not theirs. */

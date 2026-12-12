@@ -18,12 +18,14 @@ import { issueResource } from '@/domain/api/issue-resource';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
-import { isIssueDate } from '@/domain/shared/shapes';
+import { IssueDates } from '@/domain/modules/editions';
 import type { Data } from '@/domain/services';
 import type { Parse } from '@/lib/endpoint';
-import type { CustomEdition, EditionChanges } from '@/domain/shared/shapes';
+import type { CustomEdition, EditionChanges } from '@/domain/modules/editions';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { Issue } from '@/domain/workflows';
+
+const issueDates = new IssueDates();
 
 /** The changes an edition body names, checked as the body is read. */
 const editionBody =
@@ -170,7 +172,7 @@ export function createEditionIssueItem(
     handle: async ({ caller: uid, request }): Promise<Issue | undefined> => {
       const id = editionIdOf(request);
       const date = idOf(request);
-      if (id === undefined || !isIssueDate(date)) {
+      if (id === undefined || !issueDates.isIssueDate(date)) {
         return undefined;
       }
       const repo = services();

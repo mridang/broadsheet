@@ -14,7 +14,7 @@ import type {
   Classifier,
   ClassifierInput,
   SavedSearch,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/filters/model';
 
 /** Reads and writes the tables of the filters module. */
 export class FiltersRepository {

@@ -2,7 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 
 import { SectionsService } from '@/domain/modules/sections';
 import { fixtureArticle } from '../../fixtures';
-import type { Category, Choice } from '@/domain/shared/shapes';
+import type { Category } from '@/domain/modules/sections';
+import type { Choice } from '@/domain/modules/briefing';
 
 const sections = new SectionsService();
 

@@ -7,14 +7,17 @@
 
 import { eq, sql } from 'drizzle-orm';
 import { fetchHistory, sources } from '@/domain/db/schema';
-
 import {
   FETCH_HISTORY_LIMIT,
   MAX_BACKOFF_MINUTES,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/sources/model';
 import type { Database } from '@/domain/db/client';
-import type { FeedDetails, FeedElement } from '@/domain/scraping/codec';
-import type { FetchOutcome, Source } from '@/domain/shared/shapes';
+import type {
+  FeedHeaderElement,
+  FetchOutcome,
+  Source,
+  SourceDetails,
+} from '@/domain/modules/sources/model';
 
 /** Reads and writes the tables of the sources module. */
 export class SourcesRepository {
@@ -26,8 +29,8 @@ export class SourcesRepository {
    */
   async recordDetails(
     sourceId: number,
-    details: FeedDetails,
-    header: readonly FeedElement[],
+    details: SourceDetails,
+    header: readonly FeedHeaderElement[],
   ): Promise<void> {
     await this.db
       .update(sources)

@@ -15,3 +15,4 @@ export { DAILY_LIMITS } from '@/domain/modules/usage/model';
 export type { UsageDay } from '@/domain/modules/usage/model';
 export type { UsagePorts } from '@/domain/modules/usage/ports';
 export { UsageService } from '@/domain/modules/usage/service';
+export type { UsageKind } from '@/domain/modules/usage/model';

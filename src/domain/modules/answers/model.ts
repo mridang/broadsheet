@@ -3,11 +3,26 @@
  *
  * What an Ask AI question is made of: the ready-made questions offered beside
  * an article, a question a reader asks (their own or a preset), the request that
- * carries it with the turns it follows up on, and the limits a question must
- * keep to. Model names and the shared prompt helpers live in `shapes.ts`.
+ * carries it with the turns it follows up on, the models a reader may pick, and
+ * the limits a question must keep to. The model ids are copies of the inference
+ * module's, and the history limit is a copy of the archive module's. The tests
+ * in `model.test.ts` assert that each copy equals its original.
  */
 
-import type { AnswerModelName, ChatMessage } from '@/domain/shared/shapes';
+/** Copy of the inference module's `ANSWER_MODEL`, the model that answers by default. */
+export const ANSWER_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
+
+/** Copy of the inference module's `ASSISTANT_MODEL`, the larger model a reader may pick. */
+export const ASSISTANT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+
+/** Copy of the inference module's `MISTRAL_MODEL`, the mid-sized model a reader may pick. */
+export const MISTRAL_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+
+/** Copy of the inference module's `THINKING_MODEL`, the model that thinks before it answers. */
+export const THINKING_MODEL = '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b';
+
+/** Copy of the archive module's `HISTORY_TURNS`: the earlier turns a follow-up may carry. */
+export const HISTORY_TURNS = 6;
 
 /** Longest question accepted, in characters. */
 export const MAX_QUESTION_LENGTH = 500;
@@ -82,12 +97,20 @@ export type ArticleQuestion =
   | { readonly kind: 'preset'; readonly preset: PresetQuestion }
   | { readonly kind: 'custom'; readonly question: string };
 
+/** One earlier turn of a conversation a follow-up carries. */
+export interface AnswerTurn {
+  /** Who wrote the turn. */
+  readonly role: 'user' | 'assistant';
+  /** The text of the turn. */
+  readonly content: string;
+}
+
 /** A checked question about an article with the turns it follows up on. */
 export interface AnswerRequest {
   /** The question, preset or the reader's own. */
   readonly question: ArticleQuestion;
   /** The earlier turns the question follows up on, oldest first. */
-  readonly history: readonly ChatMessage[];
+  readonly history: readonly AnswerTurn[];
   /** The model picked; `fast` unless the reader chose. */
   readonly model: AnswerModelName;
   /** Whether to answer with the model that thinks first. */
@@ -101,3 +124,36 @@ export interface AnswerRequest {
 export type Checked<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly errors: readonly string[] };
+
+/**
+ * The models a reader may pick for Ask AI, by name, after NewsBlur's model
+ * choice. All are Workers AI models, so none needs a key of its own.
+ */
+export const ANSWER_MODELS = {
+  fast: ANSWER_MODEL,
+  large: ASSISTANT_MODEL,
+  mistral: MISTRAL_MODEL,
+} as const;
+
+/** A model a reader may pick for Ask AI. */
+export type AnswerModelName = keyof typeof ANSWER_MODELS;
+
+/** A Workers AI model id an answer is asked of: a reader's pick, or the thinking model. */
+export type AnswerModelId =
+  (typeof ANSWER_MODELS)[AnswerModelName] | typeof THINKING_MODEL;
+
+/**
+ * Tells whether a value names one of the models a reader may pick. It is a
+ * class so the page and the service can both hold one; it keeps no state.
+ */
+export class AnswerModelNames {
+  /**
+   * Whether a value names one of the models a reader may pick.
+   *
+   * @param value - the value to check, as it came from a request
+   * @returns true when it is one of the names in {@link ANSWER_MODELS}
+   */
+  isName(value: unknown): value is AnswerModelName {
+    return typeof value === 'string' && Object.hasOwn(ANSWER_MODELS, value);
+  }
+}

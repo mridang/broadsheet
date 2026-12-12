@@ -1,6 +1,6 @@
 import { TextLink, List, ListItem } from '@/domain/site/views/look';
 import { RemoveSearchButton } from '@/app/(site)/search/_components/remove-search-button';
-import type { SavedSearch } from '@/domain/shared/shapes';
+import type { SavedSearch } from '@/domain/modules/filters';
 
 /** Where a saved search runs: the search page with its words and feed. */
 export function searchHref(search: Pick<SavedSearch, 'query' | 'feed_id'>) {

@@ -37,44 +37,53 @@ import {
   MIN_READ_SECONDS,
   TrendingService,
 } from '@/domain/modules/trending';
+import { PASSAGE_LENGTH, ArchiveSearch } from '@/domain/modules/archive';
 import {
-  PASSAGE_LENGTH,
-  anyWordQuery,
-  chunks,
-  collator,
-  ftsMatch,
-  ftsQuery,
-  MAX_READ_SECONDS,
-  phrase,
-  savedAnnotation,
-  searchTerms,
-  storyTime,
   summaryColumns,
-  tagsOf,
-} from '@/domain/shared/shapes';
+  ArticleChunks,
+  ArticleSearch,
+} from '@/domain/modules/articles';
+import {
+  MAX_READ_SECONDS,
+  SavedNotes,
+  StoryClock,
+} from '@/domain/modules/reading';
+import { tagsOf } from '@/domain/shared/json';
 import { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 import type {
   ArchiveStats,
-  ArchiveSummary,
   Article,
   ArticleSummary,
-  DiscoveredArticle,
+} from '@/domain/modules/articles';
+import type {
+  ArchiveSummary,
   Passage,
   PassageQuery,
-  RankedSource,
-  ReadScope,
-  ReadState,
-  SavedStory,
   SavedSummary,
-  SourceTrendingQuery,
+} from '@/domain/modules/archive';
+import type {
+  DiscoveredArticle,
+  SavedStory,
   TrendingArticle,
+} from '@/domain/workflows/read-models/stories';
+import type {
+  RankedSource,
+  SourceTrendingQuery,
   TrendingKind,
   TrendingQuery,
   TrendingSource,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/trending';
+import type { ReadScope, ReadState } from '@/domain/modules/reading';
 import type { SQL } from 'drizzle-orm';
 import type { Database } from '@/domain/db/client';
 import type { FeedActivity, ScrapedItem } from '@/domain/scraping/codec';
+
+const archiveSearch = new ArchiveSearch();
+const articleChunks = new ArticleChunks();
+const articleSearch = new ArticleSearch();
+const collator = new Intl.Collator();
+const savedNotes = new SavedNotes();
+const storyClock = new StoryClock();
 
 /** The reading reads that cross modules. */
 export class ReadingReadModel {
@@ -336,8 +345,8 @@ export class ReadingReadModel {
     sourceId?: number,
     q = '',
   ): Promise<SavedStory[]> {
-    const terms = searchTerms(q);
-    const match = ftsMatch(terms, false);
+    const terms = articleSearch.terms(q);
+    const match = articleSearch.ftsMatch(terms, false);
     const rows = await this.saved()
       .where(
         and(
@@ -350,7 +359,7 @@ export class ReadingReadModel {
             ? sql`${articles.id} IN (SELECT rowid FROM articles_fts WHERE articles_fts MATCH ${match})`
             : undefined,
           ...terms.tags.map((t) => {
-            const tagMatch = `tags : ${phrase(t)}`;
+            const tagMatch = `tags : ${articleSearch.phrase(t)}`;
             return sql`(exists (select 1 from json_each(${saves.tags}) where lower(json_each.value) = lower(${t})) OR ${articles.id} IN (SELECT rowid FROM articles_fts WHERE articles_fts MATCH ${tagMatch}))`;
           }),
         ),
@@ -834,7 +843,7 @@ export class ReadingReadModel {
     question: string,
     { since, until, source, limit = 6 }: PassageQuery = {},
   ): Promise<Passage[]> {
-    const match = anyWordQuery(question);
+    const match = archiveSearch.anyWord(question);
     if (!match) {
       return [];
     }
@@ -867,7 +876,7 @@ export class ReadingReadModel {
       limit = 10,
     }: { query?: string; tag?: string; limit?: number },
   ): Promise<Passage[]> {
-    const match = anyWordQuery(query);
+    const match = archiveSearch.anyWord(query);
     return this.db
       .select({
         ...this.passageColumns(),
@@ -892,7 +901,7 @@ export class ReadingReadModel {
       .then((rows) =>
         rows.map(({ notes, highlights, ...p }) => ({
           ...p,
-          ...savedAnnotation(notes, highlights),
+          ...savedNotes.annotation(notes, highlights),
         })),
       );
   }
@@ -908,7 +917,7 @@ export class ReadingReadModel {
     query?: string;
     limit?: number;
   }): Promise<Passage[]> {
-    const match = anyWordQuery(query);
+    const match = archiveSearch.anyWord(query);
     const rows = await this.db
       .select({
         ...this.passageColumns(),
@@ -1075,7 +1084,7 @@ export class ReadingReadModel {
     if (!article) {
       return undefined;
     }
-    const match = anyWordQuery(article.title ?? '');
+    const match = archiveSearch.anyWord(article.title ?? '');
     if (!match) {
       return [];
     }
@@ -1152,7 +1161,7 @@ export class ReadingReadModel {
       if (!scope.before && !scope.after) {
         return true;
       }
-      const at = storyTime(a);
+      const at = storyClock.time(a);
       if (Number.isNaN(at)) {
         return false;
       }
@@ -1162,7 +1171,7 @@ export class ReadingReadModel {
       );
     });
     const unread = inScope.filter((a) => !a.read);
-    const inserts = chunks(unread, 30).map((part) =>
+    const inserts = articleChunks.cut(unread, 30).map((part) =>
       this.db
         .insert(reads)
         .values(part.map((a) => ({ user_id: userId, article_id: a.id })))

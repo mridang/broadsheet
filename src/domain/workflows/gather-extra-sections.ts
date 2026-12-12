@@ -8,17 +8,19 @@
  * nothing. Only the sections the reader has switched on are searched.
  */
 
-import { LONG_READ, wordCount } from '@/domain/modules/briefing';
-import { GLOBAL_SECTIONS } from '@/domain/shared/shapes';
-import type { SectionsService } from '@/domain/modules/sections';
-import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
-import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
+import { LONG_READ, StoryLength } from '@/domain/modules/briefing';
+import { GLOBAL_SECTIONS } from '@/domain/modules/sections';
 import type {
-  Article,
+  SectionsService,
   CustomSection,
   GlobalSection,
-  Preferences,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/sections';
+import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
+import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
+import type { Article } from '@/domain/modules/articles';
+import type { Preferences } from '@/domain/modules/preferences';
+
+const storyLength = new StoryLength();
 
 const EXTRA_SECTIONS_PATTERN = /\s+/u;
 
@@ -86,7 +88,9 @@ export class GatherExtraSections {
       ['widely_read', read.map((r) => r.article)],
       [
         'long_reads',
-        read.map((r) => r.article).filter((a) => wordCount(a) >= LONG_READ),
+        read
+          .map((r) => r.article)
+          .filter((a) => storyLength.words(a) >= LONG_READ),
       ],
       [
         'good_reads',

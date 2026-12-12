@@ -10,7 +10,7 @@ import { users } from '@/domain/db/schema';
 
 import type { Database } from '@/domain/db/client';
 
-import type { Profile, User } from '@/domain/shared/shapes';
+import type { Profile, User } from '@/domain/modules/identity/model';
 
 /** Reads and writes the tables of the identity module. */
 export class IdentityRepository {
@@ -35,6 +35,7 @@ export class IdentityRepository {
     return rows[0]!;
   }
 
+  /** The signed-in person with this id, or undefined when the account no longer exists. */
   async getUser(id: number): Promise<User | undefined> {
     return this.db.query.users.findFirst({ where: eq(users.id, id) });
   }

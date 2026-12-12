@@ -12,7 +12,7 @@ import {
   rfc3339,
 } from '@/domain/api/feed-resource';
 import { isMember } from '@/domain/shared/members';
-import type { Classifier, ClassifierInput } from '@/domain/shared/shapes';
+import type { Classifier, ClassifierInput } from '@/domain/modules/filters';
 
 /**
  * What a classifier can match on, as NewsBlur's: a phrase in the title, the

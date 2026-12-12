@@ -14,7 +14,7 @@ import {
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { MAX_SEARCH } from '@/domain/mcp/tools/support';
 import { dataServices } from '@/domain/services';
-import { TRENDING_ORDERS } from '@/domain/shared/shapes';
+import { TRENDING_ORDERS } from '@/domain/modules/trending';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';

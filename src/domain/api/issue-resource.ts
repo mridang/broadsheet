@@ -6,13 +6,15 @@
  * checking the body that asks for an issue to be laid out again.
  */
 
-import { isIssueDate } from '@/domain/shared/shapes';
+import { IssueDates } from '@/domain/modules/editions';
 import { DEFAULT_LIMIT, MAX_LIMIT, paging } from '@/lib/api/paging';
 import { verdict } from '@/domain/render/tiers';
 import type { Tier, Training, Verdict } from '@/domain/render/tiers';
 import type { Issue } from '@/domain/workflows';
-import type { IssueListing } from '@/domain/shared/shapes';
+import type { IssueListing } from '@/domain/modules/editions';
 import type { Category } from '@/domain/modules/sections';
+
+const issueDates = new IssueDates();
 
 /** One story as the issue prints it. */
 export interface IssueStoryResource {
@@ -172,7 +174,7 @@ export function parseIssueRequest(
     ...Object.keys(body)
       .filter((k) => k !== 'date')
       .map((k) => `${k}: not a member of an issue request.`),
-    ...(typeof date !== 'string' || !isIssueDate(date)
+    ...(typeof date !== 'string' || !issueDates.isIssueDate(date)
       ? ['date: must be a date written YYYY-MM-DD.']
       : []),
   ];
@@ -209,7 +211,8 @@ export function parseIssueQuery(params: URLSearchParams): IssueQueryInput {
       .values()
       .filter((key) => key !== 'cursor' && key !== 'limit')
       .map((key) => `${key}: not a parameter of this list.`),
-    ...(cursor !== null && (before === undefined || !isIssueDate(before))
+    ...(cursor !== null &&
+    (before === undefined || !issueDates.isIssueDate(before))
       ? ['cursor: not a cursor of this list.']
       : []),
     ...(rawLimit !== null && !limitOk

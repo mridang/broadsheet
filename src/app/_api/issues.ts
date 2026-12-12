@@ -18,15 +18,17 @@ import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { idOf } from '@/app/_api/feeds';
 import { dataServices, services } from '@/domain/services';
 import { getDatabase } from '@/domain/db/client';
-import { isIssueDate } from '@/domain/shared/shapes';
+import { IssueDates } from '@/domain/modules/editions';
 import { runtime } from '@/lib/cloudflare';
 import type { Data } from '@/domain/services';
 import type { Slice } from '@/lib/api';
 import type { Issue } from '@/domain/workflows';
-import type { IssueListing } from '@/domain/shared/shapes';
+import type { IssueListing } from '@/domain/modules/editions';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { IssueView } from '@/domain/api/issue-resource';
 import type { Parsed } from '@/lib/endpoint';
+
+const issueDates = new IssueDates();
 
 /** Lays out and stores one person's issue for a day, with its note. */
 export type Publisher = (userId: number, date: string) => Promise<void>;
@@ -80,7 +82,7 @@ export function createIssueItem(
   }).on('GET', {
     handle: async ({ request, caller }): Promise<Found | undefined> => {
       const date = idOf(request);
-      if (!isIssueDate(date)) {
+      if (!issueDates.isIssueDate(date)) {
         return undefined;
       }
       const repo = services();

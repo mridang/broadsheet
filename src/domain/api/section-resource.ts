@@ -16,7 +16,7 @@ import {
   parseIcon,
 } from '@/domain/api/icon-resource';
 import type { IconResource } from '@/domain/api/icon-resource';
-import type { Section, SectionChanges } from '@/domain/shared/shapes';
+import type { Section, SectionChanges } from '@/domain/modules/subscriptions';
 
 /** Highest position a section may take. */
 const MAX_POSITION = 10_000;

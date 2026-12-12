@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { visibleStories } from '@/app/(site)/_components/section';
 import type { Personal } from '@/app/(site)/_components/section';
-import type { Article } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
 import type { Intelligence } from '@/domain/render/tiers';
 
 const article = (id: number, title: string): Article => ({

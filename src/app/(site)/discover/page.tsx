@@ -21,7 +21,7 @@ import {
   PageSection,
 } from '@/domain/site/views/look';
 import { countOf } from '@/domain/shared/intl';
-import type { TrendingKind } from '@/domain/shared/shapes';
+import type { TrendingKind } from '@/domain/modules/trending';
 import type { Tab } from '@/app/(site)/discover/_components/discover-tabs';
 import type { DiscoveredFeed } from '@/app/(site)/discover/_components/discover-list';
 import type { ReactElement } from 'react';

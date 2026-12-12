@@ -14,7 +14,7 @@ import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import type { Data } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
-import type { AnswerModel } from '@/domain/shared/shapes';
+import type { AnswerModel } from '@/domain/modules/inference';
 
 let db: Database;
 let repo: Data;

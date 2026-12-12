@@ -7,16 +7,18 @@
  * module writes nothing to them.
  */
 
-import { and, desc, eq, inArray, lt } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, lt } from 'drizzle-orm';
 import { articles, shares, users } from '@/domain/db/schema';
-import { summaryColumns } from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
-import type { ArticleSummary } from '@/domain/shared/shapes';
 import type {
+  SharedArticle,
   SharedStory,
   SharedStoryResult,
   ShareQuery,
 } from '@/domain/modules/shares/model';
+
+/** Every column of an article but its body text: what a list selects. */
+const { body_text: _bodyText, ...summaryColumns } = getTableColumns(articles);
 
 /** The shares joined to their articles and sharers. */
 function sharedRows(db: Database) {
@@ -37,7 +39,7 @@ function sharedRows(db: Database) {
 /** A joined share row as a {@link SharedStory}. */
 function storyOf(row: {
   id: number;
-  article: ArticleSummary;
+  article: SharedArticle;
   comments: string | null;
   shared_at: string | null;
   sharer_id: number;

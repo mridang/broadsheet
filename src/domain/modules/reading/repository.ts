@@ -8,15 +8,12 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { reads, saves, shares } from '@/domain/db/schema';
 import { compareText } from '@/domain/shared/intl';
-
-import {
-  MAX_READ_SECONDS,
-  savedAnnotation,
-  tagsOf,
-} from '@/domain/shared/shapes';
+import { tagsOf } from '@/domain/shared/json';
+import { MAX_READ_SECONDS, SavedNotes } from '@/domain/modules/reading/model';
 import type { Database } from '@/domain/db/client';
+import type { TagCount } from '@/domain/modules/reading/model';
 
-import type { TagCount } from '@/domain/shared/shapes';
+const savedNotes = new SavedNotes();
 
 /** Reads and writes the tables of the reading module. */
 export class ReadingRepository {
@@ -94,7 +91,7 @@ export class ReadingRepository {
       .where(and(eq(saves.user_id, userId), eq(saves.article_id, articleId)))
       .limit(1);
     return row
-      ? savedAnnotation(row.notes, row.highlights).annotation
+      ? savedNotes.annotation(row.notes, row.highlights).annotation
       : undefined;
   }
 

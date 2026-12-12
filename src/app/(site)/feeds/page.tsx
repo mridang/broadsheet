@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
-import { sectionPath } from '@/domain/shared/shapes';
+import { SectionTree } from '@/domain/modules/subscriptions';
 import { FeedRowFacts, FeedIcon, FeedSummary } from '@/domain/views/feeds';
 import { countOf } from '@/domain/shared/intl';
 import {
@@ -33,6 +33,8 @@ import { TrendingFeeds } from '@/app/(site)/feeds/_components/trending-feeds';
 import { parseSourceQuery } from '@/app/_api/source-resource';
 import { RemoveSectionButton } from '@/app/(site)/feeds/_components/remove-section-button';
 import type { Metadata } from 'next';
+
+const sectionTree = new SectionTree();
 
 export const dynamic = 'force-dynamic';
 
@@ -112,7 +114,7 @@ export default async function FeedsPage({
   );
   const options = sections.map((s) => ({
     id: s.id,
-    name: sectionPath(sections, s.id),
+    name: sectionTree.path(sections, s.id),
   }));
 
   return (

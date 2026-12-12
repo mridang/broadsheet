@@ -9,7 +9,7 @@
  * a schedule stay in the schedules module.
  */
 
-import { DEFAULT_PREFERENCES } from '@/domain/shared/shapes';
+import { DEFAULT_PREFERENCES } from '@/domain/modules/preferences';
 import type { EditionsService } from '@/domain/modules/editions';
 import type { PreferencesService } from '@/domain/modules/preferences';
 import type { SchedulesService, Slot } from '@/domain/modules/schedules';

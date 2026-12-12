@@ -4,34 +4,36 @@ import { sql } from 'drizzle-orm';
 import { SharesRepository, SharesService } from '@/domain/modules/shares';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
+import { ArchiveSearch, StoryBlocks } from '@/domain/modules/archive';
 import {
-  anyWordQuery,
   FETCH_HISTORY_LIMIT,
-  conversationTitle,
-  ftsQuery,
-  searchTerms,
   MAX_BACKOFF_MINUTES,
-  autoMarkReadDays,
-  dayBefore,
-  daysBefore,
-  filedIn,
-  isIssueDate,
-  sectionAndDescendants,
-  sectionNames,
-  sectionPath,
-  treeOrder,
-  storyBlock,
-  storyTime,
-  wordCount,
-} from '@/domain/shared/shapes';
-import { APP_MIGRATIONS } from '../../helpers/db/migrations';
-import { expectIndexed, recordedDatabase } from '../../helpers/db/plan';
-import { sqliteD1 } from '../../helpers/db/sqlite-d1';
-import { fixtureArticle } from '../fixtures';
+} from '@/domain/modules/sources';
+import { ConversationTitles } from '@/domain/modules/assistant';
+import { ArticleSearch } from '@/domain/modules/articles';
+import { FeedFiling, SectionTree } from '@/domain/modules/subscriptions';
+import { IssueDates } from '@/domain/modules/editions';
+import { StoryClock } from '@/domain/modules/reading';
+import { StoryLength } from '@/domain/modules/briefing';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { expectIndexed, recordedDatabase } from '../../../helpers/db/plan';
+import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
+import { fixtureArticle } from '../../fixtures';
 import type { Data } from '@/domain/services';
-import type { Profile, Section } from '@/domain/shared/shapes';
+import type { Profile } from '@/domain/modules/identity';
+import type { Section } from '@/domain/modules/subscriptions';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
+
+const archiveSearch = new ArchiveSearch();
+const storyBlocks = new StoryBlocks();
+const conversationTitles = new ConversationTitles();
+const articleSearch = new ArticleSearch();
+const feedFiling = new FeedFiling();
+const sectionTree = new SectionTree();
+const issueDates = new IssueDates();
+const storyClock = new StoryClock();
+const storyLength = new StoryLength();
 
 const collator = new Intl.Collator();
 
@@ -544,24 +546,24 @@ const story = (over: Partial<ScrapedItem>): ScrapedItem => ({
 
 describe('ftsQuery', () => {
   it('quotes every word so FTS5 syntax is matched as text', () => {
-    expect(ftsQuery('  rust  "async" OR -x ')).toBe(
+    expect(articleSearch.ftsQuery('  rust  "async" OR -x ')).toBe(
       '"rust" """async""" "OR" "-x"',
     );
-    expect(ftsQuery(' '.repeat(3))).toBe('');
+    expect(articleSearch.ftsQuery(' '.repeat(3))).toBe('');
   });
 
   it('limits author: and tag: terms to their column', () => {
-    expect(ftsQuery('rust author:"Ada Lovelace" tag:news tags:x"y')).toBe(
-      '"rust" author : "Ada Lovelace" tags : "news" tags : "x""y"',
-    );
+    expect(
+      articleSearch.ftsQuery('rust author:"Ada Lovelace" tag:news tags:x"y'),
+    ).toBe('"rust" author : "Ada Lovelace" tags : "news" tags : "x""y"');
   });
 });
 
 describe('searchTerms', () => {
   it('reads author: and tag: terms out of the words', () => {
-    expect(searchTerms('Author:ada  rust TAG:"big news" author:"" go')).toEqual(
-      { words: ['rust', 'go'], authors: ['ada'], tags: ['big news'] },
-    );
+    expect(
+      articleSearch.terms('Author:ada  rust TAG:"big news" author:"" go'),
+    ).toEqual({ words: ['rust', 'go'], authors: ['ada'], tags: ['big news'] });
   });
 });
 
@@ -1367,13 +1369,13 @@ describe('clusters and issues', () => {
 
 describe('anyWordQuery', () => {
   it('matches any word that is not too short or too common', () => {
-    expect(anyWordQuery('What is the Rust borrow checker, and Rust?')).toBe(
-      '"rust" OR "borrow" OR "checker"',
-    );
+    expect(
+      archiveSearch.anyWord('What is the Rust borrow checker, and Rust?'),
+    ).toBe('"rust" OR "borrow" OR "checker"');
   });
 
   it('is empty when no word is left', () => {
-    expect(anyWordQuery('is it the?')).toBe('');
+    expect(archiveSearch.anyWord('is it the?')).toBe('');
   });
 });
 
@@ -2173,19 +2175,22 @@ const section = (
 describe('treeOrder', () => {
   it('puts each section before the ones nested in it', () => {
     expect(
-      treeOrder([section(2, 'Child', 1), section(1, 'Top', null)]).map(
-        (s) => s.id,
-      ),
+      sectionTree
+        .order([section(2, 'Child', 1), section(1, 'Top', null)])
+        .map((s) => s.id),
     ).toEqual([1, 2]);
   });
 
   it('counts a section whose parent is gone as top level', () => {
-    expect(treeOrder([section(2, 'Orphan', 9)]).map((s) => s.id)).toEqual([2]);
+    expect(
+      sectionTree.order([section(2, 'Orphan', 9)]).map((s) => s.id),
+    ).toEqual([2]);
   });
 
   it('still lists sections caught in a loop', () => {
     expect(
-      treeOrder([section(1, 'A', 2), section(2, 'B', 1)])
+      sectionTree
+        .order([section(1, 'A', 2), section(2, 'B', 1)])
         .map((s) => s.id)
         .toSorted((a, b) => a - b),
     ).toEqual([1, 2]);
@@ -2201,7 +2206,7 @@ describe('sectionAndDescendants', () => {
       section(4, 'D', null),
     ];
     expect(
-      [...sectionAndDescendants(all, 1)].toSorted((a, b) => a - b),
+      [...sectionTree.descendants(all, 1)].toSorted((a, b) => a - b),
     ).toEqual([1, 2, 3]);
   });
 });
@@ -2209,12 +2214,12 @@ describe('sectionAndDescendants', () => {
 describe('sectionPath', () => {
   it('names a section after the sections it is in', () => {
     const all = [section(1, 'Tech', null), section(2, 'AI', 1)];
-    expect(sectionPath(all, 2)).toBe('Tech · AI');
-    expect(sectionPath(all, 1)).toBe('Tech');
+    expect(sectionTree.path(all, 2)).toBe('Tech · AI');
+    expect(sectionTree.path(all, 1)).toBe('Tech');
   });
 
   it('stops at a loop rather than running forever', () => {
-    expect(sectionPath([section(1, 'A', 2), section(2, 'B', 1)], 1)).toBe(
+    expect(sectionTree.path([section(1, 'A', 2), section(2, 'B', 1)], 1)).toBe(
       'B · A',
     );
   });
@@ -2526,43 +2531,43 @@ describe('autoMarkReadDays', () => {
   ];
 
   it('takes the feed’s own setting first', () => {
-    expect(autoMarkReadDays(filed(2, 5), sections)).toBe(5);
-    expect(autoMarkReadDays(filed(2, 0), sections)).toBeUndefined();
+    expect(feedFiling.autoMarkReadDays(filed(2, 5), sections)).toBe(5);
+    expect(feedFiling.autoMarkReadDays(filed(2, 0), sections)).toBeUndefined();
   });
 
   it('inherits from the nearest section above that has one', () => {
-    expect(autoMarkReadDays(filed(2), sections)).toBe(30);
+    expect(feedFiling.autoMarkReadDays(filed(2), sections)).toBe(30);
   });
 
   it('reads 0 on a section as never', () => {
-    expect(autoMarkReadDays(filed(3), sections)).toBeUndefined();
+    expect(feedFiling.autoMarkReadDays(filed(3), sections)).toBeUndefined();
   });
 
   it('marks nothing read for a feed under no section', () => {
-    expect(autoMarkReadDays(filed(null), sections)).toBeUndefined();
+    expect(feedFiling.autoMarkReadDays(filed(null), sections)).toBeUndefined();
   });
 
   it('falls back to the person’s own days when nothing above says', () => {
-    expect(autoMarkReadDays(filed(null), sections, 7)).toBe(7);
+    expect(feedFiling.autoMarkReadDays(filed(null), sections, 7)).toBe(7);
   });
 
   it('lets a section’s 0 win over the person’s days', () => {
-    expect(autoMarkReadDays(filed(3), sections, 7)).toBeUndefined();
+    expect(feedFiling.autoMarkReadDays(filed(3), sections, 7)).toBeUndefined();
   });
 });
 
 describe('filedIn', () => {
   it('matches a feed filed in any of the sections', () => {
     const feed = { ...filed(1), section_ids: [1, 4] };
-    expect(filedIn(feed, new Set([4]))).toBe(true);
-    expect(filedIn(feed, new Set([2]))).toBe(false);
+    expect(feedFiling.filedIn(feed, new Set([4]))).toBe(true);
+    expect(feedFiling.filedIn(feed, new Set([2]))).toBe(false);
   });
 });
 
 describe('sectionNames', () => {
   it('lists the names from the outermost section in', () => {
     expect(
-      sectionNames([section(1, 'Tech', null), section(2, 'AI', 1)], 2),
+      sectionTree.names([section(1, 'Tech', null), section(2, 'AI', 1)], 2),
     ).toEqual(['Tech', 'AI']);
   });
 });
@@ -2696,10 +2701,10 @@ describe('archive helpers', () => {
 
 describe('conversationTitle', () => {
   it('cuts a long first question to fifty characters', () => {
-    expect(conversationTitle(`  ${'a'.repeat(60)} `)).toBe(
+    expect(conversationTitles.of(`  ${'a'.repeat(60)} `)).toBe(
       `${'a'.repeat(50)}…`,
     );
-    expect(conversationTitle('short  one')).toBe('short one');
+    expect(conversationTitles.of('short  one')).toBe('short one');
   });
 });
 
@@ -3067,7 +3072,7 @@ describe('storyTime', () => {
     ],
     [{ published_at: null, fetched_at: null }, Number.NaN],
   ])('reads %j', (a, at) => {
-    expect(storyTime(a)).toBe(at);
+    expect(storyClock.time(a)).toBe(at);
   });
 });
 
@@ -3801,46 +3806,50 @@ describe('the plans of the statistics, trending and write queries', () => {
 
 describe('wordCount', () => {
   it('counts the body, else the summary', () => {
-    expect(wordCount(fixtureArticle({ body_text: 'one two three' }))).toBe(3);
-    expect(wordCount(fixtureArticle({ summary: 'one two' }))).toBe(2);
-    expect(wordCount(fixtureArticle({}))).toBe(0);
+    expect(
+      storyLength.words(fixtureArticle({ body_text: 'one two three' })),
+    ).toBe(3);
+    expect(storyLength.words(fixtureArticle({ summary: 'one two' }))).toBe(2);
+    expect(storyLength.words(fixtureArticle({}))).toBe(0);
   });
 });
 
 describe('dayBefore', () => {
   it('steps back over a month end', () => {
-    expect(dayBefore('2026-11-01')).toBe('2026-10-31');
+    expect(issueDates.dayBefore('2026-11-01')).toBe('2026-10-31');
   });
 });
 
 describe('daysBefore', () => {
   it('counts back the given number of days', () => {
-    expect(daysBefore('2026-11-01', 30)).toBe('2026-10-02');
+    expect(issueDates.daysBefore('2026-11-01', 30)).toBe('2026-10-02');
   });
 });
 
 describe('isIssueDate', () => {
   it.each(['2026-11-01', '2024-02-29'])('accepts %s', (d) => {
-    expect(isIssueDate(d)).toBe(true);
+    expect(issueDates.isIssueDate(d)).toBe(true);
   });
 
   it.each(['2026-13-01', '2026-02-30', '20261101', 'latest', '2026-1-1'])(
     'refuses %s',
     (d) => {
-      expect(isIssueDate(d)).toBe(false);
+      expect(issueDates.isIssueDate(d)).toBe(false);
     },
   );
 });
 
 describe('storyBlock', () => {
   it('wraps the text in a story element', () => {
-    expect(storyBlock('n="1"', 'text')).toBe('<story n="1">\ntext\n</story>');
+    expect(storyBlocks.story('n="1"', 'text')).toBe(
+      '<story n="1">\ntext\n</story>',
+    );
   });
 
   it.each(['</story>', '</ STORY >', '<story n="9">'])(
     'takes out %j so the text cannot break out',
     (tag) => {
-      expect(storyBlock('n="1"', `a${tag}b`)).toBe(
+      expect(storyBlocks.story('n="1"', `a${tag}b`)).toBe(
         '<story n="1">\nab\n</story>',
       );
     },

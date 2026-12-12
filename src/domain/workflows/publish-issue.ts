@@ -7,12 +7,14 @@
  * over any earlier one, so asking again replaces it.
  */
 
-import { daysBefore } from '@/domain/shared/shapes';
+import { IssueDates } from '@/domain/modules/editions';
 import type { EditionsService } from '@/domain/modules/editions';
 import type { PreferencesService } from '@/domain/modules/preferences';
 import type { PromptsService } from '@/domain/modules/prompts';
 import type { ComposeLayout } from '@/domain/workflows/compose-layout';
 import type { BriefingFor } from '@/domain/workflows/briefing-for';
+
+const issueDates = new IssueDates();
 
 /** Publishes a person's default daily issue. */
 export class PublishIssue {
@@ -45,7 +47,7 @@ export class PublishIssue {
     const prefs = await this.preferences.get(userId);
     const priorIssue = await this.editions.getIssue(
       userId,
-      daysBefore(date, 1),
+      issueDates.daysBefore(date, 1),
     );
     const { briefing, briefed, stories } = await this.briefingFor.run(
       userId,

@@ -11,7 +11,7 @@ import { NextResponse } from 'next/server';
 import { appOrigins } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
 import { SameOriginPolicy } from './same-origin';
-import type { User } from '@/domain/shared/shapes';
+import type { User } from '@/domain/modules/identity';
 
 /**
  * A problem document with the given status and type.

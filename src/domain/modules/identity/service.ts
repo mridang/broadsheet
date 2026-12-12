@@ -41,6 +41,7 @@ export class IdentityService {
     return this.store.getSessionEpoch(...args);
   }
 
+  /** The signed-in person with this id, or undefined when the account no longer exists. */
   async getUser(
     ...args: Parameters<IdentityRepository['getUser']>
   ): ReturnType<IdentityRepository['getUser']> {

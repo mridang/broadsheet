@@ -7,12 +7,10 @@
  * repository; the hub is asked through the `fetcher` port.
  */
 
-import { RENEW_BEFORE_MS } from '@/domain/modules/websub/model';
-import { LEASE_SECONDS } from '@/domain/scraping/codec';
+import { LEASE_SECONDS, RENEW_BEFORE_MS } from '@/domain/modules/websub/model';
+import type { WebsubLinks, WebsubSource } from '@/domain/modules/websub/model';
 import type { WebsubPorts } from '@/domain/modules/websub/ports';
 import type { WebsubRepository } from '@/domain/modules/websub/repository';
-import type { WebSubLinks } from '@/domain/scraping/codec';
-import type { Source } from '@/domain/shared/shapes';
 
 /** A SQLite UTC datetime as a time. */
 function timeOf(at: string): number {
@@ -60,8 +58,8 @@ export class WebsubService {
    * @returns true when a subscription should be asked for
    */
   needsSubscription(
-    source: Pick<Source, 'websub_hub' | 'websub_topic' | 'websub_expires_at'>,
-    links: WebSubLinks,
+    source: WebsubSource,
+    links: WebsubLinks,
     now: number = Date.now(),
   ): boolean {
     if (!links.hub || !links.self) {
@@ -87,7 +85,7 @@ export class WebsubService {
    */
   async subscribeToHub(
     sourceId: number,
-    links: Required<WebSubLinks>,
+    links: Required<WebsubLinks>,
   ): Promise<boolean> {
     const secret = nextSecret();
     await this.store.saveSubscription(sourceId, {

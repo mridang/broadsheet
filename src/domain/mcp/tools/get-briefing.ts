@@ -8,13 +8,15 @@
 import { z } from 'zod';
 import { issueResource } from '@/domain/api/issue-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
-import { isIssueDate } from '@/domain/shared/shapes';
+import { IssueDates } from '@/domain/modules/editions';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { dataServices } from '@/domain/services';
 import { todayEdition } from '@/domain/scraping/index';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
+
+const issueDates = new IssueDates();
 
 /** What `get_briefing` accepts. */
 const SCHEMA = z.object({
@@ -47,7 +49,7 @@ export class GetBriefingTool extends JsonTool<'get_briefing', typeof SCHEMA> {
     const editions =
       date === undefined ? await repo.models.feeds.listEditions(uid) : [];
     const day = date ?? editions[0] ?? todayEdition();
-    if (!isIssueDate(day)) {
+    if (!issueDates.isIssueDate(day)) {
       throw new ToolFailureError('That is not a calendar date.');
     }
     return issueResource(await repo.issueFor.run(uid, day, uid));

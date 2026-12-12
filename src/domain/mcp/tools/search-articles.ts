@@ -22,7 +22,7 @@ import { verdict } from '@/domain/render/tiers';
 import { dataServices } from '@/domain/services';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
-import type { ArticleSummary } from '@/domain/shared/shapes';
+import type { ArticleSummary } from '@/domain/modules/articles';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 
 /** What `search_articles` accepts. */

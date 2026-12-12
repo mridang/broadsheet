@@ -15,13 +15,13 @@ import {
   subscriptionSections,
   subscriptions,
 } from '@/domain/db/schema';
-import {
-  notMuted,
-  sectionAndDescendants,
-  summaryColumns,
-} from '@/domain/shared/shapes';
-import type { ArticleSummary } from '@/domain/shared/shapes';
+import { notMuted } from '@/domain/shared/muted';
+import { SectionTree } from '@/domain/modules/subscriptions';
+import { summaryColumns } from '@/domain/modules/articles';
+import type { ArticleSummary } from '@/domain/modules/articles';
 import type { Database } from '@/domain/db/client';
+
+const sectionTree = new SectionTree();
 
 /** The most stories one feed or one edition lists. */
 const FEED_LIMIT = 100;
@@ -42,7 +42,7 @@ export class OutboundReadModel {
       sectionId === undefined
         ? undefined
         : [
-            ...sectionAndDescendants(
+            ...sectionTree.descendants(
               await this.db
                 .select()
                 .from(sections)

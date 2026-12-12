@@ -1,15 +1,16 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ClassifierService } from '@/domain/modules/classifier';
+import { verdict } from '@/domain/render/tiers';
 import { fixtureArticle } from '../../fixtures';
-import type { Training } from '@/domain/render/tiers';
+import type { Training } from '@/domain/modules/classifier';
 
 const training: Training[] = [
   { kind: 'title', value: 'rust', score: 1 },
   { kind: 'title', value: 'cats', score: -1 },
 ];
 
-const classifier = new ClassifierService();
+const classifier = new ClassifierService({ verdict });
 
 describe('ClassifierService.countVerdicts', () => {
   it('counts liked, neutral and disliked stories', () => {

@@ -13,10 +13,12 @@
 import { z } from 'zod';
 import { articleResource } from '@/domain/api/article-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
-import { isIssueDate } from '@/domain/shared/shapes';
+import { IssueDates } from '@/domain/modules/editions';
 import type { Data } from '@/domain/services';
-import type { Section } from '@/domain/shared/shapes';
+import type { Section } from '@/domain/modules/subscriptions';
 import type { SharedStory } from '@/domain/modules/shares';
+
+const issueDates = new IssueDates();
 
 /** A positive whole-number id. */
 export const id = (what: string) =>
@@ -41,7 +43,7 @@ export const MAX_SEARCH = 50;
 export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/u)
-  .refine(isIssueDate, 'not a calendar date');
+  .refine((date) => issueDates.isIssueDate(date), 'not a calendar date');
 
 /** How many rows one search fetches while filtering. */
 export const BATCH = 100;

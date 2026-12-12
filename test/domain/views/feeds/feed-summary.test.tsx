@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { FeedSummary } from '@/domain/views/feeds';
 import { html } from '../../../helpers/render';
-import type { Feed } from '@/domain/shared/shapes';
+import type { Feed } from '@/domain/modules/subscriptions';
 
 const SHOWS_THE_NAME_FORMAT_PATTERN = /<h1[^>]*>Shopify Engineering<\/h1>/u;
 const SHOWS_THE_NAME_FORMAT_PATTERN_2 = /<span[^>]*>Atom<\/span>/u;

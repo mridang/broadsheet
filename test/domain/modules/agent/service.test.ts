@@ -3,11 +3,11 @@ import { z } from 'zod';
 
 import { AgentService, MAX_TOOL_ROUNDS } from '@/domain/modules/agent';
 import {
+  ASSISTANT_MODEL,
   AnswerUnavailableError,
   InferenceService,
 } from '@/domain/modules/inference';
-import { ASSISTANT_MODEL } from '@/domain/shared/shapes';
-import type { AnswerModel } from '@/domain/shared/shapes';
+import type { AnswerModel } from '@/domain/modules/inference';
 
 const agent = new AgentService({ inference: new InferenceService() });
 
@@ -88,6 +88,13 @@ describe('converse', () => {
     const run = jest.fn<AnswerModel['run']>(async () => {
       throw new Error('x');
     });
+    await expect(
+      agent.converse({ run }, [], tools, async () => 'r'),
+    ).rejects.toBeInstanceOf(AnswerUnavailableError);
+  });
+
+  it('is unavailable when the model gives no answer, with the inference error', async () => {
+    const run = jest.fn<AnswerModel['run']>(async () => ({}));
     await expect(
       agent.converse({ run }, [], tools, async () => 'r'),
     ).rejects.toBeInstanceOf(AnswerUnavailableError);

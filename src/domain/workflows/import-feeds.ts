@@ -13,8 +13,10 @@ import type {
   ImportProgress,
   ImportSummary,
 } from '@/domain/modules/imports';
-import type { SubscriptionsService } from '@/domain/modules/subscriptions';
-import type { Feed } from '@/domain/shared/shapes';
+import type {
+  SubscriptionsService,
+  Feed,
+} from '@/domain/modules/subscriptions';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 
 /**

@@ -1,5 +1,5 @@
 import { hostOf } from '@/domain/render/tiers';
-import type { Article } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
 
 /** The low-weight tail of a desk, as a compact "In brief" list. */
 export function BriefBlock({ items }: Readonly<{ items: Article[] }>) {

@@ -12,13 +12,13 @@ import {
   WINDOWS,
 } from '@/domain/api/article-resource';
 import { isMember } from '@/domain/shared/members';
-import { SOURCE_ORDERS } from '@/domain/shared/shapes';
+import { SOURCE_ORDERS } from '@/domain/modules/trending';
 import { DEFAULT_LIMIT, MAX_LIMIT, paging } from '@/lib/api/paging';
 import type {
   SourceOrder,
   SourceTrendingQuery,
   TrendingSource,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/trending';
 
 /** A source with no story in this many days is stale. */
 export const STALE_DAYS = 365;

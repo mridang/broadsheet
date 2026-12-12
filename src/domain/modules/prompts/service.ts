@@ -14,9 +14,12 @@ import {
   SUMMARY_CHARS,
   SYSTEM,
 } from '@/domain/modules/prompts/model';
-import type { StoryText } from '@/domain/modules/prompts/model';
-import type { PromptsPorts } from '@/domain/modules/prompts/ports';
-import type { ArticleSummary, Classifier, Feed } from '@/domain/shared/shapes';
+import type {
+  PendingStory,
+  PromptClassifier,
+  StoryText,
+} from '@/domain/modules/prompts/model';
+import type { PromptFeed, PromptsPorts } from '@/domain/modules/prompts/ports';
 
 const READ_ANSWER_PATTERN = /^\W*yes\b/iu;
 const READ_ANSWER_PATTERN_2 = /^\W*no\b/iu;
@@ -111,8 +114,8 @@ export class PromptsService {
 
 /** Whether a classifier's scope reaches a feed: one feed, one section, or every feed. */
 function reaches(
-  classifier: Pick<Classifier, 'scope_feed_id' | 'scope_section_id'>,
-  feed: Feed | undefined,
+  classifier: Pick<PromptClassifier, 'scope_feed_id' | 'scope_section_id'>,
+  feed: PromptFeed | undefined,
 ): boolean {
   if (feed === undefined) {
     return false;
@@ -130,9 +133,9 @@ function reaches(
 async function scoreClassifier(
   service: PromptsService,
   userId: number,
-  classifier: Classifier,
-  stories: readonly ArticleSummary[],
-  bySource: ReadonlyMap<number, Feed>,
+  classifier: PromptClassifier,
+  stories: readonly PendingStory[],
+  bySource: ReadonlyMap<number, PromptFeed>,
   left: number,
 ): Promise<Scoring> {
   const scoring = await stories.reduce<Promise<Scoring>>(
@@ -181,7 +184,7 @@ async function judge(
   service: PromptsService,
   userId: number,
   prompt: string,
-  story: StoryText & { readonly id: number },
+  story: PendingStory,
 ): Promise<boolean | undefined> {
   const answered = await service
     .askPrompt(prompt, story)

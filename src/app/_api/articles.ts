@@ -25,9 +25,9 @@ import type {
   Article,
   ArticleQuery,
   ArticleSummary,
-  DiscoveredArticle,
-  TrendingQuery,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/articles';
+import type { DiscoveredArticle } from '@/domain/workflows';
+import type { TrendingQuery } from '@/domain/modules/trending';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type {
   ArticleResource,

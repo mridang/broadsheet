@@ -10,7 +10,7 @@ import {
 } from '@/domain/site/views/look';
 import { Wordmark } from './logo';
 import { SignOutButton } from './sign-out-button';
-import type { User } from '@/domain/shared/shapes';
+import type { User } from '@/domain/modules/identity';
 import type { ReactElement, ReactNode } from 'react';
 
 /**

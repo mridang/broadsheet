@@ -11,7 +11,7 @@ import { imageSigner } from '@/domain/images/runtime';
 import { Badge } from '@/domain/site/views/look';
 import { cn } from '@/lib/ui';
 import { formatTimestamp, storedDate } from '@/domain/shared/intl';
-import type { Feed } from '@/domain/shared/shapes';
+import type { Feed } from '@/domain/modules/subscriptions';
 import type { ReactElement } from 'react';
 
 /** A stored timestamp as a short date and time, or the text unchanged. */

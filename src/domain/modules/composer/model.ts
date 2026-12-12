@@ -4,15 +4,10 @@
  * The fixed text of a briefing: the models a reader may choose to write it
  * with, how each section is headed and described to the model, how long and in
  * what style the note is written, and the limits on the call. The note is plain
- * text, so nothing here carries markup.
+ * text, so nothing here carries markup. The section lists are copies of the
+ * sections module's lists, which that module owns; a test keeps each copy equal
+ * to its original.
  */
-
-import type {
-  Choice,
-  GlobalSection,
-  PersonalSection,
-  Preferences,
-} from '@/domain/shared/shapes';
 
 /** The model the note is written with when the reader chose none. */
 export const BRIEFING_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
@@ -28,9 +23,52 @@ export const BRIEFING_MODELS = [
 
 /** Longest note kept, in characters. */
 export const MAX_BRIEFING = 4000;
-/** How many times the model is asked, and the wait before each retry (ms). */
+/** How many times the model is asked in all. */
 export const ATTEMPTS = 3;
+/** The wait before the second try, in milliseconds; each later wait is longer. */
 export const BACKOFF = 4000;
+
+/**
+ * The personal sections, in the order a story is filed under the first that
+ * fits. A copy of the sections module's list.
+ */
+export const PERSONAL_SECTIONS = [
+  'widely_covered',
+  'infrequent',
+  'follow_up',
+  'classifier_match',
+  'long_read',
+  'top_stories',
+] as const;
+
+/** The site-wide sections. A copy of the sections module's list. */
+export const GLOBAL_SECTIONS = [
+  'widely_read',
+  'long_reads',
+  'good_reads',
+  'global_shared',
+] as const;
+
+/** The reader's own keyword sections. A copy of the sections module's list. */
+export const CUSTOM_SECTIONS = [
+  'custom_1',
+  'custom_2',
+  'custom_3',
+  'custom_4',
+  'custom_5',
+] as const;
+
+/** A section the paper files a story under by itself. */
+export type PersonalSection = (typeof PERSONAL_SECTIONS)[number];
+
+/** A section every reader of the paper shares. */
+export type GlobalSection = (typeof GLOBAL_SECTIONS)[number];
+
+/** A section a reader fills with one of their own keyword prompts. */
+export type CustomSection = (typeof CUSTOM_SECTIONS)[number];
+
+/** One section a briefing story is filed under. */
+export type Category = PersonalSection | GlobalSection | CustomSection;
 
 /** How each fixed section is headed and what the model is told about it. */
 export const SECTION_GUIDE: Record<
@@ -73,8 +111,14 @@ export const SECTION_GUIDE: Record<
   ],
 };
 
+/** How long a note is asked to run. */
+export type BriefingLength = 'short' | 'medium' | 'detailed';
+
+/** How a note is written. */
+export type BriefingStyle = 'editorial' | 'bullets' | 'headlines';
+
 /** How long the note is, per story and in all. */
-export const LENGTHS: Record<Preferences['briefing_length'], string> = {
+export const LENGTHS: Record<BriefingLength, string> = {
   short: 'One sentence per story, under 300 words in all.',
   medium: 'One or two sentences per story, under 600 words in all.',
   detailed:
@@ -82,23 +126,13 @@ export const LENGTHS: Record<Preferences['briefing_length'], string> = {
 };
 
 /** How the note is written. */
-export const STYLES: Record<Preferences['briefing_style'], string> = {
+export const STYLES: Record<BriefingStyle, string> = {
   editorial:
     'Write flowing prose that explains why each story matters, naming each story as you go.',
   bullets:
     'Write one line per story, each starting with "• " and saying what happened.',
   headlines: 'Write one line per story: just its headline.',
 };
-
-/** The parts of the preferences that decide how a note reads. */
-export type Writing = Pick<
-  Preferences,
-  | 'briefing_length'
-  | 'briefing_style'
-  | 'briefing_model'
-  | 'briefing_section_order'
-  | 'briefing_prompts'
->;
 
 /** A note as the model wrote it, and what writing it took. */
 export interface Composed {
@@ -112,13 +146,4 @@ export interface Composed {
 export interface Reply {
   readonly text: string | null;
   readonly tokens: number | null;
-}
-
-/** One call to the model: what it is asked, with which picks and when. */
-export interface ModelCall {
-  readonly model: string;
-  readonly picks: readonly Choice[];
-  readonly prefs: Pick<Preferences, 'briefing_length' | 'briefing_style'> &
-    Partial<Writing>;
-  readonly date: string;
 }

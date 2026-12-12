@@ -9,22 +9,18 @@
  */
 
 import { isObject } from '@/domain/shared/json';
-import {
-  ASSISTANT_MODEL,
-  AnswerUnavailableError,
-} from '@/domain/shared/shapes';
-import { MAX_TOOL_ROUNDS } from '@/domain/modules/agent/model';
-import type { AgentPorts } from '@/domain/modules/agent/ports';
+import { ASSISTANT_MODEL, MAX_TOOL_ROUNDS } from '@/domain/modules/agent/model';
 import type {
-  AnswerModel,
-  ChatMessage,
-  ModelReply,
-  ToolCall,
-  ToolDefinition,
-} from '@/domain/shared/shapes';
+  AgentBinding,
+  AgentMessage,
+  AgentPorts,
+  AgentReply,
+  AgentTool,
+  AgentToolCall,
+} from '@/domain/modules/agent/ports';
 
 /** The tool calls in a reply, with their arguments as objects. */
-function callsIn(out: ModelReply | null): ToolCall[] {
+function callsIn(out: AgentReply | null): AgentToolCall[] {
   const calls = Array.isArray(out?.tool_calls) ? out.tool_calls : [];
   return calls.flatMap((call: unknown) => {
     const c = isObject(call) ? call : {};
@@ -48,15 +44,6 @@ function callsIn(out: ModelReply | null): ToolCall[] {
   });
 }
 
-/** The text of a reply, or {@link AnswerUnavailableError} when there is none. */
-function answerOf(out: ModelReply | null): string {
-  const response = out?.response;
-  if (typeof response !== 'string' || !response.trim()) {
-    throw new AnswerUnavailableError('The model gave no answer.');
-  }
-  return response.trim();
-}
-
 /**
  * One round of a turn: asks the model with the tools (none on the last round),
  * runs the calls it made in order, and goes on to the next round until the model
@@ -64,10 +51,10 @@ function answerOf(out: ModelReply | null): string {
  */
 async function round(
   inference: AgentPorts['inference'],
-  model: AnswerModel | undefined,
-  thread: ChatMessage[],
-  tools: readonly ToolDefinition[],
-  run: (call: ToolCall) => Promise<string>,
+  model: AgentBinding | undefined,
+  thread: AgentMessage[],
+  tools: readonly AgentTool[],
+  run: (call: AgentToolCall) => Promise<string>,
   index: number,
 ): Promise<string> {
   const offered = index < MAX_TOOL_ROUNDS;
@@ -77,9 +64,9 @@ async function round(
   });
   const calls = offered ? callsIn(out) : [];
   if (calls.length === 0) {
-    return answerOf(out);
+    return inference.replyText(out);
   }
-  const grown = await calls.reduce<Promise<ChatMessage[]>>(
+  const grown = await calls.reduce<Promise<AgentMessage[]>>(
     async (previous, call) => {
       const so = await previous;
       const content = await run(call);
@@ -101,21 +88,21 @@ export class AgentService {
   /**
    * The tool calls in a reply, with their arguments as objects.
    */
-  toolCallsOf(out: ModelReply | null): ToolCall[] {
+  toolCallsOf(out: AgentReply | null): AgentToolCall[] {
     return callsIn(out);
   }
 
   /**
    * Runs a conversation turn: the model may call the tools (each answered by
    * `run`) for up to {@link MAX_TOOL_ROUNDS} rounds, then its answer is taken.
-   * The last round offers no tools, so the model has to answer. Throws
-   * {@link AnswerUnavailableError} when the model cannot be asked or is silent.
+   * The last round offers no tools, so the model has to answer. Throws the
+   * inference module's unavailable error when the model cannot be asked or is silent.
    */
   async converse(
-    model: AnswerModel | undefined,
-    messages: readonly ChatMessage[],
-    tools: readonly ToolDefinition[],
-    run: (call: ToolCall) => Promise<string>,
+    model: AgentBinding | undefined,
+    messages: readonly AgentMessage[],
+    tools: readonly AgentTool[],
+    run: (call: AgentToolCall) => Promise<string>,
   ): Promise<string> {
     return round(this.ports.inference, model, [...messages], tools, run, 0);
   }

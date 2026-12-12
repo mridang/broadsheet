@@ -4,10 +4,9 @@
  * What the prompts module works with: the model that judges a story, how many
  * stories a prompt is asked about at once, how much of a story the model reads,
  * the instruction it is given, and the shape of a prompt classifier's pending
- * stories.
+ * stories. Each shape is the smallest one this module reads, so a row of the
+ * owning subject fits without the module importing that subject.
  */
-
-import type { ArticleSummary, Classifier } from '@/domain/shared/shapes';
 
 /** The model that judges stories against a prompt. */
 export const PROMPT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
@@ -34,12 +33,39 @@ export interface StoryText {
 }
 
 /**
+ * A story still to be judged against a prompt: its id, the source it came from
+ * so its feed can be matched to the classifier's scope, and the text the model
+ * reads.
+ */
+export interface PendingStory extends StoryText {
+  /** The story's id, which its answer is kept under. */
+  readonly id: number;
+  /** The source the story was fetched from. */
+  readonly source_id: number;
+}
+
+/**
+ * The part of a prompt classifier this module reads: what the reader asked for,
+ * and where the classifier is scoped. A scope left null covers every feed.
+ */
+export interface PromptClassifier {
+  /** The classifier's id, which its answers are kept under. */
+  readonly id: number;
+  /** What the reader asked for, in their own words. */
+  readonly value: string;
+  /** Only the stories of this feed, or null for no feed scope. */
+  readonly scope_feed_id: number | null;
+  /** Only the stories of this section's feeds, or null for no section scope. */
+  readonly scope_section_id: number | null;
+}
+
+/**
  * One prompt classifier with the stories of an edition it has not been asked
  * about yet.
  */
 export interface PendingPrompt {
   /** The prompt classifier, whose `value` is what the reader asked for. */
-  readonly classifier: Classifier;
+  readonly classifier: PromptClassifier;
   /** The stories still to judge against it, oldest first. */
-  readonly stories: ArticleSummary[];
+  readonly stories: PendingStory[];
 }

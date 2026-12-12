@@ -14,7 +14,7 @@ import { Api, ApiError } from '@/lib/api';
 import { services } from '@/domain/services';
 import type { Data } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type { UsageKind } from '@/domain/shared/shapes';
+import type { UsageKind } from '@/domain/modules/usage';
 
 const BUDGET_PATTERN = /\.\d{3}Z$/u;
 

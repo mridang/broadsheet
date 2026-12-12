@@ -5,7 +5,7 @@
  * the day laid out live by the edition's own rules, with no editor's note.
  */
 
-import type { CustomEdition } from '@/domain/shared/shapes';
+import type { CustomEdition } from '@/domain/modules/editions';
 import type { ComposeLayout } from '@/domain/workflows/compose-layout';
 import type { EditionPick } from '@/domain/workflows/edition-pick';
 import type { Issue } from '@/domain/workflows/stored-issue';

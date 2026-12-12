@@ -32,12 +32,9 @@ import { appOrigins, runtime } from '@/lib/cloudflare';
 import type { Parse } from '@/lib/endpoint';
 import type { Conversion } from '@/domain/modules/discover';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type {
-  FeedRecommendation,
-  RankedSource,
-  TrendingKind,
-  User,
-} from '@/domain/shared/shapes';
+import type { FeedRecommendation } from '@/domain/modules/subscriptions';
+import type { RankedSource, TrendingKind } from '@/domain/modules/trending';
+import type { User } from '@/domain/modules/identity';
 
 const PARSE_RECOMMENDATION_PATTERN = /^https?:\/\/\S+$/iu;
 

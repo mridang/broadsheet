@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
+import {
+  coverageBoost,
+  formatEdition,
+  hostOf,
+  weight,
+} from '@/domain/render/tiers';
 
-import { BriefingService } from '@/domain/modules/briefing';
+import { BriefingService, StoryLength } from '@/domain/modules/briefing';
 import { ComposerService } from '@/domain/modules/composer';
 import { SchedulesService } from '@/domain/modules/schedules';
 import { SectionsService } from '@/domain/modules/sections';
@@ -49,10 +55,14 @@ describe('WriteScheduledBriefing', () => {
     const sections = new SectionsService();
     const { feeds, reading } = repo.models;
     const write = new WriteScheduledBriefing(
-      new SchedulesService(),
+      new SchedulesService({ format: { hostOf, formatEdition } }),
       sections,
-      new BriefingService({ sections }),
+      new BriefingService({
+        sections,
+        scores: { weight, coverageBoost },
+      }),
       new ComposerService({
+        text: { words: (a) => new StoryLength().words(a), hostOf },
         ai: () => ai,
         sections,
         wait: async () => undefined,

@@ -6,13 +6,14 @@
  * The edition's own rules pick its stories; asking again replaces the day's issue.
  */
 
-import { daysBefore } from '@/domain/shared/shapes';
-import type { EditionsService } from '@/domain/modules/editions';
+import { IssueDates } from '@/domain/modules/editions';
+import type { EditionsService, CustomEdition } from '@/domain/modules/editions';
 import type { PreferencesService } from '@/domain/modules/preferences';
-import type { CustomEdition } from '@/domain/shared/shapes';
 import type { BriefingFor } from '@/domain/workflows/briefing-for';
 import type { ComposeLayout } from '@/domain/workflows/compose-layout';
 import type { EditionPick } from '@/domain/workflows/edition-pick';
+
+const issueDates = new IssueDates();
 
 /** Publishes a custom edition's daily issue. */
 export class PublishEditionIssue {
@@ -48,7 +49,7 @@ export class PublishEditionIssue {
     const prefs = await this.preferences.get(edition.user_id);
     const priorIssue = await this.editions.getEditionIssue(
       edition.id,
-      daysBefore(date, 1),
+      issueDates.daysBefore(date, 1),
     );
     const { briefing, briefed, stories } = await this.briefingFor.run(
       edition.user_id,

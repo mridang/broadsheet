@@ -8,7 +8,8 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { aiUsage, answers, conversations, messages } from '@/domain/db/schema';
 
-import { citationsOf, conversationTitle } from '@/domain/shared/shapes';
+import { idsOf } from '@/domain/shared/json';
+import { ConversationTitles } from '@/domain/modules/assistant/model';
 import type { Database } from '@/domain/db/client';
 
 import type {
@@ -16,7 +17,9 @@ import type {
   ConversationSummary,
   Message,
   UsageKind,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/assistant/model';
+
+const titles = new ConversationTitles();
 
 /** Reads and writes the tables of the assistant module. */
 export class AssistantRepository {
@@ -78,7 +81,7 @@ export class AssistantRepository {
       id: row.id,
       role: row.role === 'assistant' ? 'assistant' : 'user',
       content: row.content,
-      citations: citationsOf(row.citations),
+      citations: idsOf(row.citations),
       created_at: row.created_at,
     };
   }
@@ -176,7 +179,7 @@ export class AssistantRepository {
       .update(conversations)
       .set({
         updated_at: sql`datetime('now')`,
-        title: sql`coalesce(${conversations.title}, ${conversationTitle(question)})`,
+        title: sql`coalesce(${conversations.title}, ${titles.of(question)})`,
       })
       .where(eq(conversations.id, id));
   }

@@ -3,7 +3,8 @@
  *
  * The rules of a briefing schedule: which slots a reader's briefings come at
  * on a day, which are due at a moment on the reader's own clock, and how a
- * slot is titled. Each answer is a pure function of its inputs.
+ * slot is titled. Each answer is a pure function of its inputs and of the
+ * text rules the ports supply.
  */
 
 import {
@@ -11,20 +12,26 @@ import {
   LEAD_MINUTES,
   SLOTS,
 } from '@/domain/modules/schedules/model';
-import { formatEdition, hostOf } from '@/domain/render/tiers';
 import type {
+  BriefingFrequency,
   Entry,
   FixedSlot,
   LocalTime,
   PreferredSlot,
   Slot,
+  StoryArticle,
 } from '@/domain/modules/schedules/model';
-import type { Article, Preferences } from '@/domain/shared/shapes';
+import type {
+  SchedulePreferences,
+  SchedulesPorts,
+} from '@/domain/modules/schedules/ports';
 
 const CLOCK_MINUTES_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/u;
 
 /** Briefing schedules: slots, due times, titles and the entries they group. */
 export class SchedulesService {
+  constructor(readonly ports: SchedulesPorts) {}
+
   /** Whether `zone` is an IANA time zone this runtime knows. */
   isTimeZone(zone: string): boolean {
     try {
@@ -82,7 +89,7 @@ export class SchedulesService {
    */
   slotsFor(
     prefs: Pick<
-      Preferences,
+      SchedulePreferences,
       'briefing_frequency' | 'briefing_time' | 'briefing_day'
     >,
     weekday: string,
@@ -119,7 +126,7 @@ export class SchedulesService {
    */
   dueSlots(
     prefs: Pick<
-      Preferences,
+      SchedulePreferences,
       | 'briefing_enabled'
       | 'briefing_frequency'
       | 'briefing_time'
@@ -157,7 +164,7 @@ export class SchedulesService {
   briefingTitle(
     slot: Slot,
     at: number,
-    frequency: Preferences['briefing_frequency'],
+    frequency: BriefingFrequency,
     localDate: string,
   ): string {
     const part: string =
@@ -165,7 +172,7 @@ export class SchedulesService {
         ? ((['evening', 'afternoon'] as const).find((s) => at >= SLOTS[s]) ??
           'morning')
         : slot;
-    return `${part[0]?.toUpperCase()}${part.slice(1)} ${frequency === 'weekly' ? 'Weekly' : 'Daily'} Briefing — ${formatEdition(localDate)}`;
+    return `${part[0]?.toUpperCase()}${part.slice(1)} ${frequency === 'weekly' ? 'Weekly' : 'Daily'} Briefing — ${this.ports.format.formatEdition(localDate)}`;
   }
 
   /** A moment as SQLite's `datetime('now')` writes it. */
@@ -174,7 +181,7 @@ export class SchedulesService {
   }
 
   /** Entries for stories read alone: the other sources that carried each story. */
-  clusterEntries(list: readonly Article[]): Entry[] {
+  clusterEntries(list: readonly StoryArticle[]): Entry[] {
     const byCluster = Map.groupBy(
       list.filter((a) => a.cluster_id !== null),
       (a) => a.cluster_id,
@@ -191,7 +198,7 @@ export class SchedulesService {
           ...new Set(
             group
               .filter((a) => a.id !== article.id)
-              .map((a) => a.source || hostOf(a.url)),
+              .map((a) => a.source || this.ports.format.hostOf(a.url)),
           ),
         ],
       };

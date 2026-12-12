@@ -10,11 +10,13 @@ import { articleResource } from '@/domain/api/article-resource';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { rank } from '@/domain/render/tiers';
 import { dataServices } from '@/domain/services';
-import { sectionPath } from '@/domain/shared/shapes';
+import { SectionTree } from '@/domain/modules/subscriptions';
 import { todayEdition } from '@/domain/scraping/index';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
+
+const sectionTree = new SectionTree();
 
 /** What `read_paper` accepts. */
 const SCHEMA = z.object({
@@ -54,7 +56,7 @@ export class ReadPaperTool extends JsonTool<'read_paper', typeof SCHEMA> {
     const edition =
       date && editions.includes(date) ? date : (editions[0] ?? todayEdition());
     const names = new Map(
-      sections.map((s) => [s.id, sectionPath(sections, s.id)]),
+      sections.map((s) => [s.id, sectionTree.path(sections, s.id)]),
     );
     const desks = await Promise.all(
       feeds

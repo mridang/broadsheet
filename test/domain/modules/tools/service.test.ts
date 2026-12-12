@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { sql } from 'drizzle-orm';
 
+import { StoryBlocks } from '@/domain/modules/archive';
 import { ASSISTANT_TOOLS, ToolsService } from '@/domain/modules/tools';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
@@ -55,7 +56,14 @@ beforeEach(async () => {
 });
 
 const tools = () =>
-  new ToolsService({ reads: repo.models.reading, reading: repo.reading }, 1);
+  new ToolsService(
+    {
+      reads: repo.models.reading,
+      reading: repo.reading,
+      blocks: new StoryBlocks(),
+    },
+    1,
+  );
 
 describe('ASSISTANT_TOOLS', () => {
   it('offers NewsBlur’s archive tools', () => {

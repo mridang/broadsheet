@@ -17,3 +17,10 @@ export type {
   Section,
   SectionChanges,
 } from '@/domain/modules/subscriptions/model';
+export type {
+  Feed,
+  FeedStatistics,
+  FeedChanges,
+  FeedRow,
+} from '@/domain/modules/subscriptions/model';
+export { SectionTree, FeedFiling } from '@/domain/modules/subscriptions/model';
