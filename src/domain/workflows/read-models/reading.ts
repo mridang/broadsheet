@@ -213,9 +213,13 @@ export class ReadingReadModel {
         ),
     );
     const writes = [...renames, ...upserts];
-    const [head, ...tail] = prune ? [stale, ...writes] : writes;
-    if (head !== undefined) {
-      await this.db.batch([head, ...tail]);
+    if (prune) {
+      await this.db.batch([stale, ...writes]);
+      return;
+    }
+    const [first, ...rest] = writes;
+    if (first) {
+      await this.db.batch([first, ...rest]);
     }
   }
 
