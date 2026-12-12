@@ -16,7 +16,7 @@
 
 import { ApiError } from '@/lib/endpoint';
 import { isPublicWebUrl } from '@/domain/outbound/safe-fetch';
-import { SITE_NAME, SITE_URL } from '@/domain/site';
+import { SITE_NAME, SITE_URL } from '@/domain/modules/brand';
 import { DEFAULT_WIDTH, isAllowedHost, snapWidth } from './address';
 import { fetchImage } from './proxy';
 import type { SafeFetcher } from '@/domain/outbound/safe-fetch';

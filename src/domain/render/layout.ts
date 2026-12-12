@@ -13,7 +13,7 @@ import {
   verdict,
   weight,
 } from '@/domain/render/tiers';
-import { matchTier } from '@/domain/titles';
+import { TitlesService } from '@/domain/modules/titles';
 import { isObject } from '@/domain/json';
 import type { Classifiable, Tier, Training } from '@/domain/render/tiers';
 import type { Article, Feed } from '@/domain/shapes';
@@ -155,9 +155,10 @@ export function collapseClusters(
       }
       const kept = first;
       const rest = [...others, ...extra];
+      const titles = new TitlesService();
       const folded = rest
         .values()
-        .map((a) => ({ a, tier: matchTier(kept.title, a.title) }))
+        .map((a) => ({ a, tier: titles.matchTier(kept.title, a.title) }))
         .filter(
           ({ a, tier }) =>
             tier === 'title' ||

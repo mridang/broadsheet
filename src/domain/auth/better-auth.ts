@@ -11,7 +11,7 @@
 
 import { OAuth } from '@/lib/oauth';
 import { SCOPE_READ, SCOPE_WRITE } from '@/domain/mcp/app';
-import { SITE_NAME, SITE_URL } from '@/domain/site';
+import { SITE_NAME, SITE_URL } from '@/domain/modules/brand';
 import { authTables } from './schema';
 import type { OAuthInstance, OAuthProvider } from '@/lib/oauth';
 import type { Database } from '@/domain/db/client';

@@ -22,12 +22,7 @@ import { z } from 'zod';
 import { lazyCookieResolver, liveUid, sessionUser } from '@/domain/api/auth';
 import { rfc3339, parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/app/_api/feeds';
-import {
-  convertToFeed,
-  GOOGLE_NEWS_TOPICS,
-  googleNewsFeed,
-  podcastsFrom,
-} from '@/domain/discover';
+import { GOOGLE_NEWS_TOPICS } from '@/domain/modules/discover';
 import { isMember } from '@/domain/members';
 import { isObject } from '@/domain/json';
 import { services } from '@/domain/services';
@@ -35,7 +30,7 @@ import { Api, ApiError } from '@/lib/api';
 import { paging } from '@/lib/api/paging';
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import type { Parse } from '@/lib/endpoint';
-import type { Conversion } from '@/domain/discover';
+import type { Conversion } from '@/domain/modules/discover';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type {
   FeedRecommendation,
@@ -220,7 +215,7 @@ export function createPodcastsCollection(
       if (body === undefined) {
         throw upstreamFailed('iTunes');
       }
-      return { items: podcastsFrom(body) };
+      return { items: services().podcasts.podcastsFrom(body) };
     },
   });
 }
@@ -246,7 +241,7 @@ export function parseConversion(
   if ('url' in body) {
     const found =
       typeof body['url'] === 'string' && body['url'].length <= 2000
-        ? convertToFeed(body['url'])
+        ? services().discover.convertToFeed(body['url'])
         : undefined;
     return found
       ? { ok: true, value: found }
@@ -259,7 +254,7 @@ export function parseConversion(
         Object.entries(n).filter(([, v]) => typeof v === 'string'),
       )
     : {};
-  const found = n ? googleNewsFeed(strings) : undefined;
+  const found = n ? services().discover.googleNewsFeed(strings) : undefined;
   return found
     ? { ok: true, value: found }
     : {

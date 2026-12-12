@@ -12,7 +12,7 @@
 import { lazyCookieResolver, sessionUser } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { parseEmailInput } from '@/domain/api/outbound-resource';
-import { escapeXml } from '@/domain/atom';
+import { AtomService } from '@/domain/modules/atom';
 import { getDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { BRAND_NAME } from '@/app/_brand';
@@ -60,6 +60,7 @@ export function storyEmail(
   article: EmailedStory,
   options: StoryEmailOptions = {},
 ) {
+  const atom = new AtomService();
   const title = article.title || article.url;
   const body = (article.body_text ?? '').slice(0, MAX_BODY);
   const paragraphs = [
@@ -77,12 +78,12 @@ export function storyEmail(
   ].filter((line) => line.trim());
   const paragraphHtml = (p: string): string => {
     if (p === article.url) {
-      return `<p><a href="${escapeXml(p)}">${escapeXml(p)}</a></p>`;
+      return `<p><a href="${atom.escapeXml(p)}">${atom.escapeXml(p)}</a></p>`;
     }
     if (p === title) {
-      return `<h1>${escapeXml(p)}</h1>`;
+      return `<h1>${atom.escapeXml(p)}</h1>`;
     }
-    return `<p>${escapeXml(p)}</p>`;
+    return `<p>${atom.escapeXml(p)}</p>`;
   };
   const html = [
     '<!doctype html><html><body>',

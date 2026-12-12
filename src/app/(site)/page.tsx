@@ -1,6 +1,5 @@
 import { ensurePublicUser } from '@/domain/account';
 import { getCurrentUser } from '@/domain/session';
-import { jsonLdText, landingJsonLd } from '@/domain/seo';
 import { getDatabase } from '@/domain/db/client';
 import { services } from '@/domain/services';
 import { todayEdition } from '@/domain/scraping/index';
@@ -25,7 +24,7 @@ import { Rivers } from '@/app/(site)/_components/rivers';
 import { frontPageRivers } from '@/domain/rivers';
 import { KeyboardShortcuts } from '@/app/(site)/_components/keyboard-shortcuts';
 import { TopicPicker } from '@/app/(site)/_components/topic-picker';
-import { TOPICS } from '@/domain/topics';
+import { TOPICS } from '@/domain/modules/topics';
 import { buttonClass } from '@/lib/ui';
 import { EmptyState, PageHeader } from '@/domain/site/views/look';
 import type { Metadata } from 'next';
@@ -123,7 +122,9 @@ export default async function Home({
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger -- JSON-LD must be emitted as raw JSON; escaped child text would break it
-        dangerouslySetInnerHTML={{ __html: jsonLdText(landingJsonLd()) }}
+        dangerouslySetInnerHTML={{
+          __html: repo.brand.jsonLdText(repo.brand.landingJsonLd()),
+        }}
       />
       <FrontPage
         title={paper?.name ?? (user ? 'Your paper' : 'Today’s paper')}

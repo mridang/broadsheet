@@ -13,13 +13,7 @@
  * {@link MAX_CLUSTER} spanning two or more sources.
  */
 import { dataServices } from '@/domain/services';
-import {
-  MIN_TITLE_LENGTH,
-  fuzzyMatch,
-  normaliseTitle,
-  relatedMatch,
-  significantWords,
-} from '@/domain/titles';
+import { MIN_TITLE_LENGTH, TitlesService } from '@/domain/modules/titles';
 import { logInfo } from '@/utils/log';
 import type { Clusterable } from '@/domain/shapes';
 import type { Database } from '@/domain/db/client';
@@ -153,8 +147,11 @@ export function clusterGroups(
   items: readonly ClusterItem[],
   threshold: number = SAME_STORY,
 ): number[][] {
-  const words = items.map((it) => significantWords(it.title, it.feed_title));
-  const keys = items.map((it) => normaliseTitle(it.title));
+  const titles = new TitlesService();
+  const words = items.map((it) =>
+    titles.significantWords(it.title, it.feed_title),
+  );
+  const keys = items.map((it) => titles.normaliseTitle(it.title));
   const firstOf = new Map(
     keys.map((key, index): [string, number] => [key, index]).toReversed(),
   );
@@ -176,7 +173,10 @@ export function clusterGroups(
     const wb = words[index3] ?? new Set<string>();
     const close =
       a.vector && b.vector && cosine(a.vector, b.vector) >= threshold;
-    return fuzzyMatch(wa, wb) || (close === true && relatedMatch(wa, wb));
+    return (
+      titles.fuzzyMatch(wa, wb) ||
+      (close === true && titles.relatedMatch(wa, wb))
+    );
   });
   const groups = [exactPairs, fuzzyPairs]
     .flat()

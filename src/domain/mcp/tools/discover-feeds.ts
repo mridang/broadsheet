@@ -10,7 +10,7 @@ import { MAX_SUGGESTIONS, suggestionResource } from '@/domain/api/suggestions';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { dataServices } from '@/domain/services';
-import { TOPICS } from '@/domain/topics';
+import { TOPICS } from '@/domain/modules/topics';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';

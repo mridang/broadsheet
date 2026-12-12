@@ -9,7 +9,7 @@
  */
 
 import { BRAND_NAME } from '@/app/_brand';
-import { atomXml } from '@/domain/atom';
+import { AtomService } from '@/domain/modules/atom';
 import { rfc3339 } from '@/domain/api/feed-resource';
 import { OutboundRepository } from '@/domain/outbound';
 import { verdict } from '@/domain/render/tiers';
@@ -19,7 +19,7 @@ import { sha256Hex } from '@/domain/outbound/tokens';
 import type { FeedFilter, FeedToken } from '@/domain/modules/tokens';
 import type { Verdict } from '@/domain/render/tiers';
 import type { ArticleSummary } from '@/domain/shapes';
-import type { AtomEntry } from '@/domain/atom';
+import type { AtomEntry } from '@/domain/modules/atom';
 import type { Database } from '@/domain/db/client';
 
 const WHEN_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
@@ -210,8 +210,9 @@ export async function serveFeed(
       compareText(event.updated, latest) > 0 ? event.updated : latest,
     content.entries[0]?.updated ?? stamp,
   );
+  const atom = new AtomService();
   return new Response(
-    atomXml({
+    atom.atomXml({
       id: `${origin}/feed.xml#${row.id}`,
       title: `${BRAND_NAME}: ${content.title}`,
       self: `${origin}/feed.xml`,

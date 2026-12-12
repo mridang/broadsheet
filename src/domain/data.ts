@@ -30,6 +30,10 @@ import {
   NotificationsRepository,
   NotificationsService,
 } from '@/domain/modules/notifications';
+import { TopicsService } from '@/domain/modules/topics';
+import { DiscoverService } from '@/domain/modules/discover';
+import { PodcastsService } from '@/domain/modules/podcasts';
+import { BrandService } from '@/domain/modules/brand';
 import { FeedsReadModel, ReadingReadModel } from '@/domain/workflows';
 import type { Database } from '@/domain/db/client';
 
@@ -46,6 +50,10 @@ export interface Data {
   readonly editions: EditionsService;
   readonly assistant: AssistantService;
   readonly notifications: NotificationsService;
+  readonly topics: TopicsService;
+  readonly discover: DiscoverService;
+  readonly podcasts: PodcastsService;
+  readonly brand: BrandService;
   /** Reads that join the tables of more than one module (see `AGENTS.md`). */
   readonly models: {
     readonly feeds: FeedsReadModel;
@@ -72,6 +80,10 @@ export function dataServices(db: Database): Data {
     editions: new EditionsService(new EditionsRepository(db)),
     assistant: new AssistantService(new AssistantRepository(db)),
     notifications: new NotificationsService(new NotificationsRepository(db)),
+    topics: new TopicsService(),
+    discover: new DiscoverService(),
+    podcasts: new PodcastsService(),
+    brand: new BrandService(),
     models: {
       feeds: new FeedsReadModel(db),
       reading: new ReadingReadModel(db),

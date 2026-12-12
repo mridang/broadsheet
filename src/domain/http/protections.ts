@@ -27,8 +27,8 @@ import {
   SITEMAP_PAGES,
   THEME_COLOR,
 } from '@/app/_brand';
-import { appHealth } from '@/domain/health';
-import { SITE_NAME } from '@/domain/site';
+import { HealthService } from '@/domain/modules/health';
+import { SITE_NAME } from '@/domain/modules/brand';
 import { CSP_REPORT_PATH } from './reporting';
 import { EDGE_LIMITS } from './extras';
 import {
@@ -115,7 +115,7 @@ export const APP_SHELL = WebShell.configure<
   },
   health: {
     database: (env) => Boolean(env.DB),
-    check: async () => appHealth(),
+    check: async () => new HealthService().check(),
   },
   limiter: new EdgeLimiter({ limits: EDGE_LIMITS }),
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  BrandService,
   CONTACT_EMAIL,
   PRIVACY_LAST_UPDATED,
   SITE_DESCRIPTION,
@@ -9,7 +10,7 @@ import {
   SITE_URL,
   SOURCE_URL,
   TERMS_LAST_UPDATED,
-} from '@/domain/site';
+} from '@/domain/modules/brand';
 
 const GIVES_THE_SITE_AN_PATTERN = /^https:\/\/[^/]+$/u;
 const SITE_IDENTITY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
@@ -45,5 +46,30 @@ describe('site identity', () => {
 describe('the legal pages’ constants', () => {
   it('points to the source on GitHub', () => {
     expect(SOURCE_URL).toBe('https://github.com/mridang/broadsheet');
+  });
+});
+
+describe('BrandService', () => {
+  const brand = new BrandService();
+
+  it('describes the site, its organisation and its app in one graph', () => {
+    const graph = brand.landingJsonLd()['@graph'];
+    expect(graph.map((node) => node['@type'])).toEqual([
+      'Organization',
+      'WebSite',
+      'WebApplication',
+    ]);
+  });
+
+  it('gives every node in the graph an id under the site address', () => {
+    for (const node of brand.landingJsonLd()['@graph']) {
+      expect(node['@id'].startsWith(`${SITE_URL}/#`)).toBe(true);
+    }
+  });
+
+  it('escapes a < so the JSON cannot close a script element', () => {
+    expect(brand.jsonLdText({ text: '</script>' })).toBe(
+      String.raw`{"text":"\u003c/script>"}`,
+    );
   });
 });
