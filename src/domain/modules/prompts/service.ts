@@ -96,8 +96,7 @@ export class PromptsService {
     >(
       async (previous, { classifier, stories }) => {
         const state = await previous;
-        const scoring = await scoreClassifier(
-          this,
+        const scoring = await this.scoreClassifier(
           userId,
           classifier,
           stories,
@@ -110,93 +109,90 @@ export class PromptsService {
     );
     return tally.asked;
   }
-}
 
-/** Whether a classifier's scope reaches a feed: one feed, one section, or every feed. */
-function reaches(
-  classifier: Pick<PromptClassifier, 'scope_feed_id' | 'scope_section_id'>,
-  feed: PromptFeed | undefined,
-): boolean {
-  if (feed === undefined) {
-    return false;
+  /** Whether a classifier's scope reaches a feed: one feed, one section, or every feed. */
+  reaches(
+    classifier: Pick<PromptClassifier, 'scope_feed_id' | 'scope_section_id'>,
+    feed: PromptFeed | undefined,
+  ): boolean {
+    if (feed === undefined) {
+      return false;
+    }
+    if (classifier.scope_feed_id !== null) {
+      return feed.id === classifier.scope_feed_id;
+    }
+    return (
+      classifier.scope_section_id === null ||
+      feed.section_ids.includes(classifier.scope_section_id)
+    );
   }
-  if (classifier.scope_feed_id !== null) {
-    return feed.id === classifier.scope_feed_id;
-  }
-  return (
-    classifier.scope_section_id === null ||
-    feed.section_ids.includes(classifier.scope_section_id)
-  );
-}
 
-/** Walk one classifier's stories in order, asking those in scope while the budget lasts. */
-async function scoreClassifier(
-  service: PromptsService,
-  userId: number,
-  classifier: PromptClassifier,
-  stories: readonly PendingStory[],
-  bySource: ReadonlyMap<number, PromptFeed>,
-  left: number,
-): Promise<Scoring> {
-  const scoring = await stories.reduce<Promise<Scoring>>(
-    async (previous, story) => {
-      const state = await previous;
-      if (state.stopped) {
-        return state;
-      }
-      if (!reaches(classifier, bySource.get(story.source_id))) {
+  /** Walk one classifier's stories in order, asking those in scope while the budget lasts. */
+  async scoreClassifier(
+    userId: number,
+    classifier: PromptClassifier,
+    stories: readonly PendingStory[],
+    bySource: ReadonlyMap<number, PromptFeed>,
+    left: number,
+  ): Promise<Scoring> {
+    const scoring = await stories.reduce<Promise<Scoring>>(
+      async (previous, story) => {
+        const state = await previous;
+        if (state.stopped) {
+          return state;
+        }
+        if (!this.reaches(classifier, bySource.get(story.source_id))) {
+          return {
+            ...state,
+            answers: new Map(state.answers).set(story.id, false),
+          };
+        }
+        if (state.left <= 0) {
+          return { ...state, stopped: true };
+        }
+        const matched = await this.judge(userId, classifier.value, story);
         return {
           ...state,
-          answers: new Map(state.answers).set(story.id, false),
+          left: state.left - 1,
+          asked: state.asked + 1,
+          answers:
+            matched === undefined
+              ? state.answers
+              : new Map(state.answers).set(story.id, matched),
         };
-      }
-      if (state.left <= 0) {
-        return { ...state, stopped: true };
-      }
-      const matched = await judge(service, userId, classifier.value, story);
-      return {
-        ...state,
-        left: state.left - 1,
-        asked: state.asked + 1,
-        answers:
-          matched === undefined
-            ? state.answers
-            : new Map(state.answers).set(story.id, matched),
-      };
-    },
-    Promise.resolve({
-      answers: new Map<number, boolean>(),
-      left,
-      asked: 0,
-      stopped: false,
-    }),
-  );
-  await service.ports.scores.savePromptScores(
-    userId,
-    classifier.id,
-    scoring.answers,
-  );
-  return scoring;
-}
+      },
+      Promise.resolve({
+        answers: new Map<number, boolean>(),
+        left,
+        asked: 0,
+        stopped: false,
+      }),
+    );
+    await this.ports.scores.savePromptScores(
+      userId,
+      classifier.id,
+      scoring.answers,
+    );
+    return scoring;
+  }
 
-/** Ask about one story and return its answer; a failed ask is logged and left for next time. */
-async function judge(
-  service: PromptsService,
-  userId: number,
-  prompt: string,
-  story: PendingStory,
-): Promise<boolean | undefined> {
-  const answered = await service
-    .askPrompt(prompt, story)
-    .then((answer) => ({ answer }))
-    .catch((error: unknown) => {
+  /** Ask about one story and return its answer; a failed ask is logged and left for next time. */
+  async judge(
+    userId: number,
+    prompt: string,
+    story: PendingStory,
+  ): Promise<boolean | undefined> {
+    const answered = await this.askPrompt(prompt, story)
+      .then((answer) => ({ answer }))
+      .catch((error: unknown) => {
+        logWarn({ event: 'prompt.failed', error: errorMessage(error) });
+      });
+    if (!answered) {
+      return undefined;
+    }
+    await this.ports.usage.record(userId).catch((error: unknown) => {
       logWarn({ event: 'prompt.failed', error: errorMessage(error) });
     });
-  if (!answered) {
-    return undefined;
+    return answered.answer;
   }
-  await service.ports.usage.record(userId).catch((error: unknown) => {
-    logWarn({ event: 'prompt.failed', error: errorMessage(error) });
-  });
-  return answered.answer;
 }

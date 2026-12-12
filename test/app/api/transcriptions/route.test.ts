@@ -74,11 +74,7 @@ describe('POST /api/transcriptions', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ text: 'What is new?' });
     expect(
-      await repo.assistant.usageSince(
-        7,
-        'transcription',
-        '2000-01-01 00:00:00',
-      ),
+      await repo.usage.usageSince(7, 'transcription', '2000-01-01 00:00:00'),
     ).toBe(1);
   });
 
@@ -108,7 +104,7 @@ describe('POST /api/transcriptions', () => {
 
   it('answers 429 once today’s budget is used up', async () => {
     for (let index = 0; index < DAILY_LIMITS.transcription; index++) {
-      await repo.assistant.recordUsage(7, 'transcription');
+      await repo.usage.recordUsage(7, 'transcription');
     }
     const res = await send(new Uint8Array([1]));
     expect(res.status).toBe(429);

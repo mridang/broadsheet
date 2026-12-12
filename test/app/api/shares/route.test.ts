@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { SharesRepository, SharesService } from '@/domain/modules/shares';
+import { SharedStoriesReadModel } from '@/domain/workflows/read-models/shares';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
@@ -66,7 +67,9 @@ const list = async (query = '') =>
 
 describe('GET /api/shares', () => {
   beforeEach(async () => {
-    await new SharesService(new SharesRepository(db)).share(7, story, 'Good');
+    await new SharesService(new SharesRepository(db), {
+      stories: new SharedStoriesReadModel(db),
+    }).share(7, story, 'Good');
   });
 
   it('lists everyone’s shares to anyone signed in', async () => {
@@ -87,7 +90,9 @@ describe('GET /api/shares', () => {
   });
 
   it('pages newest first with a cursor', async () => {
-    await new SharesService(new SharesRepository(db)).share(8, story, 'Later');
+    await new SharesService(new SharesRepository(db), {
+      stories: new SharedStoriesReadModel(db),
+    }).share(8, story, 'Later');
     const firstRes = await list('?limit=1');
     const first = await firstRes.json<{
       next: string;

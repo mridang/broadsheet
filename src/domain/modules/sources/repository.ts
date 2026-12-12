@@ -111,4 +111,56 @@ export class SourcesRepository {
       where: eq(sources.id, sourceId),
     });
   }
+
+  /** The source's row when it exists, with the topic it follows at its hub. */
+  async websubSource(
+    sourceId: number,
+  ): Promise<Pick<Source, 'websub_topic'> | undefined> {
+    return this.sourceById(sourceId);
+  }
+
+  /** Keep the hub, topic and secret a WebSub subscription was asked with. */
+  async saveWebsubSubscription(
+    sourceId: number,
+    subscription: {
+      readonly hub: string;
+      readonly topic: string;
+      readonly secret: string;
+    },
+  ): Promise<void> {
+    await this.db
+      .update(sources)
+      .set({
+        websub_hub: subscription.hub,
+        websub_topic: subscription.topic,
+        websub_secret: subscription.secret,
+      })
+      .where(eq(sources.id, sourceId));
+  }
+
+  /** Keep when a verified WebSub lease runs out, as the SQLite UTC datetime the column keeps. */
+  async saveWebsubExpiry(sourceId: number, expiresAt: number): Promise<void> {
+    await this.db
+      .update(sources)
+      .set({
+        websub_expires_at: new Date(expiresAt)
+          .toISOString()
+          .slice(0, 19)
+          .replace('T', ' '),
+      })
+      .where(eq(sources.id, sourceId));
+  }
+
+  /** Forget a source's WebSub subscription: the hub, topic, secret and lease. */
+  async forgetWebsub(sourceId: number): Promise<void> {
+    await this.db
+      .update(sources)
+      .set({
+        websub_hub: null,
+        websub_topic: null,
+        websub_secret: null,
+        websub_expires_at: null,
+      })
+      .where(eq(sources.id, sourceId));
+  }
 }

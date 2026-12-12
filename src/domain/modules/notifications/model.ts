@@ -5,6 +5,8 @@
  * stories, and the stories they are matched against.
  */
 
+import { isMember } from '@/domain/shared/members';
+
 /** How a feed may notify: a web push, an email, or a webhook `story` event. */
 export const NOTIFICATION_CHANNELS = ['web', 'email', 'webhook'] as const;
 
@@ -93,3 +95,37 @@ export interface FollowedStory extends NotifiableStory {
   readonly feed_title: string;
   readonly body_text: string | null;
 }
+
+/**
+ * Reads the channels and the filter a feed notification stores, as the database keeps them.
+ */
+export const StoredSetting = {
+  /**
+   * The channels stored for a setting, keeping only the ones this version knows.
+   *
+   * @param stored - the JSON array the row keeps
+   * @returns the known channels, or none when the stored text is not a list
+   */
+  channels(stored: string): NotificationChannel[] {
+    try {
+      const parsed: unknown = JSON.parse(stored);
+      return Array.isArray(parsed)
+        ? parsed.filter((c): c is NotificationChannel =>
+            isMember(NOTIFICATION_CHANNELS, c),
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  },
+
+  /**
+   * The filter a row stores, unread unless it is focus.
+   *
+   * @param stored - the filter the row keeps
+   * @returns the filter a setting applies
+   */
+  filterKind(stored: string): NotificationFilter {
+    return stored === 'focus' ? 'focus' : 'unread';
+  },
+} as const;

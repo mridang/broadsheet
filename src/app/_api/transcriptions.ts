@@ -83,7 +83,7 @@ export function createTranscriptionsCollection(
       }
       try {
         const text = await repo.inference.transcribe(answerModel(), audio);
-        await repo.assistant.recordUsage(caller.uid, 'transcription');
+        await repo.usage.recordUsage(caller.uid, 'transcription');
         return { text };
       } catch (error) {
         if (error instanceof AnswerUnavailableError) {

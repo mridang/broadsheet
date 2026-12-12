@@ -8,19 +8,36 @@
  */
 
 import type { NotificationsRepository } from '@/domain/modules/notifications/repository';
+import type {
+  NotificationsPorts,
+  NotificationsReads,
+} from '@/domain/modules/notifications/ports';
+import type {
+  NotificationRule,
+  NotificationRuleInput,
+  NotificationSetting,
+} from '@/domain/modules/notifications/model';
 
 /** Notification settings, rules and delivery records. */
 export class NotificationsService {
-  constructor(readonly store: NotificationsRepository) {}
+  constructor(
+    readonly store: NotificationsRepository,
+    readonly ports: NotificationsPorts,
+  ) {}
 
   /**
    * Set how one of the person's feeds notifies them. Undefined when the feed
    * is not theirs; `created` says whether it notified before.
    */
   async setFeedNotification(
-    ...args: Parameters<NotificationsRepository['setFeedNotification']>
-  ): ReturnType<NotificationsRepository['setFeedNotification']> {
-    return this.store.setFeedNotification(...args);
+    userId: number,
+    feedId: number,
+    setting: NotificationSetting,
+  ): Promise<{ created: boolean } | undefined> {
+    if (!(await this.ports.reads.ownsFeed(userId, feedId))) {
+      return undefined;
+    }
+    return this.store.setFeedNotification(userId, feedId, setting);
   }
 
   /**
@@ -36,9 +53,9 @@ export class NotificationsService {
    * The person's notifying feeds that they still follow and have not muted.
    */
   async feedNotifications(
-    ...args: Parameters<NotificationsRepository['feedNotifications']>
-  ): ReturnType<NotificationsRepository['feedNotifications']> {
-    return this.store.feedNotifications(...args);
+    ...args: Parameters<NotificationsReads['feedNotifications']>
+  ): ReturnType<NotificationsReads['feedNotifications']> {
+    return this.ports.reads.feedNotifications(...args);
   }
 
   /**
@@ -55,9 +72,9 @@ export class NotificationsService {
    * newest first.
    */
   async undeliveredStories(
-    ...args: Parameters<NotificationsRepository['undeliveredStories']>
-  ): ReturnType<NotificationsRepository['undeliveredStories']> {
-    return this.store.undeliveredStories(...args);
+    ...args: Parameters<NotificationsReads['undeliveredStories']>
+  ): ReturnType<NotificationsReads['undeliveredStories']> {
+    return this.ports.reads.undeliveredStories(...args);
   }
 
   /**
@@ -111,9 +128,22 @@ export class NotificationsService {
    * person's.
    */
   async addRule(
-    ...args: Parameters<NotificationsRepository['addRule']>
-  ): ReturnType<NotificationsRepository['addRule']> {
-    return this.store.addRule(...args);
+    userId: number,
+    input: NotificationRuleInput,
+  ): Promise<NotificationRule | undefined> {
+    if (
+      input.feed_id !== undefined &&
+      !(await this.ports.reads.ownsFeed(userId, input.feed_id))
+    ) {
+      return undefined;
+    }
+    if (
+      input.section_id !== undefined &&
+      !(await this.ports.reads.ownsSection(userId, input.section_id))
+    ) {
+      return undefined;
+    }
+    return this.store.addRule(userId, input);
   }
 
   /**
@@ -148,9 +178,9 @@ export class NotificationsService {
    * muted that they have not been told about, newest first.
    */
   async undeliveredFollowedStories(
-    ...args: Parameters<NotificationsRepository['undeliveredFollowedStories']>
-  ): ReturnType<NotificationsRepository['undeliveredFollowedStories']> {
-    return this.store.undeliveredFollowedStories(...args);
+    ...args: Parameters<NotificationsReads['undeliveredFollowedStories']>
+  ): ReturnType<NotificationsReads['undeliveredFollowedStories']> {
+    return this.ports.reads.undeliveredFollowedStories(...args);
   }
 
   /**

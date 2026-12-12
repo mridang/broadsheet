@@ -9,7 +9,9 @@
  *
  * @example
  * ```ts
- * const shares = new SharesService(new SharesRepository(db));
+ * const shares = new SharesService(new SharesRepository(db), {
+ *   stories: new SharedStoriesReadModel(db),
+ * });
  * const { story, created } = await shares.share(userId, articleId, 'Good');
  * const page = await shares.list({ userIds: [userId], limit: 20 });
  * await shares.unshare(userId, articleId);
@@ -21,6 +23,9 @@ export type {
   SharedStoryResult,
   ShareQuery,
 } from '@/domain/modules/shares/model';
-export type { SharesPorts } from '@/domain/modules/shares/ports';
+export type {
+  SharedStoryReader,
+  SharesPorts,
+} from '@/domain/modules/shares/ports';
 export { SharesRepository } from '@/domain/modules/shares/repository';
 export { SharesService } from '@/domain/modules/shares/service';

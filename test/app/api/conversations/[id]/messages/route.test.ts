@@ -149,7 +149,7 @@ describe('POST /api/conversations/:id/messages', () => {
 
   it('answers 429 once today’s budget is used up, asking nothing', async () => {
     for (let index = 0; index < DAILY_LIMITS.assistant; index++) {
-      await dataServices(db).assistant.recordUsage(7, 'assistant');
+      await dataServices(db).usage.recordUsage(7, 'assistant');
     }
     const res = await send(conversation, '{"content":"Q"}');
     expect(res.status).toBe(429);

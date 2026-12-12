@@ -109,7 +109,7 @@ describe('POST /events/articles/:id/answers', () => {
     expect(text).toContain('event: complete');
     expect(text).toContain('"answer":"It is rust."');
     expect(
-      await dataServices(db).assistant.cachedAnswer(7, story, 'bullets'),
+      await dataServices(db).answerCache.cachedAnswer(7, story, 'bullets'),
     ).toBe('It is rust.');
   });
 

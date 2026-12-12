@@ -41,6 +41,7 @@ const turn = () =>
     repo.models.reading,
     new AgentService({ inference: new InferenceService() }),
     new ArchiveService(),
+    repo.usage,
   );
 
 const answering = (): AnswerModel => ({

@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { NotificationsRepository } from '@/domain/modules/notifications';
+import {
+  NotificationsRepository,
+  NotificationsService,
+} from '@/domain/modules/notifications';
+import { NotificationsReadModel } from '@/domain/workflows/read-models/notifications';
 import { dataServices } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { expectIndexed, recordedDatabase } from '../../../helpers/db/plan';
@@ -14,12 +18,16 @@ const THE_PLANS_OF_THE_PATTERN = /LIST SUBQUERY/u;
 let db: Database;
 let raw: ReturnType<typeof sqliteD1>['raw'];
 let repo: NotificationsRepository;
+let reads: NotificationsReadModel;
+let service: NotificationsService;
 
 beforeEach(() => {
   const made = sqliteD1(...APP_MIGRATIONS);
   raw = made.raw;
   db = createDatabase(made.d1);
   repo = new NotificationsRepository(db);
+  reads = new NotificationsReadModel(db);
+  service = new NotificationsService(repo, { reads });
 });
 
 const story = (url: string): ScrapedItem => ({
@@ -41,18 +49,18 @@ describe('setFeedNotification and feedNotifications', () => {
       'A',
     ))!;
     expect(
-      await repo.setFeedNotification(1, feed.id, {
+      await service.setFeedNotification(1, feed.id, {
         filter: 'unread',
         channels: ['web'],
       }),
     ).toEqual({ created: true });
     expect(
-      await repo.setFeedNotification(1, feed.id, {
+      await service.setFeedNotification(1, feed.id, {
         filter: 'focus',
         channels: ['email', 'webhook'],
       }),
     ).toEqual({ created: false });
-    expect(await repo.feedNotifications(1)).toEqual([
+    expect(await reads.feedNotifications(1)).toEqual([
       {
         feed_id: feed.id,
         source_id: feed.source_id,
@@ -70,7 +78,7 @@ describe('setFeedNotification and feedNotifications', () => {
       'https://a.test/f',
     ))!;
     expect(
-      await repo.setFeedNotification(1, feed.id, {
+      await service.setFeedNotification(1, feed.id, {
         filter: 'unread',
         channels: ['web'],
       }),
@@ -82,20 +90,20 @@ describe('setFeedNotification and feedNotifications', () => {
     const muted = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
     const gone = (await main.models.feeds.addFeed(1, 'https://b.test/f'))!;
     for (const f of [muted, gone]) {
-      await repo.setFeedNotification(1, f.id, {
+      await service.setFeedNotification(1, f.id, {
         filter: 'unread',
         channels: ['web'],
       });
     }
     await main.models.feeds.updateFeed(1, muted.id, { muted: true });
     await main.subscriptions.removeFeed(1, gone.id);
-    expect(await repo.feedNotifications(1)).toEqual([]);
+    expect(await reads.feedNotifications(1)).toEqual([]);
   });
 
   it('notifies again once a timed mute has run out', async () => {
     const main = dataServices(db);
     const feed = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
-    await repo.setFeedNotification(1, feed.id, {
+    await service.setFeedNotification(1, feed.id, {
       filter: 'unread',
       channels: ['web'],
     });
@@ -103,7 +111,7 @@ describe('setFeedNotification and feedNotifications', () => {
       muted: true,
       muted_until: '2000-01-01 00:00:00',
     });
-    expect(await repo.feedNotifications(1)).toHaveLength(1);
+    expect(await reads.feedNotifications(1)).toHaveLength(1);
   });
 
   it('removes a setting once, then says there was none', async () => {
@@ -111,7 +119,7 @@ describe('setFeedNotification and feedNotifications', () => {
       1,
       'https://a.test/f',
     ))!;
-    await repo.setFeedNotification(1, feed.id, {
+    await service.setFeedNotification(1, feed.id, {
       filter: 'unread',
       channels: ['web'],
     });
@@ -130,7 +138,7 @@ describe('undeliveredStories and claimDelivery', () => {
       story('https://x/1'),
       story('https://x/2'),
     ]);
-    const [first, second] = await repo.undeliveredStories(
+    const [first, second] = await reads.undeliveredStories(
       1,
       feed.source_id,
       '2026-10-02',
@@ -139,14 +147,14 @@ describe('undeliveredStories and claimDelivery', () => {
       await repo.claimDelivery(1, first!.id),
       await repo.claimDelivery(1, first!.id),
     ]).toEqual([true, false]);
-    const undelivered = await repo.undeliveredStories(
+    const undelivered = await reads.undeliveredStories(
       1,
       feed.source_id,
       '2026-10-02',
     );
     expect(undelivered.map((s) => s.id)).toEqual([second!.id]);
     expect(
-      await repo.undeliveredStories(2, feed.source_id, '2026-10-02'),
+      await reads.undeliveredStories(2, feed.source_id, '2026-10-02'),
     ).toHaveLength(2);
   });
 });
@@ -176,7 +184,7 @@ describe('the daily counts', () => {
 
 describe('rules', () => {
   it('adds a rule for every feed, lists and removes it', async () => {
-    const rule = await repo.addRule(1, {
+    const rule = await service.addRule(1, {
       kind: 'title',
       value: 'rust',
       is_regex: false,
@@ -206,17 +214,17 @@ describe('rules', () => {
       channels: ['web'],
     } as const;
     expect(
-      await repo.addRule(1, { ...base, scope: 'feed', feed_id: feed.id }),
+      await service.addRule(1, { ...base, scope: 'feed', feed_id: feed.id }),
     ).toBeUndefined();
     expect(
-      await repo.addRule(1, {
+      await service.addRule(1, {
         ...base,
         scope: 'section',
         section_id: section.id,
       }),
     ).toBeUndefined();
     expect(
-      await repo.addRule(2, { ...base, scope: 'feed', feed_id: feed.id }),
+      await service.addRule(2, { ...base, scope: 'feed', feed_id: feed.id }),
     ).toMatchObject({
       feed_id: feed.id,
       is_regex: false,
@@ -239,7 +247,7 @@ describe('undeliveredFollowedStories', () => {
     await main.models.reading.writeEdition(muted.source_id, '2026-10-02', [
       story('https://x/m'),
     ]);
-    const all = await repo.undeliveredFollowedStories(1, '2026-10-02');
+    const all = await reads.undeliveredFollowedStories(1, '2026-10-02');
     expect(
       all.map((s) => [s.url, s.feed_id, s.section_id, s.feed_title]),
     ).toEqual([
@@ -247,9 +255,9 @@ describe('undeliveredFollowedStories', () => {
       ['https://x/1', a.id, section.id, 'A'],
     ]);
     await repo.claimDelivery(1, all[0]!.id);
-    expect(await repo.undeliveredFollowedStories(1, '2026-10-02')).toHaveLength(
-      1,
-    );
+    expect(
+      await reads.undeliveredFollowedStories(1, '2026-10-02'),
+    ).toHaveLength(1);
   });
 });
 
@@ -280,19 +288,19 @@ describe('the plans of the notification queries', () => {
   it.each([
     [
       'undeliveredStories',
-      async (notifications: NotificationsRepository) =>
+      async (notifications: NotificationsReadModel) =>
         notifications.undeliveredStories(1, 1, '2026-10-02'),
     ],
     [
       'undeliveredFollowedStories',
-      async (notifications: NotificationsRepository) =>
+      async (notifications: NotificationsReadModel) =>
         notifications.undeliveredFollowedStories(1, '2026-10-02'),
     ],
   ])(
     'probes the deliveries of one story at a time in %s, not the whole list',
     async (_name, run) => {
       const recorded = recordedDatabase();
-      await run(new NotificationsRepository(recorded.db));
+      await run(new NotificationsReadModel(recorded.db));
       const plan = recorded.planOf('"articles"');
       expect(plan).toContain('sqlite_autoindex_notification_deliveries_1');
       expect(plan).toContain('CORRELATED SCALAR SUBQUERY');

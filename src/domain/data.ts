@@ -37,7 +37,9 @@ import { BrandService, SITE_TITLE, SITE_URL } from '@/domain/modules/brand';
 import { RulesService } from '@/domain/modules/rules';
 import { PlayerRepository, PlayerService } from '@/domain/modules/player';
 import { SharesRepository, SharesService } from '@/domain/modules/shares';
-import { WebsubRepository, WebsubService } from '@/domain/modules/websub';
+import { SharedStoriesReadModel } from '@/domain/workflows/read-models/shares';
+import { NotificationsReadModel } from '@/domain/workflows/read-models/notifications';
+import { WebsubService } from '@/domain/modules/websub';
 import { ClassifierService } from '@/domain/modules/classifier';
 import {
   coverageBoost,
@@ -55,6 +57,8 @@ import { MIN_TITLE_LENGTH, TitlesService } from '@/domain/modules/titles';
 import { ImportsRepository, ImportsService } from '@/domain/modules/imports';
 import { CadenceService } from '@/domain/modules/cadence';
 import { DAILY_LIMITS, UsageService } from '@/domain/modules/usage';
+import { UsageRepository } from '@/domain/modules/usage/repository';
+import { AnswersRepository } from '@/domain/modules/answers/repository';
 import { AnswersService } from '@/domain/modules/answers';
 import { ArchiveService } from '@/domain/modules/archive';
 import { InferenceService } from '@/domain/modules/inference';
@@ -174,6 +178,7 @@ export interface Data {
   readonly storedIssue: StoredIssue;
   readonly writeScheduledBriefing: WriteScheduledBriefing;
   readonly usage: UsageService;
+  readonly answerCache: AnswersRepository;
   readonly answers: AnswersService;
   readonly archive: ArchiveService;
   readonly inference: InferenceService;
@@ -372,6 +377,7 @@ interface Parts {
   readonly prompts: PromptsService;
   readonly rules: RulesService;
   readonly promptUsage: PromptUsage;
+  readonly usage: UsageService;
 }
 
 /**
@@ -396,6 +402,7 @@ function deliveryServices(parts: Parts) {
     subscriptions,
     identity,
     reading,
+    usage,
   } = parts;
   const inference = new InferenceService();
   const agent = new AgentService({ inference });
@@ -425,7 +432,6 @@ function deliveryServices(parts: Parts) {
     atom,
   );
   return {
-    usage: new UsageService(),
     answers: new AnswersService(),
     archive,
     inference,
@@ -439,6 +445,7 @@ function deliveryServices(parts: Parts) {
       models.reading,
       agent,
       archive,
+      usage,
     ),
     readTokenStories,
     serveFeed: new ServeFeed(tokens, readTokenStories, atom),
@@ -561,6 +568,7 @@ export function dataServices(
   const assistant = new AssistantService(new AssistantRepository(db));
   const notifications = new NotificationsService(
     new NotificationsRepository(db),
+    { reads: new NotificationsReadModel(db) },
   );
   const classifier = new ClassifierService({ verdict });
   const clustering = new ClusteringService({
@@ -599,18 +607,20 @@ export function dataServices(
   );
   const editions = new EditionsService(new EditionsRepository(db));
   const readingService = new ReadingService(new ReadingRepository(db));
+  const usage = new UsageService(new UsageRepository(db));
+  const answerCache = new AnswersRepository(db);
   const promptUsage: PromptUsage = {
     remaining: async (userId) =>
       Math.max(
         0,
         DAILY_LIMITS.classifier -
-          (await assistant.usageSince(
+          (await usage.usageSince(
             userId,
             'classifier',
-            new UsageService().day(new Date()).since,
+            usage.day(new Date()).since,
           )),
       ),
-    record: async (userId) => assistant.recordUsage(userId, 'classifier'),
+    record: async (userId) => usage.recordUsage(userId, 'classifier'),
   };
   const prompts = new PromptsService({
     ai: () => {
@@ -664,6 +674,7 @@ export function dataServices(
     prompts,
     rules,
     promptUsage,
+    usage,
   });
   const lifecycle = lifecycleServices({
     models,
@@ -702,11 +713,15 @@ export function dataServices(
     brand: new BrandService(),
     rules,
     player: new PlayerService(new PlayerRepository(db)),
-    shares: new SharesService(new SharesRepository(db)),
-    websub: new WebsubService(new WebsubRepository(db), {
+    shares: new SharesService(new SharesRepository(db), {
+      stories: new SharedStoriesReadModel(db),
+    }),
+    websub: new WebsubService(sources, {
       siteUrl: SITE_URL,
       fetcher: async (url, init) => fetch(url, init),
     }),
+    usage,
+    answerCache,
     classifier,
     clustering,
     embeddings,

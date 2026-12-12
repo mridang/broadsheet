@@ -9,8 +9,7 @@
 
 import { LEASE_SECONDS, RENEW_BEFORE_MS } from '@/domain/modules/websub/model';
 import type { WebsubLinks, WebsubSource } from '@/domain/modules/websub/model';
-import type { WebsubPorts } from '@/domain/modules/websub/ports';
-import type { WebsubRepository } from '@/domain/modules/websub/repository';
+import type { WebsubPorts, WebsubStore } from '@/domain/modules/websub/ports';
 
 /** A SQLite UTC datetime as a time. */
 function timeOf(at: string): number {
@@ -32,7 +31,7 @@ function nextSecret(): string {
  */
 export class WebsubService {
   constructor(
-    readonly store: WebsubRepository,
+    readonly store: WebsubStore,
     readonly ports: WebsubPorts,
   ) {}
 
@@ -88,7 +87,7 @@ export class WebsubService {
     links: Required<WebsubLinks>,
   ): Promise<boolean> {
     const secret = nextSecret();
-    await this.store.saveSubscription(sourceId, {
+    await this.store.saveWebsubSubscription(sourceId, {
       hub: links.hub,
       topic: links.self,
       secret,
@@ -126,7 +125,7 @@ export class WebsubService {
     query: URLSearchParams,
     now: number = Date.now(),
   ): Promise<string | undefined> {
-    const source = await this.store.findSource(sourceId);
+    const source = await this.store.websubSource(sourceId);
     if (!source) {
       return undefined;
     }
@@ -136,7 +135,7 @@ export class WebsubService {
     const subscribed = !!topic && topic === source.websub_topic;
     if (mode === 'denied') {
       if (subscribed) {
-        await this.store.forget(sourceId);
+        await this.store.forgetWebsub(sourceId);
       }
       return undefined;
     }
@@ -151,7 +150,7 @@ export class WebsubService {
     }
     const lease = Number(query.get('hub.lease_seconds'));
     const seconds = Number.isFinite(lease) && lease > 0 ? lease : LEASE_SECONDS;
-    await this.store.saveExpiry(sourceId, now + seconds * 1000);
+    await this.store.saveWebsubExpiry(sourceId, now + seconds * 1000);
     return challenge;
   }
 }

@@ -18,7 +18,7 @@ beforeEach(() => {
 /** Note `n` questions of `kind` for person 1, stamped today in `now`'s day. */
 async function asked(n: number, kind: 'answer' | 'assistant' = 'answer') {
   for (let index = 0; index < n; index++) {
-    await repo.assistant.recordUsage(1, kind);
+    await repo.usage.recordUsage(1, kind);
   }
 }
 

@@ -12,6 +12,9 @@
  * ```ts
  * const subscriptions = new SubscriptionsService(new SubscriptionsRepository(db));
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export { SubscriptionsRepository } from '@/domain/modules/subscriptions/repository';

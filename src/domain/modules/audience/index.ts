@@ -12,6 +12,9 @@
  * const active = audience.stillActive('2026-07-04', '2026-10-02');
  * const cap = STORIES_PER_FEED;
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export {

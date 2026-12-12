@@ -10,6 +10,9 @@
  * const topics = new TopicsService();
  * const technology = topics.byId('technology');
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export { TOPICS } from '@/domain/modules/topics/model';

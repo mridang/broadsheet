@@ -18,6 +18,7 @@ import type { AssistantService, Message } from '@/domain/modules/assistant';
 import type { ReadingService } from '@/domain/modules/reading';
 import type { AnswerModel } from '@/domain/modules/inference';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
+import type { UsageService } from '@/domain/modules/usage';
 
 const stories = new StoryBlocks();
 
@@ -44,6 +45,7 @@ export class AnswerTurn {
     readonly readings: ReadingReadModel,
     readonly agent: AgentService,
     readonly archive: ArchiveService,
+    readonly usage: UsageService,
   ) {}
 
   /**
@@ -76,7 +78,7 @@ export class AnswerTurn {
       ASSISTANT_TOOLS,
       async (call) => tools.run(call),
     );
-    await this.assistant.recordUsage(uid, 'assistant');
+    await this.usage.recordUsage(uid, 'assistant');
     await this.assistant.addMessage(conversationId, 'user', question);
     const reply = await this.assistant.addMessage(
       conversationId,

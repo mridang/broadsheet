@@ -17,7 +17,7 @@ export async function loadPersonal(
       repo.preferences.get(userId),
       repo.models.feeds.listFeeds(userId),
       repo.filters.promptMatches(userId),
-      repo.reading.sharedArticleIds(userId),
+      repo.shares.sharedArticleIds(userId),
     ]);
   return {
     training,

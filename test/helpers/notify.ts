@@ -8,7 +8,7 @@
  */
 
 import { dataServices } from '@/domain/services';
-import { DAILY_LIMITS, UsageService } from '@/domain/modules/usage';
+import { DAILY_LIMITS } from '@/domain/modules/usage';
 import { AudienceService } from '@/domain/modules/audience';
 import { NoticesService } from '@/domain/modules/notices';
 import { SITE_TITLE, SITE_URL } from '@/domain/modules/brand';
@@ -170,13 +170,13 @@ export function notifyWorkflows(db: Database, env: NotifyEnvironment = {}) {
       Math.max(
         0,
         DAILY_LIMITS.classifier -
-          (await repo.assistant.usageSince(
+          (await repo.usage.usageSince(
             userId,
             'classifier',
-            new UsageService().day(new Date()).since,
+            repo.usage.day(new Date()).since,
           )),
       ),
-    record: async (userId) => repo.assistant.recordUsage(userId, 'classifier'),
+    record: async (userId) => repo.usage.recordUsage(userId, 'classifier'),
   });
   return {
     pushes,

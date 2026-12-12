@@ -51,7 +51,7 @@ export default async function SharedPage({
       ...(sharer === undefined ? {} : { userIds: [sharer] }),
       ...(before === undefined ? {} : { before }),
     }),
-    dataServices(db).reading.sharedArticleIds(user.id),
+    dataServices(db).shares.sharedArticleIds(user.id),
   ]);
   const shares = rows.slice(0, PAGE);
   const more = rows.length > PAGE ? shares.at(-1) : undefined;

@@ -6,7 +6,7 @@
  */
 
 import { and, eq, sql } from 'drizzle-orm';
-import { reads, saves, shares } from '@/domain/db/schema';
+import { reads, saves } from '@/domain/db/schema';
 import { compareText } from '@/domain/shared/intl';
 import { tagsOf } from '@/domain/shared/json';
 import { MAX_READ_SECONDS, SavedNotes } from '@/domain/modules/reading/model';
@@ -69,15 +69,6 @@ export class ReadingRepository {
       .where(and(eq(reads.user_id, userId), eq(reads.article_id, articleId)))
       .returning({ seconds: reads.seconds });
     return row?.seconds;
-  }
-
-  /** The ids of the articles this person shares. */
-  async sharedArticleIds(userId: number): Promise<Set<number>> {
-    const rows = await this.db
-      .select({ id: shares.article_id })
-      .from(shares)
-      .where(eq(shares.user_id, userId));
-    return new Set(rows.map((r) => r.id));
   }
 
   /** A saver's note and highlights on one story, as an annotation, if they saved it. */

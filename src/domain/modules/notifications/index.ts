@@ -8,7 +8,9 @@
  *
  * @example
  * ```ts
- * const notifications = new NotificationsService(new NotificationsRepository(db));
+ * const notifications = new NotificationsService(new NotificationsRepository(db), {
+ *   reads: new NotificationsReadModel(db),
+ * });
  * await notifications.setFeedNotification(userId, feedId, {
  *   filter: 'unread',
  *   channels: ['web', 'email'],
@@ -36,6 +38,9 @@ export type {
   RuleKind,
   RuleScope,
 } from '@/domain/modules/notifications/model';
-export type { NotificationsPorts } from '@/domain/modules/notifications/ports';
+export type {
+  NotificationsPorts,
+  NotificationsReads,
+} from '@/domain/modules/notifications/ports';
 export { NotificationsRepository } from '@/domain/modules/notifications/repository';
 export { NotificationsService } from '@/domain/modules/notifications/service';

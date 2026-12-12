@@ -12,6 +12,9 @@
  * const hook = await hooks.add(userId, 'https://example.com/hook', ['save'], secret);
  * const wanting = await hooks.forEvent(userId, 'save');
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export { WEBHOOK_EVENTS } from '@/domain/modules/webhooks/model';

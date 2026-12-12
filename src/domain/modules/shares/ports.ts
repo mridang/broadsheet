@@ -1,11 +1,25 @@
 /**
  * @packageDocumentation
  *
- * What the shares module needs from outside itself. It needs nothing: a share
- * is one row that names a person and an article, so the module reads and
- * writes its own table and asks no other subject for anything. The caller
- * checks that the article is one the person may see before sharing it.
+ * What the shares module needs from outside itself. A share is shown with its
+ * story and sharer, and those come from the articles and users tables, which
+ * this module does not own. So it asks a reader for them, a port that
+ * `services.ts` satisfies with the read model over those joins. The module
+ * asks no other subject for anything else.
  */
 
-/** The things the shares module asks of the rest of the app: none. */
-export type SharesPorts = Readonly<Record<string, never>>;
+import type { SharedStory, ShareQuery } from '@/domain/modules/shares/model';
+
+/** Reads the shares with the story and the sharer each one names. */
+export interface SharedStoryReader {
+  /** The share a person made of one article, with its story and sharer. */
+  story(userId: number, articleId: number): Promise<SharedStory>;
+  /** A page of shares, newest first, with their stories and sharers. */
+  list(query: ShareQuery): Promise<SharedStory[]>;
+}
+
+/** The things the shares module asks of the rest of the app. */
+export interface SharesPorts {
+  /** The reader the module shows shares through. */
+  readonly stories: SharedStoryReader;
+}

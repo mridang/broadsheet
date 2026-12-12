@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { NotificationsReadModel } from '@/domain/workflows/read-models/notifications';
 import { NoteActivity } from '@/domain/workflows/note-activity';
 import {
   NotificationsRepository,
@@ -14,6 +15,7 @@ describe('NoteActivity', () => {
     const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
     const notifications = new NotificationsService(
       new NotificationsRepository(db),
+      { reads: new NotificationsReadModel(db) },
     );
     const noteActivity = new NoteActivity(notifications);
     const day = new Date('2026-10-02T09:00:00Z');

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { SharesRepository, SharesService } from '@/domain/modules/shares';
+import { SharedStoriesReadModel } from '@/domain/workflows/read-models/shares';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import type { Database } from '@/domain/db/client';
@@ -13,7 +14,9 @@ let articleId: number;
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  shares = new SharesService(new SharesRepository(db));
+  shares = new SharesService(new SharesRepository(db), {
+    stories: new SharedStoriesReadModel(db),
+  });
   const repo = dataServices(db);
   await repo.identity.upsertUser({ sub: 'g1', email: 'a@b.com', name: 'A' });
   await repo.identity.upsertUser({ sub: 'g2', email: 'c@d.com' });

@@ -10,6 +10,9 @@
  * ```ts
  * const sources = new SourcesService(new SourcesRepository(db));
  * ```
+ *
+ * Ports: none. Every query this module runs reads and writes its own tables, and
+ * it calls no other module, so `ports.ts` declares no interface.
  */
 
 export { SourcesRepository } from '@/domain/modules/sources/repository';

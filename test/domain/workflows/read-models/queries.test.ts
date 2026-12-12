@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { sql } from 'drizzle-orm';
 
 import { SharesRepository, SharesService } from '@/domain/modules/shares';
+import { SharedStoriesReadModel } from '@/domain/workflows/read-models/shares';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { ArchiveSearch, StoryBlocks } from '@/domain/modules/archive';
@@ -1287,9 +1288,11 @@ describe('sharedArticleIds', () => {
       feed.source_id,
       '2026-10-20',
     );
-    await new SharesService(new SharesRepository(db)).share(1, a!.id, null);
-    expect(await repo.reading.sharedArticleIds(1)).toEqual(new Set([a!.id]));
-    expect(await repo.reading.sharedArticleIds(2)).toEqual(new Set());
+    await new SharesService(new SharesRepository(db), {
+      stories: new SharedStoriesReadModel(db),
+    }).share(1, a!.id, null);
+    expect(await repo.shares.sharedArticleIds(1)).toEqual(new Set([a!.id]));
+    expect(await repo.shares.sharedArticleIds(2)).toEqual(new Set());
   });
 });
 
@@ -2711,22 +2714,24 @@ describe('conversationTitle', () => {
 describe('answers cache and usage', () => {
   it('keeps and replaces an answer per person, article and question', async () => {
     const repo = dataServices(db);
-    await repo.assistant.storeAnswer(1, 5, 'bullets', 'A');
-    await repo.assistant.storeAnswer(1, 5, 'bullets', 'B');
-    expect(await repo.assistant.cachedAnswer(1, 5, 'bullets')).toBe('B');
-    expect(await repo.assistant.cachedAnswer(2, 5, 'bullets')).toBeUndefined();
+    await repo.answerCache.storeAnswer(1, 5, 'bullets', 'A');
+    await repo.answerCache.storeAnswer(1, 5, 'bullets', 'B');
+    expect(await repo.answerCache.cachedAnswer(1, 5, 'bullets')).toBe('B');
+    expect(
+      await repo.answerCache.cachedAnswer(2, 5, 'bullets'),
+    ).toBeUndefined();
   });
 
   it('counts questions since a time, leaving out cached ones and other kinds', async () => {
     const repo = dataServices(db);
-    await repo.assistant.recordUsage(1, 'answer');
-    await repo.assistant.recordUsage(1, 'answer', true);
-    await repo.assistant.recordUsage(1, 'assistant');
+    await repo.usage.recordUsage(1, 'answer');
+    await repo.usage.recordUsage(1, 'answer', true);
+    await repo.usage.recordUsage(1, 'assistant');
     expect(
-      await repo.assistant.usageSince(1, 'answer', '2000-01-01 00:00:00'),
+      await repo.usage.usageSince(1, 'answer', '2000-01-01 00:00:00'),
     ).toBe(1);
     expect(
-      await repo.assistant.usageSince(1, 'answer', '2999-01-01 00:00:00'),
+      await repo.usage.usageSince(1, 'answer', '2999-01-01 00:00:00'),
     ).toBe(0);
   });
 });

@@ -174,7 +174,7 @@ describe('POST /api/articles/:id/answers', () => {
 
   it('answers 429 with Retry-After once today’s budget is used up', async () => {
     for (let index = 0; index < DAILY_LIMITS.answer; index++) {
-      await dataServices(db).assistant.recordUsage(7, 'answer');
+      await dataServices(db).usage.recordUsage(7, 'answer');
     }
     const res = await ask(story, '{"question":"Q"}');
     expect(res.status).toBe(429);

@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { dataServices } from '@/domain/data';
 import { createDatabase } from '@/domain/db/client';
-import { WebsubRepository, WebsubService } from '@/domain/modules/websub';
+import { SourcesRepository, SourcesService } from '@/domain/modules/sources';
+import { WebsubService } from '@/domain/modules/websub';
 import { LEASE_SECONDS } from '@/domain/modules/websub/model';
 import { LEASE_SECONDS as CODEC_LEASE_SECONDS } from '@/domain/scraping/codec';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
@@ -29,7 +30,7 @@ beforeEach(async () => {
   ))!.source_id;
   asked = [];
   status = 202;
-  websub = new WebsubService(new WebsubRepository(db), {
+  websub = new WebsubService(new SourcesService(new SourcesRepository(db)), {
     siteUrl: 'https://broadsheet.test',
     fetcher: async (url, init) => {
       asked.push({ url, init });

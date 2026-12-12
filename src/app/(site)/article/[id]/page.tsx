@@ -65,7 +65,7 @@ export default async function ArticlePage({
   const paragraphs = (article.body_text ?? '').split('\n\n').filter(Boolean);
   const date = dateline(article.published_at, article.edition);
   const sharedIds = user
-    ? await repo.reading.sharedArticleIds(user.id)
+    ? await repo.shares.sharedArticleIds(user.id)
     : new Set<number>();
   const shared = sharedIds.has(article.id);
 
