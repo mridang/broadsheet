@@ -7,7 +7,7 @@
  */
 
 import { rfc3339 } from '@/domain/api/feed-resource';
-import type { SharedStory } from '@/domain/shares';
+import type { SharedStory } from '@/domain/modules/shares';
 
 const PARSE_SHARER_IDS_PATTERN = /^[1-9]\d{0,14}$/u;
 

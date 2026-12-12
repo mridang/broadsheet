@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { sql } from 'drizzle-orm';
 
-import { ShareRepository } from '@/domain/shares';
+import { SharesRepository, SharesService } from '@/domain/modules/shares';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import {
@@ -1279,7 +1279,7 @@ describe('sharedArticleIds', () => {
       feed.source_id,
       '2026-10-20',
     );
-    await new ShareRepository(db).share(1, a!.id, null);
+    await new SharesService(new SharesRepository(db)).share(1, a!.id, null);
     expect(await repo.reading.sharedArticleIds(1)).toEqual(new Set([a!.id]));
     expect(await repo.reading.sharedArticleIds(2)).toEqual(new Set());
   });

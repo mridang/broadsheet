@@ -16,7 +16,7 @@ import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { isIssueDate } from '@/domain/issues';
 import type { Data } from '@/domain/services';
 import type { Section } from '@/domain/shapes';
-import type { SharedStory } from '@/domain/shares';
+import type { SharedStory } from '@/domain/modules/shares';
 
 /** A positive whole-number id. */
 export const id = (what: string) =>

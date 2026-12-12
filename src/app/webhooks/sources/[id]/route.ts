@@ -6,12 +6,12 @@
  * GET  /webhooks/sources/{id}?hub.mode&hub.topic&hub.challenge → 200 the challenge, 404 when the source does not want it
  *   POST /webhooks/sources/{id} (the feed, X-Hub-Signature)       → 202, 404 for a source with no subscription.
  *
- * The behaviour lives in `domain/websub` and `domain/scraping`.
+ * The behaviour lives in `domain/modules/websub` and `domain/scraping`.
  */
 
 import { getDatabase } from '@/domain/db/client';
 import { acceptPush } from '@/domain/scraping/index';
-import { verifyIntent } from '@/domain/websub';
+import { services } from '@/domain/services';
 import { runtime } from '@/lib/cloudflare';
 
 const SOURCE_ID_PATTERN = /^[1-9]\d{0,15}$/u;
@@ -42,8 +42,7 @@ export async function GET(request: Request, context: Context) {
   const challenge =
     id === undefined
       ? undefined
-      : await verifyIntent(
-          getDatabase(),
+      : await services().websub.verifyIntent(
           id,
           new URL(request.url).searchParams,
         );

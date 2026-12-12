@@ -1,8 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { matchesRule, regexProblem } from '@/domain/rules';
-import type { RuledStory } from '@/domain/rules';
-import type { NotificationRule } from '@/domain/modules/notifications';
+import { RulesService } from '@/domain/modules/rules';
+import type { Rule, RuledStory } from '@/domain/modules/rules';
+
+const rules = new RulesService();
 
 const story: RuledStory = {
   feed_id: 1,
@@ -16,22 +17,19 @@ const story: RuledStory = {
 };
 
 /** A rule matching every feed by title, with what a case changes. */
-const rule = (over: Partial<NotificationRule>): NotificationRule => ({
-  id: 1,
+const rule = (over: Partial<Rule>): Rule => ({
   kind: 'title',
   value: 'rust',
   is_regex: false,
   scope: 'all',
-  channels: ['web'],
-  created_at: null,
   ...over,
 });
 
-describe('regexProblem', () => {
+describe('RulesService.regexProblem', () => {
   it.each([String.raw`^rust \d`, 'rust|go', '[a-z]+ released'])(
     'accepts %s',
     (p) => {
-      expect(regexProblem(p)).toBeUndefined();
+      expect(rules.regexProblem(p)).toBeUndefined();
     },
   );
 
@@ -42,11 +40,11 @@ describe('regexProblem', () => {
     ['(', 'not a valid regular expression'],
     ['a'.repeat(201), 'too long'],
   ])('refuses %s', (p, problem) => {
-    expect(regexProblem(p)).toBe(problem);
+    expect(rules.regexProblem(p)).toBe(problem);
   });
 });
 
-describe('matchesRule', () => {
+describe('RulesService.matchesRule', () => {
   it.each([
     [{ kind: 'title', value: 'RUST' }, true],
     [{ kind: 'title', value: 'python' }, false],
@@ -63,7 +61,7 @@ describe('matchesRule', () => {
     [{ kind: 'prompt', value: 'Rust releases' }, false],
     [{ kind: 'title', value: '(a+)+', is_regex: true }, false],
   ] as const)('%j matches: %s', (over, yes) => {
-    expect(matchesRule(rule(over), story)).toBe(yes);
+    expect(rules.matchesRule(rule(over), story)).toBe(yes);
   });
 
   it.each([
@@ -72,23 +70,23 @@ describe('matchesRule', () => {
     [{ scope: 'section', section_id: 5 }, true],
     [{ scope: 'section', section_id: 6 }, false],
   ] as const)('in scope %j matches: %s', (over, yes) => {
-    expect(matchesRule(rule(over), story)).toBe(yes);
+    expect(rules.matchesRule(rule(over), story)).toBe(yes);
   });
 
   it('matches nothing on a story without the field', () => {
     const bare = { ...story, title: null, author: null };
     delete bare.tags;
-    expect(matchesRule(rule({ kind: 'title' }), bare)).toBe(false);
-    expect(matchesRule(rule({ kind: 'author', value: 'Ferris' }), bare)).toBe(
-      false,
-    );
-    expect(matchesRule(rule({ kind: 'tag', value: 'release' }), bare)).toBe(
-      false,
-    );
+    expect(rules.matchesRule(rule({ kind: 'title' }), bare)).toBe(false);
+    expect(
+      rules.matchesRule(rule({ kind: 'author', value: 'Ferris' }), bare),
+    ).toBe(false);
+    expect(
+      rules.matchesRule(rule({ kind: 'tag', value: 'release' }), bare),
+    ).toBe(false);
   });
 });
 
-describe('regexProblem repeated groups', () => {
+describe('RulesService.regexProblem repeated groups', () => {
   const REPEATED = new RegExp(
     [String.raw`\([^)]`, '*[+*}][^)]', String.raw`*\)\s`, '*[+*{?]'].join(''),
     'u',
@@ -112,7 +110,7 @@ describe('regexProblem repeated groups', () => {
     '(a+',
     'x)+(y*',
   ])('judges %s as the original pattern did', (pattern) => {
-    const problem = regexProblem(pattern);
+    const problem = rules.regexProblem(pattern);
     expect(problem === 'a repeated group may not itself repeat').toBe(
       REPEATED.test(pattern),
     );
@@ -120,7 +118,7 @@ describe('regexProblem repeated groups', () => {
 
   it('stays fast on many open brackets', () => {
     const started = Date.now();
-    regexProblem('('.repeat(200));
+    rules.regexProblem('('.repeat(200));
     expect(Date.now() - started).toBeLessThan(2000);
   });
 });

@@ -39,7 +39,6 @@ import {
   manifestUrl,
   pageIcons,
 } from '@/domain/scraping/icons';
-import { needsSubscription, subscribeToHub } from '@/domain/websub';
 import type { Data } from '@/domain/data';
 import type { IconFetcher } from '@/domain/scraping/icons';
 import type { Source } from '@/domain/shapes';
@@ -444,11 +443,12 @@ async function keepPushing(
   if (!source || !links.hub || !links.self) {
     return;
   }
-  if (!needsSubscription(source, links)) {
+  const websub = dataServices(db).websub;
+  if (!websub.needsSubscription(source, links)) {
     return;
   }
   try {
-    const accepted = await subscribeToHub(db, id, {
+    const accepted = await websub.subscribeToHub(id, {
       hub: links.hub,
       self: links.self,
     });

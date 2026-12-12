@@ -11,7 +11,6 @@ import {
 
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
-import { subscribeToHub } from '@/domain/websub';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
@@ -44,7 +43,10 @@ beforeEach(async () => {
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(new Response(null, { status: 202 }));
   jest.spyOn(console, 'log').mockImplementation(() => undefined);
-  await subscribeToHub(db, sourceId, { hub: 'https://hub.test/', self: TOPIC });
+  await repo.websub.subscribeToHub(sourceId, {
+    hub: 'https://hub.test/',
+    self: TOPIC,
+  });
 });
 
 afterEach(() => {

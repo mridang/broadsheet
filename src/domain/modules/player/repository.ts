@@ -1,38 +1,16 @@
 /**
  * @packageDocumentation
  *
- * Data access for listening, as NewsBlur's media player keeps it: one row per
- * person with their playback rate, the story being read and how far in, and
- * the stories queued next and already heard.
+ * The `players` table: reading a person's player, replacing it and clearing
+ * it. It reads and writes that table only, and a stored queue or history that
+ * is not a clean list of ids is read as empty rather than failing.
  */
 
 import { eq, sql } from 'drizzle-orm';
-
 import { players } from '@/domain/db/schema';
+import { EMPTY_PLAYER } from '@/domain/modules/player/model';
 import type { Database } from '@/domain/db/client';
-
-/** Where a person is in their listening. */
-export interface PlayerState {
-  /** How fast the voice reads, 1 being normal. */
-  readonly rate: number;
-  /** The story being read and how far in (a character offset), if any. */
-  readonly current: {
-    readonly article_id: number;
-    readonly position: number;
-  } | null;
-  /** The stories to read next, in order. */
-  readonly queue: readonly number[];
-  /** The stories already heard, newest first. */
-  readonly history: readonly number[];
-}
-
-/** The state of someone who has never listened. */
-export const EMPTY_PLAYER: PlayerState = {
-  rate: 1,
-  current: null,
-  queue: [],
-  history: [],
-};
+import type { PlayerState } from '@/domain/modules/player/model';
 
 /** A stored JSON array of ids, keeping only the whole numbers in it. */
 function idsOf(stored: string): number[] {
@@ -48,15 +26,11 @@ function idsOf(stored: string): number[] {
 
 /** Reads and writes each person's player. */
 export class PlayerRepository {
-  readonly #db: Database;
-
-  constructor(db: Database) {
-    this.#db = db;
-  }
+  constructor(readonly db: Database) {}
 
   /** The person's player, or the empty one when they never listened. */
   async get(userId: number): Promise<PlayerState> {
-    const [row] = await this.#db
+    const [row] = await this.db
       .select()
       .from(players)
       .where(eq(players.user_id, userId))
@@ -75,7 +49,7 @@ export class PlayerRepository {
     };
   }
 
-  /** Replace the person's player. */
+  /** Replace the person's player, creating it on the first save. */
   async put(userId: number, state: PlayerState): Promise<void> {
     const row = {
       rate: state.rate,
@@ -85,7 +59,7 @@ export class PlayerRepository {
       history: JSON.stringify(state.history),
       updated_at: sql`(datetime('now'))`,
     };
-    await this.#db
+    await this.db
       .insert(players)
       .values({ user_id: userId, ...row })
       .onConflictDoUpdate({ target: players.user_id, set: row });
@@ -93,7 +67,7 @@ export class PlayerRepository {
 
   /** Forget the person's player. True when there was one. */
   async clear(userId: number): Promise<boolean> {
-    const removed = await this.#db
+    const removed = await this.db
       .delete(players)
       .where(eq(players.user_id, userId))
       .returning({ id: players.user_id });

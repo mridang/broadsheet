@@ -16,10 +16,9 @@ import {
   parseSharerIds,
   shareResource,
 } from '@/app/_api/share-resource';
-import { dataServices } from '@/domain/services';
-import { ShareRepository } from '@/domain/shares';
+import { dataServices, services } from '@/domain/services';
 import { getDatabase } from '@/domain/db/client';
-import type { SharedStory } from '@/domain/shares';
+import type { SharedStory } from '@/domain/modules/shares';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /**
@@ -75,7 +74,7 @@ export function createSharesCollection(
         throw ApiError.badRequest('The query is not valid.', sharers.errors);
       }
       const { limit, after } = page;
-      const rows = await new ShareRepository(getDatabase()).list({
+      const rows = await services().shares.list({
         limit,
         ...(sharers.ids ? { userIds: sharers.ids } : {}),
         ...(after ? { before: Number(after.id) } : {}),
@@ -132,15 +131,14 @@ export function createShareItem(
         ) {
           return undefined;
         }
-        return new ShareRepository(db).share(caller.uid, id, input.comments);
+        return services().shares.share(caller.uid, id, input.comments);
       },
     })
     .on('DELETE', {
       handle: async ({ request, caller }) => {
         const id = parseFeedId(idOf(request));
         const removed =
-          id !== undefined &&
-          (await new ShareRepository(getDatabase()).unshare(caller.uid, id));
+          id !== undefined && (await services().shares.unshare(caller.uid, id));
         if (!removed) {
           throw ApiError.notFound('share');
         }

@@ -10,7 +10,6 @@ import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id, MAX_NOTE, shareResource } from '@/domain/mcp/tools/support';
 import { dataServices } from '@/domain/services';
-import { ShareRepository } from '@/domain/shares';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -46,7 +45,7 @@ export class ShareStoryTool extends JsonTool<'share_story', typeof SCHEMA> {
     if (!(await dataServices(db).models.feeds.getArticle(uid, article_id))) {
       throw new ToolFailureError('There is no such article.');
     }
-    const { story, created } = await new ShareRepository(db).share(
+    const { story, created } = await dataServices(db).shares.share(
       uid,
       article_id,
       comments?.trim() || null,

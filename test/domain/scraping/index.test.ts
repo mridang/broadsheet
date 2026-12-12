@@ -21,7 +21,6 @@ import {
   scrapeSource,
   withText,
 } from '@/domain/scraping/index';
-import { verifyIntent } from '@/domain/websub';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import { fixtureEnv } from '../fixtures';
@@ -428,8 +427,7 @@ describe('WebSub', () => {
   it('does not ask again while the lease has days to run', async () => {
     serveHub();
     await scrapeSource(db, env, { id: sourceId, url: 'https://a.test/f' });
-    await verifyIntent(
-      db,
+    await dataServices(db).websub.verifyIntent(
       sourceId,
       new URLSearchParams({
         'hub.mode': 'subscribe',

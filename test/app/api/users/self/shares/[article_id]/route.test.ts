@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
-import { ShareRepository } from '@/domain/shares';
+import { SharesRepository, SharesService } from '@/domain/modules/shares';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../../helpers/db/migrations';
 import {
@@ -86,7 +86,8 @@ const json = (body: string) => ({
   headers: { 'Content-Type': 'application/json' },
 });
 
-const shares = async () => new ShareRepository(db).list({ limit: 10 });
+const shares = async () =>
+  new SharesService(new SharesRepository(db)).list({ limit: 10 });
 describe('POST /api/users/self/shares/:article_id', () => {
   it('answers 201 with no body, sharing the story without a comment', async () => {
     const res = await call('POST', story);
@@ -151,7 +152,7 @@ describe('POST /api/users/self/shares/:article_id', () => {
 
 describe('DELETE /api/users/self/shares/:article_id', () => {
   beforeEach(async () => {
-    await new ShareRepository(db).share(7, story, null);
+    await new SharesService(new SharesRepository(db)).share(7, story, null);
   });
 
   it('answers 204 and the share is gone', async () => {

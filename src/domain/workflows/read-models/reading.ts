@@ -29,21 +29,14 @@ import {
   users,
   feedNotifications,
 } from '@/domain/db/schema';
+import { DiversityService, SMALL_FEED_SLOTS } from '@/domain/modules/diversity';
 import {
-  byRank,
-  decayWeight,
-  diversify,
-  domainOf,
   LIST_SIZE,
-  MAX_READ_SECONDS,
   MIN_FOLLOW_SCORE,
   MIN_PEOPLE,
   MIN_READ_SECONDS,
-  rank,
-  SMALL_FEED_SLOTS,
-  titleKey,
-  topicOf,
-} from '@/domain/trending';
+  TrendingService,
+} from '@/domain/modules/trending';
 import {
   PASSAGE_LENGTH,
   anyWordQuery,
@@ -51,6 +44,7 @@ import {
   collator,
   ftsMatch,
   ftsQuery,
+  MAX_READ_SECONDS,
   phrase,
   savedAnnotation,
   searchTerms,
@@ -86,6 +80,8 @@ import type { FeedActivity, ScrapedItem } from '@/domain/scraping/codec';
 export class ReadingReadModel {
   readonly db: Database;
   readonly feeds: FeedsReadModel;
+  readonly trending = new TrendingService();
+  readonly diversity = new DiversityService();
 
   constructor(db: Database) {
     this.db = db;
@@ -604,7 +600,7 @@ export class ReadingReadModel {
     const ranked = rows
       .flatMap((r) => {
         const seconds = r.seconds ? r.seconds.split(',').map(Number) : [];
-        const scored = rank(order, {
+        const scored = this.trending.rank(order, {
           id: r.article.id,
           seconds,
           savers: r.savers,
@@ -612,22 +608,22 @@ export class ReadingReadModel {
         });
         return scored ? [scored] : [];
       })
-      .toSorted(byRank)
+      .toSorted((a, b) => this.trending.byRank(a, b))
       .slice(0, LIST_SIZE[order]);
     const candidates = ranked.map((scored) => {
       const r = byId.get(scored.id)!;
       return {
         ...scored,
         source: r.article.source_id,
-        domain: domainOf(r.site || r.feed),
-        publisher: titleKey(r.publisher ?? ''),
-        topic: topicOf(r.article.title ?? ''),
+        domain: this.trending.domainOf(r.site || r.feed),
+        publisher: this.trending.titleKey(r.publisher ?? ''),
+        topic: this.trending.topicOf(r.article.title ?? ''),
         cluster: r.article.cluster_id,
-        title: titleKey(r.article.title ?? ''),
+        title: this.trending.titleKey(r.article.title ?? ''),
         followers: r.followers,
       };
     });
-    const diversified = diversify(
+    const diversified = this.diversity.diversify(
       candidates,
       order === 'good_reads' ? SMALL_FEED_SLOTS : 0,
     );
@@ -687,7 +683,7 @@ export class ReadingReadModel {
             group.reduce(
               (sum, row) =>
                 sum +
-                decayWeight(
+                this.trending.decayWeight(
                   days,
                   Math.max(
                     0,

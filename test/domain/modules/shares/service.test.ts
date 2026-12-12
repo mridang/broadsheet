@@ -2,16 +2,18 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
-import { ShareRepository } from '@/domain/shares';
-import { APP_MIGRATIONS } from '../helpers/db/migrations';
-import { sqliteD1 } from '../helpers/db/sqlite-d1';
+import { SharesRepository, SharesService } from '@/domain/modules/shares';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import type { Database } from '@/domain/db/client';
 
 let db: Database;
+let shares: SharesService;
 let articleId: number;
 
 beforeEach(async () => {
   db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
+  shares = new SharesService(new SharesRepository(db));
   const repo = dataServices(db);
   await repo.identity.upsertUser({ sub: 'g1', email: 'a@b.com', name: 'A' });
   await repo.identity.upsertUser({ sub: 'g2', email: 'c@d.com' });
@@ -32,13 +34,9 @@ beforeEach(async () => {
   articleId = found[0]!.id;
 });
 
-describe('ShareRepository', () => {
+describe('SharesService', () => {
   it('shares a story with the sharer’s name', async () => {
-    const { story, created } = await new ShareRepository(db).share(
-      1,
-      articleId,
-      'Good',
-    );
+    const { story, created } = await shares.share(1, articleId, 'Good');
     expect([
       created,
       story.comments,
@@ -48,14 +46,12 @@ describe('ShareRepository', () => {
   });
 
   it('replaces the comment of an earlier share', async () => {
-    const shares = new ShareRepository(db);
     await shares.share(1, articleId, 'First');
     const again = await shares.share(1, articleId, null);
     expect([again.created, again.story.comments]).toEqual([false, null]);
   });
 
   it('lists shares newest first, everyone’s or chosen people’s', async () => {
-    const shares = new ShareRepository(db);
     await shares.share(1, articleId, null);
     await shares.share(2, articleId, null);
     const everyone = await shares.list({ limit: 10 });
@@ -67,7 +63,6 @@ describe('ShareRepository', () => {
   });
 
   it('pages with before, asking for one more than the limit', async () => {
-    const shares = new ShareRepository(db);
     await shares.share(1, articleId, null);
     const second = await shares.share(2, articleId, null);
     const firstPage = await shares.list({ limit: 1 });
@@ -76,7 +71,6 @@ describe('ShareRepository', () => {
   });
 
   it('unshares, once', async () => {
-    const shares = new ShareRepository(db);
     await shares.share(1, articleId, null);
     expect([
       await shares.unshare(1, articleId),

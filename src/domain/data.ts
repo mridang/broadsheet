@@ -33,7 +33,11 @@ import {
 import { TopicsService } from '@/domain/modules/topics';
 import { DiscoverService } from '@/domain/modules/discover';
 import { PodcastsService } from '@/domain/modules/podcasts';
-import { BrandService } from '@/domain/modules/brand';
+import { BrandService, SITE_URL } from '@/domain/modules/brand';
+import { RulesService } from '@/domain/modules/rules';
+import { PlayerRepository, PlayerService } from '@/domain/modules/player';
+import { SharesRepository, SharesService } from '@/domain/modules/shares';
+import { WebsubRepository, WebsubService } from '@/domain/modules/websub';
 import { FeedsReadModel, ReadingReadModel } from '@/domain/workflows';
 import type { Database } from '@/domain/db/client';
 
@@ -54,6 +58,10 @@ export interface Data {
   readonly discover: DiscoverService;
   readonly podcasts: PodcastsService;
   readonly brand: BrandService;
+  readonly rules: RulesService;
+  readonly player: PlayerService;
+  readonly shares: SharesService;
+  readonly websub: WebsubService;
   /** Reads that join the tables of more than one module (see `AGENTS.md`). */
   readonly models: {
     readonly feeds: FeedsReadModel;
@@ -84,6 +92,13 @@ export function dataServices(db: Database): Data {
     discover: new DiscoverService(),
     podcasts: new PodcastsService(),
     brand: new BrandService(),
+    rules: new RulesService(),
+    player: new PlayerService(new PlayerRepository(db)),
+    shares: new SharesService(new SharesRepository(db)),
+    websub: new WebsubService(new WebsubRepository(db), {
+      siteUrl: SITE_URL,
+      fetcher: async (url, init) => fetch(url, init),
+    }),
     models: {
       feeds: new FeedsReadModel(db),
       reading: new ReadingReadModel(db),

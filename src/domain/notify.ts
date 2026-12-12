@@ -18,7 +18,7 @@ import { storyEmail } from '@/domain/api/emails';
 import { OutboundRepository } from '@/domain/outbound';
 import { verdict } from '@/domain/render/tiers';
 import { askPrompt, PROMPT_BATCH } from '@/domain/prompts';
-import { inScope, matchesRule } from '@/domain/rules';
+import { RulesService } from '@/domain/modules/rules';
 import { budget } from '@/domain/api/usage';
 import { dataServices } from '@/domain/services';
 import { runtime } from '@/lib/cloudflare';
@@ -484,12 +484,13 @@ export async function notifyNewStories(
     userId,
     edition,
   );
+  const matcher = new RulesService();
   return rules.reduce<Promise<StoryNotifications>>(async (previous, rule) => {
     const current = await previous;
     const matched =
       rule.kind === 'prompt'
         ? await promptMatches(env, repo, userId, rule, followed)
-        : followed.filter((story) => matchesRule(rule, story));
+        : followed.filter((story) => matcher.matchesRule(rule, story));
     return matched
       .slice(0, STORIES_PER_FEED)
       .reduce<Promise<StoryNotifications>>(
@@ -519,7 +520,7 @@ export async function promptMatches(
     return [];
   }
   const candidates = followed
-    .filter((story) => inScope(rule, story))
+    .filter((story) => new RulesService().inScope(rule, story))
     .slice(0, PROMPT_BATCH);
   const quota = await budget(repo, userId, 'classifier');
   const { matched } = await candidates.reduce<
