@@ -5,13 +5,13 @@
  * sends, and checking the body a client posts to train the paper.
  */
 
+import { RulesService } from '@/domain/modules/rules';
 import {
   MAX_NAME_LENGTH,
   parseFeedId,
   rfc3339,
 } from '@/domain/api/feed-resource';
 import { isMember } from '@/domain/members';
-import { services } from '@/domain/services';
 import type { Classifier, ClassifierInput } from '@/domain/shapes';
 
 /**
@@ -118,7 +118,7 @@ export function parseClassifierInput(
   const regexFine = !badRegex && !badRegexKind;
   const problem =
     regexFine && regex && typeof value === 'string'
-      ? services().rules.regexProblem(text)
+      ? new RulesService().regexProblem(text)
       : undefined;
   const scope = (key: 'feed_id' | 'section_id'): number | undefined => {
     const raw = body[key];
