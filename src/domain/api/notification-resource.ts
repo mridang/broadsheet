@@ -15,7 +15,7 @@ import {
   REGEX_KINDS,
   RULE_KINDS,
   RULE_SCOPES,
-} from '@/domain/notifications';
+} from '@/domain/modules/notifications';
 import type {
   NotificationRule,
   NotificationRuleInput,
@@ -24,7 +24,7 @@ import type {
   NotificationChannel,
   NotificationFilter,
   NotificationSetting,
-} from '@/domain/notifications';
+} from '@/domain/modules/notifications';
 import type { Checked } from '@/domain/api/outbound-resource';
 
 /** A feed's notifications as the API shows them. */

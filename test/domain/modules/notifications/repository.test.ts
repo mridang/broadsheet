@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { NotificationRepository } from '@/domain/notifications';
+import { NotificationsRepository } from '@/domain/modules/notifications';
 import { dataServices } from '@/domain/services';
-import { APP_MIGRATIONS } from '../helpers/db/migrations';
-import { expectIndexed, recordedDatabase } from '../helpers/db/plan';
-import { sqliteD1 } from '../helpers/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { expectIndexed, recordedDatabase } from '../../../helpers/db/plan';
+import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 
@@ -13,13 +13,13 @@ const THE_PLANS_OF_THE_PATTERN = /LIST SUBQUERY/u;
 
 let db: Database;
 let raw: ReturnType<typeof sqliteD1>['raw'];
-let repo: NotificationRepository;
+let repo: NotificationsRepository;
 
 beforeEach(() => {
   const made = sqliteD1(...APP_MIGRATIONS);
   raw = made.raw;
   db = createDatabase(made.d1);
-  repo = new NotificationRepository(db);
+  repo = new NotificationsRepository(db);
 });
 
 const story = (url: string): ScrapedItem => ({
@@ -265,7 +265,7 @@ describe('noteSeen and lastSeen', () => {
 describe('the plans of the notification queries', () => {
   it('counts the last day’s emails through the partial index of emailed deliveries', async () => {
     const recorded = recordedDatabase();
-    await new NotificationRepository(recorded.db).emailsToday(1);
+    await new NotificationsRepository(recorded.db).emailsToday(1);
     expectIndexed(recorded.planOf('"notification_deliveries"'), [
       'idx_notification_deliveries_emailed',
     ]);
@@ -273,26 +273,26 @@ describe('the plans of the notification queries', () => {
 
   it('counts the last day’s story emails through the user and time index', async () => {
     const recorded = recordedDatabase();
-    await new NotificationRepository(recorded.db).storyEmailsToday(1);
+    await new NotificationsRepository(recorded.db).storyEmailsToday(1);
     expectIndexed(recorded.planOf('"story_emails"'), ['idx_story_emails_user']);
   });
 
   it.each([
     [
       'undeliveredStories',
-      async (notifications: NotificationRepository) =>
+      async (notifications: NotificationsRepository) =>
         notifications.undeliveredStories(1, 1, '2026-10-02'),
     ],
     [
       'undeliveredFollowedStories',
-      async (notifications: NotificationRepository) =>
+      async (notifications: NotificationsRepository) =>
         notifications.undeliveredFollowedStories(1, '2026-10-02'),
     ],
   ])(
     'probes the deliveries of one story at a time in %s, not the whole list',
     async (_name, run) => {
       const recorded = recordedDatabase();
-      await run(new NotificationRepository(recorded.db));
+      await run(new NotificationsRepository(recorded.db));
       const plan = recorded.planOf('"articles"');
       expect(plan).toContain('sqlite_autoindex_notification_deliveries_1');
       expect(plan).toContain('CORRELATED SCALAR SUBQUERY');

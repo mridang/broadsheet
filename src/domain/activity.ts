@@ -8,7 +8,7 @@
  */
 
 import { getDatabase } from '@/domain/db/client';
-import { NotificationRepository } from '@/domain/notifications';
+import { dataServices } from '@/domain/data';
 import { runtime } from '@/lib/cloudflare';
 import type { Database } from '@/domain/db/client';
 
@@ -33,7 +33,7 @@ export async function noteActivity(
   }
   // eslint-disable-next-line functional/immutable-data -- the per-isolate memo of who was noted today is the point of this module
   noted.set(userId, day);
-  await new NotificationRepository(db).noteSeen(userId, day);
+  await dataServices(db).notifications.noteSeen(userId, day);
   return true;
 }
 

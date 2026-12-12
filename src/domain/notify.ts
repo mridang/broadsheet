@@ -15,7 +15,6 @@
 import { BRAND_NAME, BRAND_SHORT_NAME, BRAND_URL } from '@/app/_brand';
 import { getDatabase } from '@/domain/db/client';
 import { storyEmail } from '@/domain/api/emails';
-import { NotificationRepository } from '@/domain/notifications';
 import { OutboundRepository } from '@/domain/outbound';
 import { verdict } from '@/domain/render/tiers';
 import { askPrompt, PROMPT_BATCH } from '@/domain/prompts';
@@ -46,8 +45,9 @@ import type {
   NotifiableStory,
   NotificationRule,
   NotificationChannel,
+  NotificationsService,
   NotificationFilter,
-} from '@/domain/notifications';
+} from '@/domain/modules/notifications';
 import type { EmailEnvironment } from '@/domain/api/emails';
 import type { Database } from '@/domain/db/client';
 
@@ -327,7 +327,7 @@ interface Delivery {
   readonly db: Database;
   readonly userId: number;
   readonly user: Pick<User, 'id' | 'email'> | undefined;
-  readonly notifications: NotificationRepository;
+  readonly notifications: NotificationsService;
   readonly outbound: OutboundRepository;
   readonly fetcher: SafeFetcher | undefined;
 }
@@ -425,7 +425,7 @@ export async function notifyNewStories(
     emailed: 0,
     hooked: 0,
   };
-  const notifications = new NotificationRepository(db);
+  const notifications = dataServices(db).notifications;
   const [settings, rules] = await Promise.all([
     notifications.feedNotifications(userId),
     notifications.rules(userId),
@@ -565,7 +565,7 @@ export async function promptMatches(
  */
 async function emailNotification(
   env: EmailEnvironment,
-  notifications: NotificationRepository,
+  notifications: NotificationsService,
   user: Pick<User, 'id' | 'email'>,
   feedTitle: string,
   story: NotifiableStory,

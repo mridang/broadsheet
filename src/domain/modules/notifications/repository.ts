@@ -22,96 +22,22 @@ import {
 } from '@/domain/db/schema';
 import { isMember } from '@/domain/members';
 import { notMuted } from '@/domain/muted';
+import {
+  NOTIFICATION_CHANNELS,
+  RULE_KINDS,
+  RULE_SCOPES,
+} from '@/domain/modules/notifications/model';
+import type {
+  FeedNotification,
+  FollowedStory,
+  NotifiableStory,
+  NotificationChannel,
+  NotificationFilter,
+  NotificationRule,
+  NotificationRuleInput,
+  NotificationSetting,
+} from '@/domain/modules/notifications/model';
 import type { Database } from '@/domain/db/client';
-
-/** How a feed may notify: a web push, an email, or a webhook `story` event. */
-export const NOTIFICATION_CHANNELS = ['web', 'email', 'webhook'] as const;
-
-/** One way of being notified. */
-export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
-
-/** Which new stories notify: any not disliked (unread), or only liked ones (focus). */
-export const NOTIFICATION_FILTERS = ['unread', 'focus'] as const;
-
-/** One notification filter. */
-export type NotificationFilter = (typeof NOTIFICATION_FILTERS)[number];
-
-/** What a person chose for one feed. */
-export interface NotificationSetting {
-  readonly filter: NotificationFilter;
-  readonly channels: readonly NotificationChannel[];
-}
-
-/** A feed that notifies, with what the delivery needs to know about it. */
-export interface FeedNotification extends NotificationSetting {
-  readonly feed_id: number;
-  readonly source_id: number;
-  readonly feed_title: string;
-}
-
-/** A new story a notification may be about. */
-export interface NotifiableStory {
-  readonly id: number;
-  readonly title: string | null;
-  readonly url: string;
-  readonly source: string | null;
-  readonly summary: string | null;
-}
-
-/**
- * What a notification rule matches on, as NewsBlur's classifier notifications
- * do; `prompt` asks Workers AI whether the story matches the reader's words.
- */
-export const RULE_KINDS = [
-  'title',
-  'author',
-  'tag',
-  'text',
-  'url',
-  'prompt',
-] as const;
-
-/** One kind of rule. */
-export type RuleKind = (typeof RULE_KINDS)[number];
-
-/** The kinds a rule may match with a regular expression. */
-export const REGEX_KINDS: readonly RuleKind[] = [
-  'title',
-  'author',
-  'text',
-  'url',
-];
-
-/** Where a rule looks: one feed, one section, or every feed. */
-export const RULE_SCOPES = ['feed', 'section', 'all'] as const;
-
-/** One rule scope. */
-export type RuleScope = (typeof RULE_SCOPES)[number];
-
-/** What a new rule is. */
-export interface NotificationRuleInput {
-  readonly kind: RuleKind;
-  readonly value: string;
-  readonly is_regex: boolean;
-  readonly scope: RuleScope;
-  readonly feed_id?: number;
-  readonly section_id?: number;
-  readonly channels: readonly NotificationChannel[];
-}
-
-/** A stored rule. */
-export interface NotificationRule extends NotificationRuleInput {
-  readonly id: number;
-  readonly created_at: string | null;
-}
-
-/** A new story from any followed feed, with what rules match on. */
-export interface FollowedStory extends NotifiableStory {
-  readonly feed_id: number;
-  readonly section_id: number | null;
-  readonly feed_title: string;
-  readonly body_text: string | null;
-}
 
 /** The channels stored for a setting, keeping only the ones we know. */
 function channelsOf(stored: string): NotificationChannel[] {
@@ -146,13 +72,18 @@ function ruleOf(row: typeof notificationRules.$inferSelect): NotificationRule {
   };
 }
 
-/** Queries over the notification tables. */
-export class NotificationRepository {
-  readonly #db: Database;
+/**
+ * The article is none the person was told about. Probed for each candidate
+ * through the key (user_id, article_id); `NOT IN (select ...)` listed every
+ * delivery they ever had before comparing the first story.
+ */
+function notDelivered(userId: number) {
+  return sql`not exists (select 1 from ${notificationDeliveries} as told where told.user_id = ${userId} and told.article_id = ${articles.id})`;
+}
 
-  constructor(db: Database) {
-    this.#db = db;
-  }
+/** Queries over the notification tables. */
+export class NotificationsRepository {
+  constructor(readonly db: Database) {}
 
   /**
    * Set how one of the person's feeds notifies them. Undefined when the feed
@@ -163,7 +94,7 @@ export class NotificationRepository {
     feedId: number,
     setting: NotificationSetting,
   ): Promise<{ created: boolean } | undefined> {
-    const [feed] = await this.#db
+    const [feed] = await this.db
       .select({ id: subscriptions.id })
       .from(subscriptions)
       .where(
@@ -173,7 +104,7 @@ export class NotificationRepository {
     if (!feed) {
       return undefined;
     }
-    const [before] = await this.#db
+    const [before] = await this.db
       .select({ id: feedNotifications.subscription_id })
       .from(feedNotifications)
       .where(
@@ -187,7 +118,7 @@ export class NotificationRepository {
       filter: setting.filter,
       channels: JSON.stringify(setting.channels),
     };
-    await this.#db
+    await this.db
       .insert(feedNotifications)
       .values({ user_id: userId, subscription_id: feedId, ...values })
       .onConflictDoUpdate({
@@ -202,7 +133,7 @@ export class NotificationRepository {
     userId: number,
     feedId: number,
   ): Promise<boolean> {
-    const removed = await this.#db
+    const removed = await this.db
       .delete(feedNotifications)
       .where(
         and(
@@ -216,7 +147,7 @@ export class NotificationRepository {
 
   /** The person's notifying feeds that they still follow and have not muted. */
   async feedNotifications(userId: number): Promise<FeedNotification[]> {
-    const rows = await this.#db
+    const rows = await this.db
       .select({
         feed_id: subscriptions.id,
         source_id: subscriptions.source_id,
@@ -245,20 +176,11 @@ export class NotificationRepository {
 
   /** Everyone who has a feed that notifies. */
   async notifiedUserIds(): Promise<number[]> {
-    const rows = await this.#db
+    const rows = await this.db
       .selectDistinct({ id: feedNotifications.user_id })
       .from(feedNotifications)
       .orderBy(feedNotifications.user_id);
     return rows.map((r) => r.id);
-  }
-
-  /**
-   * The article is none the person was told about. Probed for each candidate
-   * through the key (user_id, article_id); `NOT IN (select ...)` listed every
-   * delivery they ever had before comparing the first story.
-   */
-  #notDelivered(userId: number) {
-    return sql`not exists (select 1 from ${notificationDeliveries} as told where told.user_id = ${userId} and told.article_id = ${articles.id})`;
   }
 
   /**
@@ -270,7 +192,7 @@ export class NotificationRepository {
     sourceId: number,
     edition: string,
   ): Promise<NotifiableStory[]> {
-    return this.#db
+    return this.db
       .select({
         id: articles.id,
         title: articles.title,
@@ -283,7 +205,7 @@ export class NotificationRepository {
         and(
           eq(articles.source_id, sourceId),
           eq(articles.edition, edition),
-          this.#notDelivered(userId),
+          notDelivered(userId),
         ),
       )
       .orderBy(desc(articles.published_at), desc(articles.id));
@@ -294,7 +216,7 @@ export class NotificationRepository {
    * was claimed already.
    */
   async claimDelivery(userId: number, articleId: number): Promise<boolean> {
-    const added = await this.#db
+    const added = await this.db
       .insert(notificationDeliveries)
       .values({ user_id: userId, article_id: articleId })
       .onConflictDoNothing()
@@ -304,7 +226,7 @@ export class NotificationRepository {
 
   /** Note that a claimed story went to the person by email. */
   async markEmailed(userId: number, articleId: number): Promise<void> {
-    await this.#db
+    await this.db
       .update(notificationDeliveries)
       .set({ emailed: 1 })
       .where(
@@ -317,7 +239,7 @@ export class NotificationRepository {
 
   /** How many notification emails the person got in the last day. */
   async emailsToday(userId: number): Promise<number> {
-    const [row] = await this.#db
+    const [row] = await this.db
       .select({ n: sql<number>`count(*)` })
       .from(notificationDeliveries)
       .where(
@@ -336,7 +258,7 @@ export class NotificationRepository {
     articleId: number,
     recipients: number,
   ): Promise<void> {
-    await this.#db
+    await this.db
       .insert(storyEmails)
       .values({ user_id: userId, article_id: articleId, recipients })
       .run();
@@ -344,7 +266,7 @@ export class NotificationRepository {
 
   /** How many stories the person emailed to others in the last day. */
   async storyEmailsToday(userId: number): Promise<number> {
-    const [row] = await this.#db
+    const [row] = await this.db
       .select({ n: sql<number>`count(*)` })
       .from(storyEmails)
       .where(
@@ -365,7 +287,7 @@ export class NotificationRepository {
     input: NotificationRuleInput,
   ): Promise<NotificationRule | undefined> {
     if (input.feed_id !== undefined) {
-      const [feed] = await this.#db
+      const [feed] = await this.db
         .select({ id: subscriptions.id })
         .from(subscriptions)
         .where(
@@ -380,7 +302,7 @@ export class NotificationRepository {
       }
     }
     if (input.section_id !== undefined) {
-      const [section] = await this.#db
+      const [section] = await this.db
         .select({ id: sections.id })
         .from(sections)
         .where(
@@ -391,7 +313,7 @@ export class NotificationRepository {
         return undefined;
       }
     }
-    const [row] = await this.#db
+    const [row] = await this.db
       .insert(notificationRules)
       .values({
         user_id: userId,
@@ -409,7 +331,7 @@ export class NotificationRepository {
 
   /** Remove one of the person's rules. True when they had it. */
   async removeRule(userId: number, id: number): Promise<boolean> {
-    const removed = await this.#db
+    const removed = await this.db
       .delete(notificationRules)
       .where(
         and(
@@ -423,7 +345,7 @@ export class NotificationRepository {
 
   /** The person's rules, oldest first. */
   async rules(userId: number): Promise<NotificationRule[]> {
-    const rows = await this.#db
+    const rows = await this.db
       .select()
       .from(notificationRules)
       .where(eq(notificationRules.user_id, userId))
@@ -433,7 +355,7 @@ export class NotificationRepository {
 
   /** Everyone with a rule. */
   async ruleUserIds(): Promise<number[]> {
-    const rows = await this.#db
+    const rows = await this.db
       .selectDistinct({ id: notificationRules.user_id })
       .from(notificationRules)
       .orderBy(notificationRules.user_id);
@@ -448,7 +370,7 @@ export class NotificationRepository {
     userId: number,
     edition: string,
   ): Promise<FollowedStory[]> {
-    const rows = await this.#db
+    const rows = await this.db
       .select({
         id: articles.id,
         title: articles.title,
@@ -470,7 +392,7 @@ export class NotificationRepository {
           eq(subscriptions.user_id, userId),
           eq(subscriptions.muted, 0),
           eq(articles.edition, edition),
-          this.#notDelivered(userId),
+          notDelivered(userId),
         ),
       )
       .orderBy(desc(articles.published_at), desc(articles.id));
@@ -482,7 +404,7 @@ export class NotificationRepository {
 
   /** Note that the person used the app on `day` (YYYY-MM-DD). */
   async noteSeen(userId: number, day: string): Promise<void> {
-    await this.#db
+    await this.db
       .insert(userActivity)
       .values({ user_id: userId, last_seen_on: day })
       .onConflictDoUpdate({
@@ -493,7 +415,7 @@ export class NotificationRepository {
 
   /** The day the person last used the app, or undefined when never noted. */
   async lastSeen(userId: number): Promise<string | undefined> {
-    const [row] = await this.#db
+    const [row] = await this.db
       .select({ day: userActivity.last_seen_on })
       .from(userActivity)
       .where(eq(userActivity.user_id, userId))

@@ -26,6 +26,10 @@ import {
   AssistantRepository,
   AssistantService,
 } from '@/domain/modules/assistant';
+import {
+  NotificationsRepository,
+  NotificationsService,
+} from '@/domain/modules/notifications';
 import { FeedsReadModel, ReadingReadModel } from '@/domain/workflows';
 import type { Database } from '@/domain/db/client';
 
@@ -41,6 +45,7 @@ export interface Data {
   readonly filters: FiltersService;
   readonly editions: EditionsService;
   readonly assistant: AssistantService;
+  readonly notifications: NotificationsService;
   /** Reads that join the tables of more than one module (see `AGENTS.md`). */
   readonly models: {
     readonly feeds: FeedsReadModel;
@@ -66,6 +71,7 @@ export function dataServices(db: Database): Data {
     filters: new FiltersService(new FiltersRepository(db)),
     editions: new EditionsService(new EditionsRepository(db)),
     assistant: new AssistantService(new AssistantRepository(db)),
+    notifications: new NotificationsService(new NotificationsRepository(db)),
     models: {
       feeds: new FeedsReadModel(db),
       reading: new ReadingReadModel(db),

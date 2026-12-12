@@ -16,11 +16,11 @@ import {
   parseNotificationRuleInput,
 } from '@/domain/api/notification-resource';
 import { getDatabase } from '@/domain/db/client';
-import { NotificationRepository } from '@/domain/notifications';
+import { dataServices } from '@/domain/data';
 import type {
   NotificationRule,
   NotificationSetting,
-} from '@/domain/notifications';
+} from '@/domain/modules/notifications';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** What a PUT came to: the feed and its setting. */
@@ -62,9 +62,9 @@ export function createNotificationItem(
         if (feedId === undefined) {
           return undefined;
         }
-        const stored = await new NotificationRepository(
+        const stored = await dataServices(
           getDatabase(),
-        ).setFeedNotification(caller, feedId, setting);
+        ).notifications.setFeedNotification(caller, feedId, setting);
         if (!stored) {
           return undefined;
         }
@@ -81,9 +81,9 @@ export function createNotificationItem(
         const feedId = parseFeedId(idOf(request));
         if (
           feedId === undefined ||
-          !(await new NotificationRepository(
+          !(await dataServices(
             getDatabase(),
-          ).removeFeedNotification(caller, feedId))
+          ).notifications.removeFeedNotification(caller, feedId))
         ) {
           throw ApiError.notFound('notification');
         }
@@ -114,7 +114,7 @@ export function createNotificationRules(
       invalid: 'The notification rule is not valid.',
     },
     handle: async ({ input, caller }) => {
-      const rule = await new NotificationRepository(getDatabase()).addRule(
+      const rule = await dataServices(getDatabase()).notifications.addRule(
         caller,
         input,
       );
@@ -151,7 +151,7 @@ export function createNotificationRuleItem(
       const id = parseFeedId(idOf(request));
       if (
         id === undefined ||
-        !(await new NotificationRepository(getDatabase()).removeRule(
+        !(await dataServices(getDatabase()).notifications.removeRule(
           caller,
           id,
         ))

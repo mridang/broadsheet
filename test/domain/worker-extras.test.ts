@@ -45,6 +45,10 @@ jest.unstable_mockModule('@/domain/services', () => ({
       },
     },
     subscriptions: { readerIds: async () => [7, 8] },
+    notifications: {
+      notifiedUserIds: async () => [7],
+      ruleUserIds: async () => [7, 9],
+    },
     preferences: {
       all: async () => new Map([[8, { briefing_enabled: false }]]),
     },
@@ -233,14 +237,6 @@ jest.unstable_mockModule('@/domain/auth/purge', () => ({
     if (purgeFails) {
       throw new Error('database down');
     }
-  },
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/notifications is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/notifications', () => ({
-  NotificationRepository: class {
-    notifiedUserIds = async () => [7];
-    ruleUserIds = async () => [7, 9];
   },
 }));
 

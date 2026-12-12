@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { matchesRule, regexProblem } from '@/domain/rules';
 import type { RuledStory } from '@/domain/rules';
-import type { NotificationRule } from '@/domain/notifications';
+import type { NotificationRule } from '@/domain/modules/notifications';
 
 const story: RuledStory = {
   feed_id: 1,
