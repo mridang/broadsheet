@@ -33,13 +33,14 @@ export async function readCopies(
   if (!prefs.cluster_mark_read) {
     return;
   }
-  // eslint-disable-next-line functional/no-loop-statements -- each story's copies are read in order, one await after another
-  for (const id of ids) {
-    // eslint-disable-next-line functional/no-loop-statements -- each copy is marked read in order, one await after another
-    for (const sibling of await repo.models.feeds.clusterSiblingIds(uid, id)) {
+  await ids.reduce(async (previous, id) => {
+    await previous;
+    const siblings = await repo.models.feeds.clusterSiblingIds(uid, id);
+    await siblings.reduce(async (done, sibling) => {
+      await done;
       await repo.models.reading.markRead(uid, sibling);
-    }
-  }
+    }, Promise.resolve());
+  }, Promise.resolve());
 }
 
 /** A read as the API shows it. */

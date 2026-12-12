@@ -46,11 +46,10 @@ export class SubscriptionsRepository {
    * there were to remove.
    */
   async removeFeeds(userId: number, ids: readonly number[]): Promise<number> {
-    return [...new Set(ids)].reduce(
-      async (count, id) =>
-        (await count) + ((await this.removeFeed(userId, id)) ? 1 : 0),
-      Promise.resolve(0),
-    );
+    return [...new Set(ids)].reduce(async (previous, id) => {
+      const removed = await previous;
+      return (await this.removeFeed(userId, id)) ? removed + 1 : removed;
+    }, Promise.resolve(0));
   }
 
   /**

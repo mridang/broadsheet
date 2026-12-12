@@ -87,23 +87,23 @@ export class ArticlesRepository {
         .delete(clusters)
         .where(and(gte(clusters.edition, from), lte(clusters.edition, to))),
     ]);
-    // eslint-disable-next-line functional/no-loop-statements -- each cluster is inserted and then its members are pointed at it, one cluster after another
-    for (const group of groups) {
+    await groups.reduce(async (previous, group) => {
+      await previous;
       const [cluster] = await this.db
         .insert(clusters)
         .values({ edition: to })
         .returning({ id: clusters.id });
       if (!cluster) {
-        continue;
+        return;
       }
-      // eslint-disable-next-line functional/no-loop-statements -- the members are updated chunk by chunk, so the awaits must run in order
-      for (const ids of chunks.cut(group, IN_CHUNK)) {
+      await chunks.cut(group, IN_CHUNK).reduce(async (done, ids) => {
+        await done;
         await this.db
           .update(articles)
           .set({ cluster_id: cluster.id })
           .where(inArray(articles.id, ids));
-      }
-    }
+      }, Promise.resolve());
+    }, Promise.resolve());
   }
 
   /**

@@ -136,8 +136,12 @@ export async function firstWorkingIcon(
   candidates: readonly string[],
   fetcher: IconFetcher,
 ): Promise<string> {
-  // eslint-disable-next-line functional/no-loop-statements -- the candidates are tried one at a time, in order, and the first that works ends the search
-  for (const url of candidates.slice(0, MAX_TRIES)) {
+  const tried = candidates.slice(0, MAX_TRIES);
+  const from = async (at: number): Promise<string> => {
+    const url = tried[at];
+    if (url === undefined) {
+      return '';
+    }
     try {
       const response = await fetcher(url);
       const type = response.headers.get('content-type') ?? '';
@@ -152,8 +156,9 @@ export async function firstWorkingIcon(
     } catch {
       // an address that does not answer is not an icon
     }
-  }
-  return '';
+    return from(at + 1);
+  };
+  return from(0);
 }
 
 /** The `WxH` pairs of a sizes attribute, left to right, none sharing a digit run. */

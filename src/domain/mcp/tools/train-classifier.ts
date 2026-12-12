@@ -98,13 +98,11 @@ export class TrainClassifierTool extends JsonTool<
       throw new ToolFailureError('Send something to train.');
     }
     const inputs = wanted.map((w) => checked(parseClassifierInput(w)).input);
-    const trained = [];
-    // eslint-disable-next-line functional/no-loop-statements -- classifiers are added one after another, in order
-    for (const one of inputs) {
+    const trained = await inputs.reduce(async (previous, one) => {
+      const soFar = await previous;
       const added = await repo.filters.addClassifier(uid, one);
-      // eslint-disable-next-line functional/immutable-data -- collects the classifiers as they are added
-      trained.push(added.classifier);
-    }
+      return [...soFar, added.classifier];
+    }, Promise.resolve<Awaited<ReturnType<typeof repo.filters.addClassifier>>['classifier'][]>([]));
     return { classifiers: trained.map((c) => classifierResource(c)) };
   }
 }
