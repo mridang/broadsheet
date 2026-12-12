@@ -272,16 +272,14 @@ export class FeedsReadModel {
     ids: readonly number[],
     sectionId: number | null,
   ): Promise<number> {
-    // eslint-disable-next-line functional/no-let -- counts as each feed is moved in turn
-    let moved = 0;
-    // eslint-disable-next-line functional/no-loop-statements -- each feed is looked up and then moved before the next, so the awaits must run in order
-    for (const id of new Set(ids)) {
-      if (await this.getFeed(userId, id)) {
-        await this.updateFeed(userId, id, { section_id: sectionId });
-        moved++;
+    return [...new Set(ids)].reduce(async (previous, id) => {
+      const moved = await previous;
+      if (!(await this.getFeed(userId, id))) {
+        return moved;
       }
-    }
-    return moved;
+      await this.updateFeed(userId, id, { section_id: sectionId });
+      return moved + 1;
+    }, Promise.resolve(0));
   }
 
   /** Every source somebody follows: what the daily scrape fetches. */
@@ -368,19 +366,22 @@ export class FeedsReadModel {
       return true;
     }
     const doomed = sectionAndDescendants(all, id);
-    // eslint-disable-next-line functional/no-loop-statements -- feeds are removed one after another, so the awaits must run in order
-    for (const feed of await this.listFeeds(userId)) {
+    const feeds = await this.listFeeds(userId);
+    await feeds.reduce(async (previous, feed) => {
+      await previous;
       if (
         feed.section_ids.length > 0 &&
         feed.section_ids.every((s) => doomed.has(s))
       ) {
         await this.subscriptions.removeFeed(userId, feed.id);
       }
-    }
-    // eslint-disable-next-line functional/no-loop-statements -- the order is the point: each section is dropped before the one above it
-    for (const section of all.filter((s) => doomed.has(s.id)).toReversed()) {
-      await this.dropSection(userId, section.id);
-    }
+    }, Promise.resolve());
+    await all
+      .filter((s) => doomed.has(s.id))
+      .reduceRight(async (previous, section) => {
+        await previous;
+        await this.dropSection(userId, section.id);
+      }, Promise.resolve());
     return true;
   }
 
@@ -401,22 +402,24 @@ export class FeedsReadModel {
       .update(sections)
       .set({ parent_id: removed[0]!.parent_id })
       .where(and(eq(sections.user_id, userId), eq(sections.parent_id, id)));
-    // eslint-disable-next-line functional/no-loop-statements -- each feed is updated in turn, so the awaits must run in order
-    for (const feed of await this.listFeeds(userId)) {
+    const printed = await this.listFeeds(userId);
+    await printed.reduce(async (previous, feed) => {
+      await previous;
       if (feed.section_ids.includes(id)) {
         await this.updateFeed(userId, feed.id, {
           section_ids: feed.section_ids.filter((s) => s !== id),
         });
       }
-    }
-    // eslint-disable-next-line functional/no-loop-statements -- each edition is updated in turn, so the awaits must run in order
-    for (const edition of await this.editions.listCustomEditions(userId)) {
+    }, Promise.resolve());
+    const editions = await this.editions.listCustomEditions(userId);
+    await editions.reduce(async (previous, edition) => {
+      await previous;
       if (edition.section_ids.includes(id)) {
         await this.editions.updateCustomEdition(userId, edition.id, {
           section_ids: edition.section_ids.filter((s) => s !== id),
         });
       }
-    }
+    }, Promise.resolve());
   }
 
   /**

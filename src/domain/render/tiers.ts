@@ -119,13 +119,10 @@ export function titleHas(title: string | null, phrase: string): boolean {
   if (!p) {
     return false;
   }
-  // eslint-disable-next-line functional/no-let, functional/no-loop-statements -- overlapping occurrences are scanned from each start in turn
-  for (let at = t.indexOf(p); at >= 0; at = t.indexOf(p, at + 1)) {
-    if (!wordy(p[0]) || !wordy(t[at - 1])) {
-      return true;
-    }
-  }
-  return false;
+  const from = (at: number): boolean =>
+    at >= 0 &&
+    (!wordy(p[0]) || !wordy(t[at - 1]) || from(t.indexOf(p, at + 1)));
+  return from(t.indexOf(p));
 }
 
 /** A story's tags, whether stored as JSON or already a list. */

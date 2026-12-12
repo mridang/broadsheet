@@ -45,15 +45,10 @@ export class SubscriptionsRepository {
    * there were to remove.
    */
   async removeFeeds(userId: number, ids: readonly number[]): Promise<number> {
-    // eslint-disable-next-line functional/no-let -- counts as each feed is removed in turn
-    let removed = 0;
-    // eslint-disable-next-line functional/no-loop-statements -- feeds are removed one after another, so the awaits must run in order
-    for (const id of new Set(ids)) {
-      if (await this.removeFeed(userId, id)) {
-        removed++;
-      }
-    }
-    return removed;
+    return [...new Set(ids)].reduce(async (previous, id) => {
+      const removed = await previous;
+      return (await this.removeFeed(userId, id)) ? removed + 1 : removed;
+    }, Promise.resolve(0));
   }
 
   /**
