@@ -6,7 +6,7 @@
  * The behaviour lives in the `tokensCollection` controller; this file only mounts it.
  */
 
-import { tokensCollection } from '@/domain/api/outbound';
+import { tokensCollection } from '@/app/_api/outbound';
 
 export const dynamic = 'force-dynamic';
 

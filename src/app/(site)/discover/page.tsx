@@ -6,7 +6,7 @@ import {
   tabOf,
 } from '@/app/(site)/discover/_components/discover-tabs';
 import { SearchForm } from '@/app/(site)/discover/_components/search-form';
-import { fetchJson } from '@/domain/api/discover';
+import { fetchJson } from '@/app/_api/discover';
 import {
   GOOGLE_NEWS_TOPICS,
   googleNewsFeed,

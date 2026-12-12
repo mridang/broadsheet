@@ -8,7 +8,7 @@
  * The behaviour lives in the `feedItem` controller; this file only mounts it.
  */
 
-import { feedItem } from '@/domain/api/feeds';
+import { feedItem } from '@/app/_api/feeds';
 
 export const dynamic = 'force-dynamic';
 

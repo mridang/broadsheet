@@ -9,7 +9,7 @@
  * it.
  */
 
-import { editionItem } from '@/domain/api/editions';
+import { editionItem } from '@/app/_api/editions';
 
 export const dynamic = 'force-dynamic';
 

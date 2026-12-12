@@ -137,10 +137,7 @@ async function resolveNames(
     const out = await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast', {
       messages: [{ role: 'user', content: prompt }],
     });
-    // Workers AI returns `response` as a string, or (for JSON output) an
-    // already-parsed object.
     const resp = (out as { response?: unknown }).response;
-    // The first '{' through the last '}', as the pattern `\{[\s\S]*\}` matched.
     const text = typeof resp === 'string' ? resp : '';
     const start = text.indexOf('{');
     const end = text.lastIndexOf('}');
@@ -233,7 +230,6 @@ export async function fetchFeed(
   validators: { etag?: string | null; lastModified?: string | null } = {},
 ): Promise<FeedAnswer> {
   const first = await fetchOnce(url, validators, UA);
-  // A 4xx or 5xx is often a bot block: ask once more as a browser would.
   return first.status >= 400 && first.status !== 429
     ? fetchOnce(url, validators, BROWSER_UA)
     : first;
@@ -350,7 +346,6 @@ export async function scrapeSource(
     if (answer.status >= 500 && answer.retryAfter === undefined) {
       throw new Error(error);
     }
-    // A feed never fetched may have moved: look for it from its site again.
     if (rediscover && answer.status !== 429 && !source.last_fetched_at) {
       const found = await discoverFeed(new URL('/', source.url).href, false);
       if (found && found !== source.url) {
@@ -565,7 +560,7 @@ export async function discoverFeed(
         return answer.movedTo ?? candidate;
       }
     } catch {
-      // Unreachable candidate: try the next.
+      // a candidate that does not answer is not the feed
     }
   }
   return undefined;
@@ -592,7 +587,6 @@ export async function withText<
   const page = await get(article.url, 12_000);
   const text = articleText(page);
   const bodyText = text.length >= MIN_TEXT ? text : '';
-  // The page's lead picture stands in for a story the feed gave none.
   const image = article.image
     ? undefined
     : ogImage(page, article.url) || undefined;
@@ -600,7 +594,6 @@ export async function withText<
   return { ...article, body_text: bodyText, ...(image ? { image } : {}) };
 }
 
-// ---- historical backfill via the HN Algolia API (hnrss only serves today) ----
 const HN_HOSTS = ['hnrss.org', 'news.ycombinator.com'];
 const isHnFeed = (url: string): boolean =>
   HN_HOSTS.some((h) => url.includes(h));

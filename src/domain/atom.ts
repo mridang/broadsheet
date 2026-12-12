@@ -38,16 +38,13 @@ const FORBIDDEN_CONTROL = new RegExp(
 );
 
 export function escapeXml(text: string): string {
-  return (
-    text
-      // Characters XML 1.0 cannot carry at all.
-      .replaceAll(FORBIDDEN_CONTROL, '')
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&apos;')
-  );
+  return text
+    .replaceAll(FORBIDDEN_CONTROL, '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
 }
 
 /** One entry as XML. */

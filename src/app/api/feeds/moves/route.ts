@@ -7,7 +7,7 @@
  * the `feedMoves` controller; this file only mounts it.
  */
 
-import { feedMoves } from '@/domain/api/feeds';
+import { feedMoves } from '@/app/_api/feeds';
 
 export const dynamic = 'force-dynamic';
 

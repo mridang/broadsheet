@@ -8,7 +8,7 @@
  * mounts it.
  */
 
-import { notificationItem } from '@/domain/api/notifications';
+import { notificationItem } from '@/app/_api/notifications';
 
 export const dynamic = 'force-dynamic';
 

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { ensureOk } from '@/domain/http/problem';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { Card, Toggle, ErrorText } from '@/domain/site/views/look';
 import type { ReactElement, ReactNode } from 'react';
 

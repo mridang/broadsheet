@@ -6,7 +6,7 @@
  * The behaviour lives in the `feedConversions` controller; this file only mounts it.
  */
 
-import { feedConversions } from '@/domain/api/discover';
+import { feedConversions } from '@/app/_api/discover';
 
 export const dynamic = 'force-dynamic';
 

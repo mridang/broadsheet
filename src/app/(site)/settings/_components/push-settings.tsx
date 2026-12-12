@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import {
   subscribeToPush,
   unsubscribeFromPush,

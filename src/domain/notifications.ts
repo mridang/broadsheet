@@ -323,9 +323,6 @@ export class NotificationRepository {
       .where(
         and(
           eq(notificationDeliveries.user_id, userId),
-          // The literal `emailed = 1` is what lets the partial index
-          // idx_notification_deliveries_emailed answer with the last day's
-          // emails only; a bound 1 would not match it.
           sql`${notificationDeliveries.emailed} = 1`,
           gt(notificationDeliveries.created_at, sql`datetime('now', '-1 day')`),
         ),

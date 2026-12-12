@@ -7,7 +7,7 @@
  * it.
  */
 
-import { searchItem } from '@/domain/api/searches';
+import { searchItem } from '@/app/_api/searches';
 
 export const dynamic = 'force-dynamic';
 

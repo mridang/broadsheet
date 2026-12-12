@@ -7,7 +7,7 @@
  * mounts it.
  */
 
-import { sharesCollection } from '@/domain/api/shares';
+import { sharesCollection } from '@/app/_api/shares';
 
 export const dynamic = 'force-dynamic';
 

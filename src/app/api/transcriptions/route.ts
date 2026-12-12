@@ -7,7 +7,7 @@
  * only mounts it.
  */
 
-import { transcriptionsCollection } from '@/domain/api/transcriptions';
+import { transcriptionsCollection } from '@/app/_api/transcriptions';
 
 export const dynamic = 'force-dynamic';
 

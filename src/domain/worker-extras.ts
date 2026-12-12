@@ -104,7 +104,6 @@ export class DailyScrape extends WorkflowEntrypoint<
         }),
       );
     });
-    // Steps run one after another, in order, so each source is a reduce step.
     const { ok, articles } = await sources.reduce(
       async (previous, source) => {
         const totals = await previous;
@@ -257,7 +256,6 @@ export async function dueBriefings(
       ({ slot, date }): DueBriefing => ({ user, slot, date }),
     ),
   );
-  // Looked up one at a time, as before, so the database sees no burst.
   return candidates.reduce<Promise<DueBriefing[]>>(
     async (previous, candidate) => {
       const due = await previous;

@@ -127,7 +127,6 @@ function candidatePairs(words: readonly Set<string>[]): [number, number][] {
     words.flatMap((set, at) => Array.from(set, (w) => ({ w, at }))),
     ({ w }) => w,
   );
-  // Keyed by pair, so a pair found twice keeps its first place and is kept once.
   const pairs = index
     .values()
     .map((group) => group.map(({ at }) => at))
@@ -217,7 +216,6 @@ async function storedVectors(
 ): Promise<Map<number, number[]>> {
   return batches(ids, LOOKUP_BATCH).reduce(async (previous, part) => {
     const found = await previous;
-    // Vectorize's getByIds, not Testing Library's sync query of that name.
 
     const rows = await index.getByIds(part.map(String));
     return new Map(

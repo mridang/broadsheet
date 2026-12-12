@@ -1,6 +1,6 @@
 'use client';
 
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { buttonClass } from '@/lib/ui';
 import { ErrorText } from '@/domain/site/views/look';
 import { saveSearch } from '@/app/(site)/search/_components/search-requests';

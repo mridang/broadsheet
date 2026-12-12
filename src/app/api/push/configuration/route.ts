@@ -6,7 +6,7 @@
  * The behaviour lives in the `pushConfiguration` controller; this file only mounts it.
  */
 
-import { pushConfiguration } from '@/domain/api/outbound';
+import { pushConfiguration } from '@/app/_api/outbound';
 
 export const dynamic = 'force-dynamic';
 

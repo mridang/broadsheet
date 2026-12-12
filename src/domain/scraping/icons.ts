@@ -66,7 +66,6 @@ export function pageIcons(html: string, base: string): string[] {
       if (!isIcon || !href) {
         return [];
       }
-      // An apple-touch-icon with no sizes is the 180px one by convention.
       const size =
         largest(attribute(tag, 'sizes')) ||
         (relation.some((r) => r.startsWith('apple-touch-icon')) ? 180 : 16);
@@ -151,7 +150,7 @@ export async function firstWorkingIcon(
         return url;
       }
     } catch {
-      // Try the next one.
+      // an address that does not answer is not an icon
     }
   }
   return '';

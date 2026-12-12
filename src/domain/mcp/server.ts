@@ -128,7 +128,7 @@ export class McpServerFactory {
           async (uri) => read(match(uri.href) ?? {}, uri.href),
         );
       } else {
-        // A resource with no address to register is left out.
+        // a resource with no template is not registered
       }
     }
     // eslint-disable-next-line functional/no-loop-statements -- the server is built by registering each prompt in turn

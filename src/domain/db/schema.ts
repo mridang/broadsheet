@@ -87,7 +87,6 @@ export const sources = sqliteTable(
   },
   (table) => [
     index('idx_sources_next_fetch').on(table.next_fetch_at),
-    // Descending in the migration, which Drizzle cannot say; the order is the database's.
     index('idx_sources_followers').on(table.follower_count, table.id),
   ],
 );
@@ -597,8 +596,6 @@ export const preferences = sqliteTable('preferences', {
   /** Whether stories scrolled past are marked read (0/1). */
   mark_read_on_scroll: integer('mark_read_on_scroll').notNull().default(0),
   updated_at: text('updated_at').default(sql`(datetime('now'))`),
-  // Migration 0027: the briefing's schedule, sources, model and sections,
-  // and how a story's copies show.
   briefing_frequency: text('briefing_frequency').notNull().default('daily'),
   briefing_time: text('briefing_time').notNull().default('morning'),
   briefing_day: text('briefing_day').notNull().default('sun'),

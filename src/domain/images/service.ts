@@ -112,12 +112,8 @@ export function imageHeaders(type: string, etag: string): Headers {
   return new Headers({
     'Content-Type': type,
     ETag: etag,
-    // The address and width fully determine the picture, so the browser can
-    // keep it for good; `s-maxage` is the same for any shared cache in front.
     'Cache-Control': `public, max-age=${BROWSER_SECONDS}, s-maxage=${EDGE_SECONDS}, immutable`,
     'Content-Disposition': 'inline',
-    // A sealed, script-free image: if one were ever opened as a page, it could
-    // do nothing.
     'Content-Security-Policy': "default-src 'none'; sandbox",
     'X-Content-Type-Options': 'nosniff',
     'Cross-Origin-Resource-Policy': 'same-site',
@@ -200,7 +196,6 @@ export async function serveImage(
     return refuse(403, 'That image is not available through this site.');
   }
   const width = snapWidth(Number(params.get('w')) || DEFAULT_WIDTH);
-  // The edge cache is shared across people, which is fine: the picture is public.
   const key = imageCacheKey(width, url);
   const hit = await cache?.match(key);
   const kept = hit ? await pictureFrom(hit) : undefined;
@@ -216,8 +211,6 @@ export async function serveImage(
     userAgent: `${SITE_NAME.toLowerCase()}/1.0 (+${SITE_URL})`,
   });
   if (!result.ok) {
-    // An address that leads somewhere it should not is refused outright; any
-    // other failure is the other site's, and is answered quietly.
     return result.status === 400
       ? refuse(result.status, result.reason)
       : unavailable();

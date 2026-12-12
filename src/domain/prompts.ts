@@ -115,7 +115,6 @@ export async function scorePrompts(
   if (pending.length === 0) {
     return 0;
   }
-  // NewsBlur stops classifying at the person's spending limit; so do we.
   const quota = await budget(repo, userId, 'classifier');
   // eslint-disable-next-line functional/no-let -- the spending allowance left, counted down as stories are asked
   let left = quota.remaining;
@@ -129,7 +128,6 @@ export async function scorePrompts(
     // eslint-disable-next-line functional/no-loop-statements -- stories are asked one at a time until the allowance runs out
     for (const story of stories) {
       if (!reaches(classifier, bySource.get(story.source_id))) {
-        // Out of the prompt's scope never matches; kept so it is not asked.
         // eslint-disable-next-line functional/immutable-data -- collects the answers for this classifier
         answers.set(story.id, false);
       } else if (left <= 0) {

@@ -94,7 +94,7 @@ function tagEnd(text: string, from: number): number {
     } else if (c === '>') {
       return index + 1;
     } else {
-      // Any other character leaves the tag open.
+      // any other character is part of the tag and is skipped
     }
   }
   return -1;
@@ -131,7 +131,6 @@ export function parseOpml(text: string): OpmlParse {
   }
   const feeds: OpmlFeed[] = [];
   const folders: string[] = [];
-  // Whether each open outline pushed a folder name, so a close can pop it.
   const open: boolean[] = [];
   // eslint-disable-next-line functional/no-let -- the scanner's position moves forward through the text
   let at = text.indexOf('<');
@@ -188,7 +187,7 @@ export function parseOpml(text: string): OpmlParse {
       }
       at = end - 1;
     } else {
-      // Other markup, such as text or a closing tag of another kind, is skipped.
+      // an outline with no folder to close changes nothing
     }
     at = text.indexOf('<', at + 1);
   }

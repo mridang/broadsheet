@@ -9,7 +9,7 @@
  * it.
  */
 
-import { sectionItem } from '@/domain/api/sections';
+import { sectionItem } from '@/app/_api/sections';
 
 export const dynamic = 'force-dynamic';
 

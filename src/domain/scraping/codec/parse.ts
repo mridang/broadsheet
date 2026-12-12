@@ -80,7 +80,6 @@ export function hostOf(u: string): string {
 const faviconFor = (u: string): string =>
   `https://www.google.com/s2/favicons?sz=64&domain=${hostOf(u)}`;
 
-// ---- clean source names (handover §6 / A.6) ----
 const OVERRIDES = new Map([
   ['news.ycombinator.com', 'Hacker News'],
   ['github.com', 'GitHub'],
@@ -188,7 +187,6 @@ export function siteName(html: string): string {
   return v ? decode(v).slice(0, 40) : '';
 }
 
-// hnrss feeds put HN metadata (not article text) in <description>.
 export const isBoilerplate = (s: string): boolean =>
   IS_BOILERPLATE_PATTERN.test(s);
 

@@ -18,30 +18,17 @@ import {
 
 /** Security headers for every response. */
 export const SECURITY_HEADERS = {
-  // Never let a browser guess a different content type for a response.
   'X-Content-Type-Options': 'nosniff',
-  // Send other sites only our origin, and nothing at all on a downgrade.
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  // Talk to HTTPS only, for two years, on this host and its subdomains.
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
-  // Every feature in OWASP's list is switched off, except the two this app
-  // uses itself: `microphone` for the voice button and `fullscreen` for the
-  // keyboard shortcut. Both are limited to this origin.
   'Permissions-Policy':
     'accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(self), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(self), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()',
-  // Do not resolve the hosts of links ahead of time.
   'X-DNS-Prefetch-Control': 'off',
-  // Keep Flash and PDF plugins from loading policy files from this host.
   'X-Permitted-Cross-Domain-Policies': 'none',
-  // Nobody may frame it, this site included, and keep forms, <base> and
-  // plugins on a short leash.
   'Content-Security-Policy':
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
   'X-Frame-Options': 'DENY',
-  // Give this origin its own agent cluster, so it shares no memory or event
-  // loop with other origins on the same site.
   'Origin-Agent-Cluster': '?1',
-  // Keep other windows from reaching into this one.
   'Cross-Origin-Opener-Policy': 'same-origin',
 } satisfies Readonly<Record<string, string>>;
 
@@ -89,22 +76,17 @@ function cacheControlFor(
   response: Response,
   rules: Readonly<Record<string, string>>,
 ): string | null {
-  // An app's own rule for a path wins over the defaults below.
   const own = Object.hasOwn(rules, pathname) ? rules[pathname] : undefined;
   if (own !== undefined) {
     return own;
   }
   if (RARELY_CHANGING.has(pathname)) {
-    // Rarely changes, and a stale copy is harmless.
     return 'public, max-age=86400, stale-while-revalidate=604800';
   }
   const type = response.headers.get('content-type') ?? '';
   const isPage = type.startsWith('text/html');
   const ours = !pathname.startsWith('/api/') && !pathname.startsWith('/oauth/');
   if (isPage && ours) {
-    // Pages are personal, so a shared cache must not keep them; "no-cache"
-    // (rather than Next's "no-store") still lets the back button restore a page
-    // instantly while the browser checks for a newer one.
     return 'private, no-cache';
   }
   return null;
@@ -120,7 +102,6 @@ export function applyResponseHeaders(
   response: Response,
   pageCacheRules: Readonly<Record<string, string>> = PAGE_CACHE_RULES,
 ): Response {
-  // A redirect or an upgrade has no headers we may change, and no body to protect.
   if (response.status === 101 || response.webSocket) {
     return response;
   }
@@ -133,16 +114,10 @@ export function applyResponseHeaders(
       name === 'Cross-Origin-Opener-Policy' ? openerPolicyFor(pathname) : value,
     ]),
     ['Cross-Origin-Resource-Policy', resourcePolicyFor(pathname)],
-    // Tells the browser where the policies' `report-to csp-endpoint` reports go.
     ['Reporting-Endpoints', REPORTING_ENDPOINTS],
-    // Whatever the page itself says, tell crawlers not to index or follow it.
-    // (The files other sites are meant to fetch, such as the sitemap and
-    // robots.txt, are left alone: marking them noindex would only confuse.)
     ...(leftAlone ? [] : [NOINDEX]),
   ];
-  // Added only where the response has not set its own.
   const defaults = candidates.filter(([name]) => !present.has(name));
-  // A cache rule from here replaces whatever the response said.
   const cache = cacheControlFor(pathname, response, pageCacheRules);
   const replacing: HeaderPair[] = cache ? [['Cache-Control', cache]] : [];
   const kept: HeaderPair[] = [...present].filter(

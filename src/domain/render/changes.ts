@@ -94,7 +94,6 @@ export function storyChanges(original: string, current: string): Change[] {
       ...(b.length > 0 ? [{ op: 'ins' as const, text: b.join(' ') }] : []),
     ];
   }
-  // lengths[i][j]: the longest common run of words of a[i..] and b[j..].
   const lengths = Array.from(
     { length: a.length + 1 },
     () => new Uint16Array(b.length + 1),

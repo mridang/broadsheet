@@ -7,7 +7,7 @@
  * The behaviour lives in the `recommendationsCollection` controller; this file only mounts it.
  */
 
-import { recommendationsCollection } from '@/domain/api/discover';
+import { recommendationsCollection } from '@/app/_api/discover';
 
 export const dynamic = 'force-dynamic';
 

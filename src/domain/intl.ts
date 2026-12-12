@@ -17,9 +17,7 @@
 const LOCALE = 'en';
 
 const collator = new Intl.Collator(LOCALE, {
-  // "Apple" = "apple" = "Äpple" for ordering purposes; ties fall to the caller.
   sensitivity: 'base',
-  // "Item 2" before "Item 10".
   numeric: true,
 });
 

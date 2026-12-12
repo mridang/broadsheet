@@ -8,7 +8,7 @@
  * it.
  */
 
-import { shareItem } from '@/domain/api/shares';
+import { shareItem } from '@/app/_api/shares';
 
 export const dynamic = 'force-dynamic';
 

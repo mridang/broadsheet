@@ -76,7 +76,6 @@ export async function composeLayout(
       ? new Map<number, Set<number>>()
       : repo.filters.promptMatches(readerId),
   ]);
-  // A picked section takes in the sections nested under it.
   const picked = new Set(
     (pick?.sectionIds ?? []).flatMap((id) => [
       ...sectionAndDescendants(sections, id),
@@ -87,8 +86,6 @@ export async function composeLayout(
   );
   const desks = await Promise.all(
     feeds.map(async (feed) => {
-      // For a reader, a feed or section (else their own setting) that marks
-      // stories read after some days leaves out the editions older than that.
       const days =
         readerId === undefined
           ? undefined
@@ -108,7 +105,6 @@ export async function composeLayout(
               !oldest || !a.edition || compareText(a.edition, oldest) >= 0;
             return unread && inWindow && (!pick?.keep || pick.keep(a.id));
           })
-          // The reader's AI prompts this story matched, for `verdict`.
           .map((a) => {
             const ids = prompted.get(a.id);
             return ids ? { ...a, prompt_ids: ids } : a;
@@ -133,8 +129,6 @@ export async function composeLayout(
     }))
     .filter((group) => group.desks.length)
     .toArray();
-  // The copies of the paper's stories it does not print: from other days
-  // within the lookback, or desks left out.
   const clusterIds = desks.flatMap(({ articles }) =>
     articles.flatMap((a) => (a.cluster_id === null ? [] : [a.cluster_id])),
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { removeEdition } from '@/app/(site)/editions/_components/edition-requests';
 import { buttonClass } from '@/lib/ui';
 import { ErrorText } from '@/domain/site/views/look';

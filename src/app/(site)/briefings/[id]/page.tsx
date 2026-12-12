@@ -10,14 +10,14 @@ import {
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
 import { parseBriefedStories } from '@/domain/briefing';
-import { briefingResource } from '@/domain/api/briefing-resource';
+import { briefingResource } from '@/app/_api/briefing-resource';
 import {
   groupBySection,
   paragraphs,
   sectionHeading,
   writtenWith,
 } from '@/app/(site)/briefings/_components/briefing-view';
-import { StoryRow } from '@/domain/stories/views';
+import { StoryRow } from '@/domain/views/stories';
 import type { Metadata } from 'next';
 
 const BRIEFING_PAGE_PATTERN = /^[1-9]\d{0,14}$/u;

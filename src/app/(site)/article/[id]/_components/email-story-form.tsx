@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { z } from 'zod';
-import { ROW_LINK } from '@/domain/stories/views';
+import { ROW_LINK } from '@/domain/views/stories';
 
 import { problemError } from '@/domain/http/problem';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { Button } from '@/lib/ui';
 import {
   TextLink,

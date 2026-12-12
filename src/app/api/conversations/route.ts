@@ -8,7 +8,7 @@
  * only mounts it.
  */
 
-import { conversationsCollection } from '@/domain/api/conversations';
+import { conversationsCollection } from '@/app/_api/conversations';
 
 export const dynamic = 'force-dynamic';
 

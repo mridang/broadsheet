@@ -12,7 +12,7 @@ async function signOut(): Promise<void> {
   try {
     await fetch('/api/sessions/self', { method: 'DELETE' });
   } catch {
-    // Nothing to do about it here: the front page below shows what is true.
+    // the page leaves either way
   }
   globalThis.window.location.assign('/');
 }

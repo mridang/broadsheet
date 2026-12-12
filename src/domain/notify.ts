@@ -133,7 +133,6 @@ async function pushToBrowsers(
   if (!vapid) {
     return outcome;
   }
-  // Through safe-fetch, so a stored endpoint can only reach the public web.
   const transport: PushTransport = {
     post: async (url, headers, body) => {
       const answer = await post(url, headers, body, fetcher);

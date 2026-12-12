@@ -106,7 +106,6 @@ async function scaledCopy(
       .output({ format: SCALED_TYPE, quality: SCALED_QUALITY });
     return output.response().arrayBuffer();
   });
-  // Only keep the result if it is really smaller than the original.
   return scaled && scaled.byteLength > 0 && scaled.byteLength < bytes.byteLength
     ? scaled
     : undefined;
@@ -141,7 +140,6 @@ function refusalFor(failure: FetchFailure): ImageResult {
         : refusal(502, 'The image site refused.');
     }
     default: {
-      // 'redirects', 'timeout' and 'unreachable': the site gave no answer.
       return refusal(502, 'The image site did not answer.');
     }
   }
@@ -171,7 +169,6 @@ export async function fetchImage(
     timeoutMs: FETCH_TIMEOUT_MS,
     accept: ACCEPT_IMAGES,
     acceptsType: isRasterImage,
-    // Cloudflare-only: keep the original at the edge, ignored elsewhere.
     edgeCache: { cacheEverything: true, cacheTtl: ORIGINAL_KEEP_SECONDS },
     userAgent: deps.userAgent,
     fetcher: deps.fetcher,

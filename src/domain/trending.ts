@@ -347,7 +347,6 @@ export function capSourceShare<T extends Candidate>(list: readonly T[]): T[] {
     return keep(others, refused ? kept : [...kept, c]);
   };
   const filtered = keep(list, []);
-  // When every count is within the limit the filter keeps everything anyway.
   return withinLimit || filtered.length === list.length
     ? [...list]
     : capSourceShare([...filtered]);

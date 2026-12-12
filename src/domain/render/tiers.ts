@@ -270,7 +270,6 @@ export function verdict(
   training: readonly Training[],
 ): Verdict {
   const hits = training.filter((c) => inScope(story, c) && matches(story, c));
-  // An AI prompt that matches decides, as NewsBlur's prompt score does.
   const prompted = score(hits.filter((c) => c.kind === 'prompt'));
   if (prompted) {
     return prompted;

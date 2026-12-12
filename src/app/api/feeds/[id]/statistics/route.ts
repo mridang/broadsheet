@@ -8,7 +8,7 @@
  * mounts it.
  */
 
-import { feedStatistics } from '@/domain/api/feeds';
+import { feedStatistics } from '@/app/_api/feeds';
 
 export const dynamic = 'force-dynamic';
 

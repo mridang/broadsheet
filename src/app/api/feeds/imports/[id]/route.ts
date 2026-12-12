@@ -6,7 +6,7 @@
  * The behaviour lives in the `feedImportItem` controller; this file only mounts it.
  */
 
-import { feedImportItem } from '@/domain/api/feeds';
+import { feedImportItem } from '@/app/_api/feeds';
 
 export const dynamic = 'force-dynamic';
 

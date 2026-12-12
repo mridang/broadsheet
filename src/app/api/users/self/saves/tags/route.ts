@@ -6,7 +6,7 @@
  * The behaviour lives in the `saveTagsCollection` controller; this file only mounts it.
  */
 
-import { saveTagsCollection } from '@/domain/api/saves';
+import { saveTagsCollection } from '@/app/_api/saves';
 
 export const dynamic = 'force-dynamic';
 

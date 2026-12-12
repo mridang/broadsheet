@@ -134,8 +134,6 @@ export function collapseClusters(
         .map(([cluster, items]) => [cluster, items.map(({ a }) => a)]),
     );
   const members = clustered(articles);
-  // Copies from other days or desks the paper does not print: named, never
-  // printed, never the one kept.
   const printed = new Set(articles.map((a) => a.id));
   const elsewhere = clustered(outside.filter((a) => !printed.has(a.id)));
   const folds = members
@@ -229,7 +227,6 @@ export function layOut(
   options: ClusterOptions = {},
   outside: readonly Article[] = [],
 ): Layout {
-  // Each story carries the feed it prints under, so feed classifiers match.
   const filed = groups.map((g) => ({
     ...g,
     desks: g.desks.map((d) => ({
@@ -242,8 +239,6 @@ export function layOut(
     })),
   }));
   const all = filed.flatMap((g) => g.desks.flatMap((d) => d.articles));
-  // Which stories make their desk's cap before any copy is dropped: keeping
-  // one of those means a story several desks carried is never cut from all.
   const allCoverage = collapseClusters(
     all,
     training,

@@ -79,6 +79,6 @@ export function runInBackground(work: Promise<unknown>): void {
   try {
     getCloudflareContext().ctx.waitUntil(guarded);
   } catch {
-    // No request context: the promise already runs; nothing to extend.
+    // outside a Worker request there is no context to wait on
   }
 }

@@ -369,7 +369,6 @@ async function extraSections(
         if (!sectionOn(key, prefs) || !prompt.trim()) {
           return [];
         }
-        // A phrase search first, then every word of three letters or more.
         const phrase = await repo.models.feeds.searchSince(
           userId,
           prompt,

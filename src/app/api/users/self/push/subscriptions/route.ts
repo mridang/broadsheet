@@ -6,7 +6,7 @@
  * The behaviour lives in the `pushSubscriptionsCollection` controller; this file only mounts it.
  */
 
-import { pushSubscriptionsCollection } from '@/domain/api/outbound';
+import { pushSubscriptionsCollection } from '@/app/_api/outbound';
 
 export const dynamic = 'force-dynamic';
 
