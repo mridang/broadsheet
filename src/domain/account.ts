@@ -17,7 +17,6 @@ const DEFAULT_FEEDS: [string, string][] = [
   ['https://simonwillison.net/atom/everything/', 'Simon Willison'],
   ['https://jvns.ca/atom.xml', 'Julia Evans'],
 ];
-// Feeds shown to logged-out visitors — a normal Hacker News paper.
 const PUBLIC_FEEDS: [string, string][] = [
   ['https://hnrss.org/frontpage', 'Hacker News'],
   ['https://hnrss.org/best', 'HN — Best of the Week'],

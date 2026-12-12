@@ -1,6 +1,6 @@
 'use client';
 
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { Button } from '@/lib/ui';
 import { markFeedRead } from '@/app/(site)/_components/story-requests';
 import type { ReactElement } from 'react';

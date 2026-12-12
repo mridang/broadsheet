@@ -15,7 +15,7 @@ import {
   sendMessage,
   startConversation,
 } from '@/app/(site)/assistant/_components/assistant-requests';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { Markdown } from '@/domain/site/views/markdown';
 import { MAX_QUESTION_LENGTH } from '@/domain/assistant';
 import type { Turn } from '@/app/(site)/assistant/_components/assistant-requests';

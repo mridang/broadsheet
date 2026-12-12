@@ -6,7 +6,7 @@
  * The behaviour lives in the `saveFeedsCollection` controller; this file only mounts it.
  */
 
-import { saveFeedsCollection } from '@/domain/api/saves';
+import { saveFeedsCollection } from '@/app/_api/saves';
 
 export const dynamic = 'force-dynamic';
 

@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 
 import { transcribeAudio } from '@/app/(site)/article/[id]/_components/answer-requests';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { buttonClass } from '@/lib/ui';
 import { ErrorText } from '@/domain/site/views/look';
 import type { ReactElement } from 'react';

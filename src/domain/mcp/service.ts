@@ -90,8 +90,6 @@ export class McpService {
    * @returns the response
    */
   public async respond(request: Request, origin: string): Promise<Response> {
-    // Any method but POST and OPTIONS is refused as 405, but only once the
-    // token is checked: a caller without a valid token is challenged first.
     if (request.method !== 'POST' && request.method !== 'OPTIONS') {
       const refusal = await this.#unverifiedRefusal(request);
       if (refusal !== undefined) {

@@ -1,7 +1,7 @@
 'use client';
 
-import { useApiAction } from '@/domain/http/views';
-import type { ApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
+import type { ApiAction } from '@/domain/views/http';
 
 /**
  * Shared behaviour of the controls on the feed manager: the generic

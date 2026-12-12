@@ -395,7 +395,6 @@ export function selectStories(
   const quoted = personal.flatMap((key) =>
     filed.filter((f) => f.category === key).slice(0, quotas.get(key) ?? 0),
   );
-  // Sections with fewer stories than their share leave room for the rest.
   const chosen = [
     ...quoted,
     ...filed

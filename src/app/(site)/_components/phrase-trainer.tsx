@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { CHIP, CHECK_LABEL, SMALL_FIELD } from '@/domain/site/views/look';
 import { train } from '@/app/(site)/_components/story-requests';
 import type {

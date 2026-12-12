@@ -47,7 +47,6 @@ export class ListFeedsTool extends JsonTool<'list_feeds', typeof SCHEMA> {
       include_counts ? repo.models.reading.unreadCounts(uid) : undefined,
       include_counts ? repo.models.feeds.storiesPerMonth(uid) : undefined,
     ]);
-    // The full header of every feed is long; get_feed has it for one.
     return {
       feeds: feeds.map((feed) => ({
         ...Object.fromEntries(

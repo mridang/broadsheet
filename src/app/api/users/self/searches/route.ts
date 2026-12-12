@@ -8,7 +8,7 @@
  * mounts it.
  */
 
-import { searchesCollection } from '@/domain/api/searches';
+import { searchesCollection } from '@/app/_api/searches';
 
 export const dynamic = 'force-dynamic';
 

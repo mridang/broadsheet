@@ -102,7 +102,6 @@ export function storyEmail(
  * filled in: the way to share it while Email Sending is not set up.
  */
 export function mailtoLink(article: EmailedStory): string {
-  // The kept text would make the address too long for a mail app.
   const { subject, text } = storyEmail({ ...article, body_text: null });
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
 }

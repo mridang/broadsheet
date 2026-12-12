@@ -8,7 +8,7 @@
  * it.
  */
 
-import { saveItem } from '@/domain/api/saves';
+import { saveItem } from '@/app/_api/saves';
 
 export const dynamic = 'force-dynamic';
 

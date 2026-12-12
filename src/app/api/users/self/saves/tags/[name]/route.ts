@@ -7,7 +7,7 @@
  * The behaviour lives in the `saveTagItem` controller; this file only mounts it.
  */
 
-import { saveTagItem } from '@/domain/api/saves';
+import { saveTagItem } from '@/app/_api/saves';
 
 export const dynamic = 'force-dynamic';
 

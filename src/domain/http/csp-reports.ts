@@ -53,7 +53,6 @@ function short(value: unknown, limit: number): string {
   if (typeof value !== 'string') {
     return '';
   }
-  // Control characters (a line break in a log line could pass for another line) become spaces.
   const head = value.slice(0, limit * 2);
   const printable = Array.from(head, (char) => {
     const code = char.codePointAt(0) ?? 0;

@@ -5,7 +5,7 @@ import { cn, Button } from '@/lib/ui';
 import { SMALL_FIELD, ErrorText } from '@/domain/site/views/look';
 
 import { ensureOk } from '@/domain/http/problem';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import type { ReactElement } from 'react';
 
 const path = (tag: string) =>

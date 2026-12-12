@@ -7,7 +7,7 @@
  * it.
  */
 
-import { briefingItem } from '@/domain/api/briefings';
+import { briefingItem } from '@/app/_api/briefings';
 
 export const dynamic = 'force-dynamic';
 

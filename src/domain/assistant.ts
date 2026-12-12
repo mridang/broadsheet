@@ -235,7 +235,7 @@ function questionText(
     // eslint-disable-next-line functional/immutable-data -- each validator adds its messages to the caller's list of errors, in order
     errors.push(`${key}: at most ${MAX_QUESTION_LENGTH} characters.`);
   } else {
-    // the question is non-blank and within the length limit
+    // a valid question adds no message
   }
   return errors.length > 0 ? undefined : question;
 }
@@ -612,7 +612,6 @@ function pieceOfLine(line: string): string | undefined {
     const piece = isObject(parsed) ? parsed['response'] : undefined;
     return typeof piece === 'string' ? piece : undefined;
   } catch {
-    // A line that is not JSON carries no text.
     return undefined;
   }
 }

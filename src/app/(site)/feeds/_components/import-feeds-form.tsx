@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 
 import { importOpml } from '@/app/(site)/feeds/_components/feed-requests';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { buttonClass } from '@/lib/ui';
 import { ErrorText } from '@/domain/site/views/look';
 import { countOf } from '@/domain/intl';

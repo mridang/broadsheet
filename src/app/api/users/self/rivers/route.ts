@@ -9,7 +9,7 @@
  * mounts it.
  */
 
-import { riversCollection } from '@/domain/api/rivers';
+import { riversCollection } from '@/app/_api/rivers';
 
 export const dynamic = 'force-dynamic';
 

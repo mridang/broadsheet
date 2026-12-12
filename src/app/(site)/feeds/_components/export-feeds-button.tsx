@@ -1,7 +1,7 @@
 'use client';
 
 import { fetchOpml } from '@/app/(site)/feeds/_components/feed-requests';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { buttonClass } from '@/lib/ui';
 import type { ReactElement } from 'react';
 

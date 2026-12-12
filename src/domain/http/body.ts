@@ -78,8 +78,6 @@ export async function readBodyText(
     return { kind: 'too-large' };
   }
   try {
-    // One decoder reads the pieces in order (a character may be split between
-    // two of them); `fatal` makes invalid UTF-8 an error.
     const decoder = new TextDecoder('utf-8', { fatal: true });
     const text =
       pieces.map((piece) => decoder.decode(piece, { stream: true })).join('') +

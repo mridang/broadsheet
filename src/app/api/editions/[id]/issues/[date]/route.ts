@@ -7,7 +7,7 @@
  * mounts it.
  */
 
-import { editionIssueItem } from '@/domain/api/editions';
+import { editionIssueItem } from '@/app/_api/editions';
 
 export const dynamic = 'force-dynamic';
 

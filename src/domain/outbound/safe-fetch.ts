@@ -61,7 +61,6 @@ export function isPublicWebUrl(value: string): boolean {
   if (url.username || url.password) {
     return false;
   }
-  // `localhost.` is the same host as `localhost`.
   const host = url.hostname
     .toLowerCase()
     .replace(IS_PUBLIC_WEB_URL_PATTERN, '');
@@ -257,8 +256,6 @@ async function fetchHop(
       'User-Agent': options.userAgent ?? DEFAULT_USER_AGENT,
     },
     body: options.body,
-    // Redirects are followed here, one at a time, so that every address we
-    // end up at has been checked.
     redirect: 'manual',
     signal,
     cf: options.edgeCache,

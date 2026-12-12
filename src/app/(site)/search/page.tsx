@@ -4,7 +4,7 @@ import { ago, hostOf } from '@/domain/render/tiers';
 import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import { paging } from '@/lib/api/paging';
-import { StoryRow, ROW_LINK } from '@/domain/stories/views';
+import { StoryRow, ROW_LINK } from '@/domain/views/stories';
 import { buttonClass } from '@/lib/ui';
 import { EmptyState, Notice, PageHeader } from '@/domain/site/views/look';
 import { SaveSearchButton } from '@/app/(site)/search/_components/save-search-button';

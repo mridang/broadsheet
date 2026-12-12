@@ -9,7 +9,7 @@
  * it.
  */
 
-import { playerItem } from '@/domain/api/player';
+import { playerItem } from '@/app/_api/player';
 
 export const dynamic = 'force-dynamic';
 

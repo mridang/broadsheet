@@ -74,7 +74,6 @@ export async function importFeeds(
     addresses,
     sites,
     titles,
-    // The feeds this import followed, by comparable address.
     added: new Map<string, Feed>(),
     feeds: [],
     rejected: [],
@@ -133,8 +132,6 @@ export async function importFeeds(
     }
     const address = comparable(checked.url);
     const site = comparable(entry.site_url);
-    // The same feed again in this file, under another folder, is filed in
-    // that section too, as a NewsBlur feed can sit in several folders.
     const again = progress.added.get(address);
     if (again) {
       const [sectionId, after] = await sectionFor(
@@ -186,7 +183,6 @@ export async function importFeeds(
     const [sectionId, after] = await sectionFor(withFeed, entry.sections ?? []);
     const changes = {
       ...(sectionId === null ? {} : { section_id: sectionId }),
-      // The person's own name for a feed the source already names otherwise.
       ...(title && feed.title !== title ? { title } : {}),
     };
     const filed =

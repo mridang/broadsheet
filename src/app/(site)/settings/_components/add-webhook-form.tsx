@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { z } from 'zod';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { addWebhook } from '@/app/(site)/settings/_components/settings-requests';
 import { buttonClass } from '@/lib/ui';
 import { CHECK_LABEL, ErrorText } from '@/domain/site/views/look';

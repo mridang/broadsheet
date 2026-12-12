@@ -7,7 +7,7 @@
  * mounts it.
  */
 
-import { sectionsCollection } from '@/domain/api/sections';
+import { sectionsCollection } from '@/app/_api/sections';
 
 export const dynamic = 'force-dynamic';
 

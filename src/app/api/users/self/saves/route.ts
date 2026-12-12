@@ -7,7 +7,7 @@
  * mounts it.
  */
 
-import { savesCollection } from '@/domain/api/saves';
+import { savesCollection } from '@/app/_api/saves';
 
 export const dynamic = 'force-dynamic';
 

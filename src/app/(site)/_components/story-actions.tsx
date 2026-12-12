@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { setSaved, train } from '@/app/(site)/_components/story-requests';
 import { PhraseTrainer } from '@/app/(site)/_components/phrase-trainer';
 import { CHIP, IconButton, Icon, MENU_ITEM } from '@/domain/site/views/look';

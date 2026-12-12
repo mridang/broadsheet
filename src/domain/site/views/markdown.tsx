@@ -76,7 +76,6 @@ export function inline(text: string, keyPrefix = ''): ReactNode[] {
     if (code) {
       return [...gap, <code key={key}>{code}</code>];
     }
-    // Every match is one of the forms above, so there is nothing more to emit.
     return gap;
   });
   const last = end(matches.at(-1));

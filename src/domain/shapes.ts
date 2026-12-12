@@ -216,7 +216,6 @@ export function searchTerms(q: string): SearchTerms {
       value: (quoted ?? bare ?? '').trim(),
     }),
   );
-  // A field with no value is not a term, so it is left out.
   const valued = terms.filter((term) => term.field && term.value);
   return {
     words: terms.filter((term) => !term.field).map((term) => term.token),
@@ -654,7 +653,6 @@ export function conversationTitle(question: string): string {
 
 /** A stored citation list, or none when it is not a JSON array of numbers. */
 export function citationsOf(stored: string): number[] {
-  // Citations are stored in the same JSON-array form as the id lists.
   return idsOf(stored);
 }
 
@@ -692,7 +690,6 @@ export function treeOrder(rows: readonly Section[]): Section[] {
       { out: [], seen },
     );
   const { out, seen } = visit(null, new Set());
-  // A cycle has no way in from the top; print what it holds at the end.
   return [...out, ...rows.filter((s) => !seen.has(s.id))];
 }
 

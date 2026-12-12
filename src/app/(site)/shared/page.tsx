@@ -8,7 +8,7 @@ import { ShareRepository } from '@/domain/shares';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { storedDate } from '@/domain/intl';
 import { ShareButton } from '@/app/(site)/_components/share-button';
-import { StoryRow } from '@/domain/stories/views';
+import { StoryRow } from '@/domain/views/stories';
 import {
   EmptyState,
   PageHeader,

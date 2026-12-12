@@ -1,7 +1,7 @@
 'use client';
 
 import { z } from 'zod';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 
 import { setNotification } from '@/app/(site)/settings/_components/settings-requests';
 import { buttonClass } from '@/lib/ui';

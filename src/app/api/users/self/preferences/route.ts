@@ -8,7 +8,7 @@
  * mounts it.
  */
 
-import { preferencesItem } from '@/domain/api/preferences';
+import { preferencesItem } from '@/app/_api/preferences';
 
 export const dynamic = 'force-dynamic';
 

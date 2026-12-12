@@ -144,6 +144,6 @@ export function rememberDismissed(host: InstallHost): void {
   try {
     host.storage()?.setItem(IOS_HINT_STORAGE_KEY, '1');
   } catch {
-    // Nothing to do: without storage the tip comes back next visit.
+    // storage can be blocked, and the tip then shows again
   }
 }

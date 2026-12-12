@@ -6,7 +6,7 @@
  * The behaviour lives in the `conversationSuggestions` controller; this file only mounts it.
  */
 
-import { conversationSuggestions } from '@/domain/api/conversations';
+import { conversationSuggestions } from '@/app/_api/conversations';
 
 export const dynamic = 'force-dynamic';
 

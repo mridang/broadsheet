@@ -7,7 +7,7 @@
  * it.
  */
 
-import { issueItem } from '@/domain/api/issues';
+import { issueItem } from '@/app/_api/issues';
 
 export const dynamic = 'force-dynamic';
 

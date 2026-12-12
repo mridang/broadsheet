@@ -8,7 +8,7 @@
  * lives in the `feedRefreshes` controller; this file only mounts it.
  */
 
-import { feedRefreshes } from '@/domain/api/feeds';
+import { feedRefreshes } from '@/app/_api/feeds';
 
 export const dynamic = 'force-dynamic';
 

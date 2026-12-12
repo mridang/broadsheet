@@ -7,7 +7,7 @@
  * it.
  */
 
-import { articleItem } from '@/domain/api/articles';
+import { articleItem } from '@/app/_api/articles';
 
 export const dynamic = 'force-dynamic';
 

@@ -6,7 +6,7 @@
  * The behaviour lives in the `newsTopics` controller; this file only mounts it.
  */
 
-import { newsTopics } from '@/domain/api/discover';
+import { newsTopics } from '@/app/_api/discover';
 
 export const dynamic = 'force-dynamic';
 

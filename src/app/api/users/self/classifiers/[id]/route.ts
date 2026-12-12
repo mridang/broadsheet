@@ -7,7 +7,7 @@
  * mounts it.
  */
 
-import { classifierItem } from '@/domain/api/classifiers';
+import { classifierItem } from '@/app/_api/classifiers';
 
 export const dynamic = 'force-dynamic';
 

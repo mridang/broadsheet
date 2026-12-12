@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
 import { sectionPath } from '@/domain/shapes';
-import { FeedRowFacts, FeedIcon, FeedSummary } from '@/domain/feeds/views';
+import { FeedRowFacts, FeedIcon, FeedSummary } from '@/domain/views/feeds';
 import { countOf } from '@/domain/intl';
 import {
   Badge,
@@ -31,7 +31,7 @@ import { RemoveFeedButton } from '@/app/(site)/feeds/_components/remove-feed-but
 import { SuggestedFeeds } from '@/app/(site)/feeds/_components/suggested-feeds';
 import { TrendingFeeds } from '@/app/(site)/feeds/_components/trending-feeds';
 import { feedVerdictCounts } from '@/domain/classifier-counts';
-import { parseSourceQuery } from '@/domain/api/source-resource';
+import { parseSourceQuery } from '@/app/_api/source-resource';
 import { RemoveSectionButton } from '@/app/(site)/feeds/_components/remove-section-button';
 import type { Metadata } from 'next';
 

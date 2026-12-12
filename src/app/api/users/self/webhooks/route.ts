@@ -6,7 +6,7 @@
  * The behaviour lives in the `webhooksCollection` controller; this file only mounts it.
  */
 
-import { webhooksCollection } from '@/domain/api/outbound';
+import { webhooksCollection } from '@/app/_api/outbound';
 
 export const dynamic = 'force-dynamic';
 

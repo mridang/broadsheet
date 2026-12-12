@@ -6,7 +6,7 @@
  * The behaviour lives in the `podcastsCollection` controller; this file only mounts it.
  */
 
-import { podcastsCollection } from '@/domain/api/discover';
+import { podcastsCollection } from '@/app/_api/discover';
 
 export const dynamic = 'force-dynamic';
 

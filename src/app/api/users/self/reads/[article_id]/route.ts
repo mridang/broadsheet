@@ -9,7 +9,7 @@
  * it.
  */
 
-import { readItem } from '@/domain/api/reads';
+import { readItem } from '@/app/_api/reads';
 
 export const dynamic = 'force-dynamic';
 

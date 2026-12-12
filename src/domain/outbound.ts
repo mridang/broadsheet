@@ -286,8 +286,6 @@ export class OutboundRepository {
     userId: number,
     sectionId?: number,
   ): Promise<ArticleSummary[]> {
-    // A section takes in the sections nested in it, and a feed counts when
-    // it is filed in any of them.
     const ids =
       sectionId === undefined
         ? undefined
@@ -337,7 +335,6 @@ export class OutboundRepository {
 
   /** The kept text of these stories, by id (stories with none are left out). */
   async bodies(ids: readonly number[]): Promise<Map<number, string>> {
-    // D1 binds at most about 100 values in one statement.
     const chunks = await Promise.all(
       Array.from({ length: Math.ceil(ids.length / 90) }, async (_, chunk) =>
         this.#db

@@ -7,7 +7,7 @@
  * in the `feedRemovals` controller; this file only mounts it.
  */
 
-import { feedRemovals } from '@/domain/api/feeds';
+import { feedRemovals } from '@/app/_api/feeds';
 
 export const dynamic = 'force-dynamic';
 

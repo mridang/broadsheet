@@ -6,7 +6,7 @@
  * The behaviour lives in the `trendingFeeds` controller; this file only mounts it.
  */
 
-import { trendingFeeds } from '@/domain/api/discover';
+import { trendingFeeds } from '@/app/_api/discover';
 
 export const dynamic = 'force-dynamic';
 

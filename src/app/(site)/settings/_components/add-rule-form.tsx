@@ -1,7 +1,7 @@
 'use client';
 
 import { z } from 'zod';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 
 import { buttonClass } from '@/lib/ui';
 import { CHECK_LABEL, ErrorText } from '@/domain/site/views/look';

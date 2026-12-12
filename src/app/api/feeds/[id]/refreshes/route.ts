@@ -8,7 +8,7 @@
  * it.
  */
 
-import { feedRetries } from '@/domain/api/feeds';
+import { feedRetries } from '@/app/_api/feeds';
 
 export const dynamic = 'force-dynamic';
 

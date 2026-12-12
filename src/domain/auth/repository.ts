@@ -70,8 +70,6 @@ export class UserRepository {
       .where(eq(user.id, authUserId))
       .limit(1);
     if (typeof linked?.appUserId === 'number') {
-      // A link that points at a person who is gone stays broken: claiming
-      // again would quietly make a new person out of an old session.
       return this.getUserById(linked.appUserId);
     }
     const [link] = await this.#db

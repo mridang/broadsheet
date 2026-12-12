@@ -1,11 +1,11 @@
 import { notFound, redirect } from 'next/navigation';
 
-import { FeedMetadata, FeedSummary } from '@/domain/feeds/views';
+import { FeedMetadata, FeedSummary } from '@/domain/views/feeds';
 import { feedResource, parseFeedId } from '@/domain/api/feed-resource';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
-import { StoryRow, ROW_LINK } from '@/domain/stories/views';
+import { StoryRow, ROW_LINK } from '@/domain/views/stories';
 import { buttonClass } from '@/lib/ui';
 import { EmptyState, PageSection } from '@/domain/site/views/look';
 import type { ReactElement } from 'react';

@@ -11,7 +11,7 @@ import { getCurrentUser } from '@/domain/session';
 import { withText } from '@/domain/scraping/index';
 import { mailtoLink } from '@/domain/api/emails';
 import { EmailStoryForm } from '@/app/(site)/article/[id]/_components/email-story-form';
-import { ROW_LINK } from '@/domain/stories/views';
+import { ROW_LINK } from '@/domain/views/stories';
 import { ShareButton } from '@/app/(site)/_components/share-button';
 import { StoryChanges } from '@/app/(site)/_components/story-changes';
 import { hasChanges } from '@/domain/render/changes';

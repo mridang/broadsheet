@@ -36,7 +36,6 @@ export class SameOriginPolicy {
     if (fetchSite) {
       return fetchSite === 'same-origin';
     }
-    // Older browsers: fall back to Origin, which must match when sent.
     const sentFrom = headers.get('origin');
     return !sentFrom || sentFrom === this.origin;
   }

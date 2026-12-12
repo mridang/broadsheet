@@ -7,7 +7,7 @@
  * it.
  */
 
-import { riverItem } from '@/domain/api/rivers';
+import { riverItem } from '@/app/_api/rivers';
 
 export const dynamic = 'force-dynamic';
 

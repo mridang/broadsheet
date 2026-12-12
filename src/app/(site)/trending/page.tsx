@@ -4,7 +4,7 @@ import { services } from '@/domain/services';
 import { getCurrentUser } from '@/domain/session';
 import { paging } from '@/lib/api/paging';
 import { hostOf } from '@/domain/render/tiers';
-import { StoryRow } from '@/domain/stories/views';
+import { StoryRow } from '@/domain/views/stories';
 import { buttonClass } from '@/lib/ui';
 import { CHECK_LABEL, EmptyState, PageHeader } from '@/domain/site/views/look';
 import type { TrendingOrder } from '@/domain/shapes';

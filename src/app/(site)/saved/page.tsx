@@ -18,7 +18,7 @@ import {
   SaveButton,
   StoryActions,
 } from '@/app/(site)/_components/story-actions';
-import { StoryRow } from '@/domain/stories/views';
+import { StoryRow } from '@/domain/views/stories';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';

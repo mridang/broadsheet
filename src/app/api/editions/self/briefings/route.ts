@@ -8,7 +8,7 @@
  * mounts it.
  */
 
-import { briefingsCollection } from '@/domain/api/briefings';
+import { briefingsCollection } from '@/app/_api/briefings';
 
 export const dynamic = 'force-dynamic';
 

@@ -12,7 +12,7 @@ import {
 } from '@/domain/site/views/look';
 
 import { askArticle } from '@/app/(site)/article/[id]/_components/answer-requests';
-import { useApiAction } from '@/domain/http/views';
+import { useApiAction } from '@/domain/views/http';
 import { VoiceButton } from '@/app/(site)/article/[id]/_components/voice-button';
 import { Markdown } from '@/domain/site/views/markdown';
 import {
