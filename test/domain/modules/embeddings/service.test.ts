@@ -1,10 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { ClusterVectors } from '@/domain/modules/clustering';
+import { EmbeddingsService } from '@/domain/modules/embeddings';
 
-const vectors = new ClusterVectors();
+const vectors = new EmbeddingsService();
 
-describe('ClusterVectors.embeddingText', () => {
+describe('EmbeddingsService.embeddingText', () => {
   it('joins the title and the start of the summary', () => {
     expect(
       vectors.embeddingText({
@@ -12,7 +12,6 @@ describe('ClusterVectors.embeddingText', () => {
         source_id: 1,
         title: 'T',
         summary: 'x'.repeat(500),
-        feed_title: null,
       }),
     ).toBe(`T\n${'x'.repeat(400)}`);
   });
@@ -24,7 +23,6 @@ describe('ClusterVectors.embeddingText', () => {
         source_id: 1,
         title: null,
         summary: null,
-        feed_title: null,
       }),
     ).toBe('');
   });

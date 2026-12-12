@@ -12,16 +12,17 @@ import {
   EMBEDDING_MODEL,
   EMBED_BATCH,
   LOOKUP_BATCH,
-} from '@/domain/modules/clustering/model';
-import type { Clusterable } from '@/domain/shared/shapes';
+} from '@/domain/modules/embeddings/model';
+import type { Embeddable } from '@/domain/modules/embeddings/model';
+import type { EmbeddingAi } from '@/domain/modules/embeddings/ports';
 
 /** Reads and writes the article vectors that clustering compares. */
-export class ClusterVectors {
+export class EmbeddingsService {
   /**
    * What an article is embedded from: its title and the start of its summary,
    * trimmed. The model reads only these, so a long summary costs nothing extra.
    */
-  embeddingText(a: Clusterable): string {
+  embeddingText(a: Embeddable): string {
     return `${a.title ?? ''}\n${(a.summary ?? '').slice(0, 400)}`.trim();
   }
 
@@ -59,9 +60,9 @@ export class ClusterVectors {
    * model embedded; an article the model gave no vector for is left out.
    */
   async embedAll(
-    ai: CloudflareEnv['AI'],
+    ai: EmbeddingAi,
     index: VectorizeIndex,
-    articles: readonly Clusterable[],
+    articles: readonly Embeddable[],
     edition: string,
   ): Promise<Map<number, number[]>> {
     return this.batches(articles, EMBED_BATCH).reduce(
@@ -102,9 +103,9 @@ export class ClusterVectors {
    * caller can report how much work the run did.
    */
   async vectorsFor(
-    ai: CloudflareEnv['AI'],
+    ai: EmbeddingAi,
     index: VectorizeIndex,
-    articles: readonly Clusterable[],
+    articles: readonly Embeddable[],
     edition: string,
   ): Promise<{ vectors: Map<number, number[]>; embedded: number }> {
     const stored = await this.storedVectors(

@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { ArticlesRepository, ArticlesService } from '@/domain/modules/articles';
-import {
-  ClusteringService,
-  EMBEDDING_MODEL,
-} from '@/domain/modules/clustering';
+import { ClusteringService } from '@/domain/modules/clustering';
 import { IdentityRepository, IdentityService } from '@/domain/modules/identity';
+import {
+  EMBEDDING_MODEL,
+  EmbeddingsService,
+} from '@/domain/modules/embeddings';
 import { MIN_TITLE_LENGTH, TitlesService } from '@/domain/modules/titles';
 import {
   ClusterArticles,
@@ -81,6 +82,7 @@ describe('ClusterArticles', () => {
         titles: new TitlesService(),
         minTitleLength: MIN_TITLE_LENGTH,
       }),
+      new EmbeddingsService(),
       feeds,
       articles,
     );

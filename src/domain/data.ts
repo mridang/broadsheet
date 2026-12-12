@@ -40,6 +40,7 @@ import { SharesRepository, SharesService } from '@/domain/modules/shares';
 import { WebsubRepository, WebsubService } from '@/domain/modules/websub';
 import { ClassifierService } from '@/domain/modules/classifier';
 import { ClusteringService } from '@/domain/modules/clustering';
+import { EmbeddingsService } from '@/domain/modules/embeddings';
 import { PromptsService } from '@/domain/modules/prompts';
 import { PushRepository, PushService } from '@/domain/modules/push';
 import { WebhooksRepository, WebhooksService } from '@/domain/modules/webhooks';
@@ -135,6 +136,7 @@ export interface Data {
   readonly websub: WebsubService;
   readonly classifier: ClassifierService;
   readonly clustering: ClusteringService;
+  readonly embeddings: EmbeddingsService;
   readonly prompts: PromptsService;
   readonly push: PushService;
   readonly webhooks: WebhooksService;
@@ -558,6 +560,7 @@ export function dataServices(
     titles: new TitlesService(),
     minTitleLength: MIN_TITLE_LENGTH,
   });
+  const embeddings = new EmbeddingsService();
   const models = {
     feeds: new FeedsReadModel(db),
     reading: new ReadingReadModel(db),
@@ -614,6 +617,7 @@ export function dataServices(
   const sources = new SourcesService(new SourcesRepository(db));
   const clusterArticles = new ClusterArticles(
     clustering,
+    embeddings,
     models.feeds,
     articles,
   );
@@ -691,6 +695,7 @@ export function dataServices(
     }),
     classifier,
     clustering,
+    embeddings,
     prompts,
     push,
     webhooks,

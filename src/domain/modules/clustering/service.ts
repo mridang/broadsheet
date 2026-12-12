@@ -8,17 +8,16 @@
  * close join when their titles also share enough words. Candidate pairs come
  * from an index of shared title words, skipping words too common to tell
  * stories apart. Matches merge by union-find into clusters of at most
- * {@link MAX_CLUSTER} stories. The article vectors themselves are read and
- * written by {@link ClusterVectors}.
+ * {@link MAX_CLUSTER} stories. The article vectors are made by the embeddings
+ * module; this service only compares the ones it is given.
  */
 
-import { UnionFind } from '@/domain/modules/clustering/groups';
 import {
   COMMON_WORD,
   MAX_CLUSTER,
   SAME_STORY,
+  UnionFind,
 } from '@/domain/modules/clustering/model';
-import { ClusterVectors } from '@/domain/modules/clustering/vectors';
 import type { ClusterItem } from '@/domain/modules/clustering/model';
 import type { ClusteringPorts } from '@/domain/modules/clustering/ports';
 
@@ -27,9 +26,6 @@ import type { ClusteringPorts } from '@/domain/modules/clustering/ports';
  * from the titles module through the ports, so this service never imports it.
  */
 export class ClusteringService {
-  /** Reads and writes the article vectors that the comparisons use. */
-  readonly vectors = new ClusterVectors();
-
   /**
    * @param ports - the title comparisons and the shortest title an exact match counts for
    */

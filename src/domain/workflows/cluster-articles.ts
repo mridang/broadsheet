@@ -14,17 +14,20 @@ import { CLUSTER_TTL_DAYS, LOOKBACK_DAYS } from '@/domain/modules/clustering';
 import { logInfo } from '@/utils/log';
 import type { ArticlesService } from '@/domain/modules/articles';
 import type { ClusteringService } from '@/domain/modules/clustering';
+import type { EmbeddingsService } from '@/domain/modules/embeddings';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 
 /** Groups one edition's stories with the days before it, and stores the clusters. */
 export class ClusterArticles {
   /**
-   * @param clustering - the clustering service, which groups and embeds
+   * @param clustering - the clustering service, which groups the stories
+   * @param embeddings - the embeddings service, which makes and reads the vectors
    * @param feeds - the feeds read model, which lists the articles of a window
    * @param articles - the articles service, which stores the clusters
    */
   constructor(
     readonly clustering: ClusteringService,
+    readonly embeddings: EmbeddingsService,
     readonly feeds: FeedsReadModel,
     readonly articles: ArticlesService,
   ) {}
@@ -49,7 +52,7 @@ export class ClusterArticles {
     }
     const from = this.clustering.daysBefore(edition, LOOKBACK_DAYS - 1);
     const articles = await this.feeds.windowArticles(from, edition);
-    const { vectors, embedded } = await this.clustering.vectors.vectorsFor(
+    const { vectors, embedded } = await this.embeddings.vectorsFor(
       env.AI,
       index,
       articles,
