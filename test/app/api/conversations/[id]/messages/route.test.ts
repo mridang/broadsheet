@@ -7,7 +7,7 @@ import {
   jest,
 } from '@jest/globals';
 
-import { DAILY_LIMITS } from '@/domain/assistant';
+import { DAILY_LIMITS } from '@/domain/modules/usage';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';

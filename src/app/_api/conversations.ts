@@ -6,12 +6,11 @@
  * one back or remove it, `POST /api/conversations/{id}/messages` asks a
  * question, and `GET /api/conversations/suggestions` offers starter questions.
  * An answer searches the person's followed sources, saves and reads with tools
- * ({@link ToolRunner}) and cites the stories it used. Each runs as the
+ * ({@link ToolsService}) and cites the stories it used. Each runs as the
  * signed-in person; a conversation is only ever its owner's.
  */
 
-import { AnswerUnavailableError, starterQuestions } from '@/domain/assistant';
-import { answerTurn } from '@/domain/assistant-tools';
+import { AnswerUnavailableError } from '@/domain/modules/inference';
 import {
   answerModel,
   assistantUnavailable,
@@ -188,12 +187,11 @@ export function createMessagesCollection(
         throw refusal;
       }
       try {
-        const { reply, titles } = await answerTurn(
-          repo,
+        const { reply, titles } = await repo.answerTurn.answer(
+          answerModel(),
           uid,
           conversation.id,
           question,
-          answerModel(),
         );
         return {
           id: conversation.id,
@@ -227,7 +225,7 @@ export function createConversationSuggestions(
     headers: PRIVATE,
     handle: async ({ request, caller: uid }) => {
       const url = new URL(request.url);
-      const items = starterQuestions(
+      const items = services().archive.starters(
         await services().models.reading.archiveSummary(uid),
       );
       return {

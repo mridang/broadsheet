@@ -9,11 +9,8 @@ import { z } from 'zod';
 import { messageResource } from '@/domain/api/conversation-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { budget } from '@/domain/api/usage';
-import {
-  AnswerUnavailableError,
-  MAX_QUESTION_LENGTH,
-} from '@/domain/assistant';
-import { answerTurn } from '@/domain/assistant-tools';
+import { MAX_QUESTION_LENGTH } from '@/domain/modules/answers';
+import { AnswerUnavailableError } from '@/domain/modules/inference';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id } from '@/domain/mcp/tools/support';
 import { dataServices } from '@/domain/services';
@@ -66,18 +63,16 @@ export class AskArchiveTool extends JsonTool<'ask_archive', typeof SCHEMA> {
         'You have used all your assistant questions for today. They reset at midnight UTC.',
       );
     }
-    const turn = await answerTurn(
-      repo,
-      uid,
-      conversation.id,
-      asked,
-      model,
-    ).catch((error: unknown) => {
-      if (error instanceof AnswerUnavailableError) {
-        throw new ToolFailureError('The assistant could not answer just now.');
-      }
-      throw error;
-    });
+    const turn = await repo.answerTurn
+      .answer(model, uid, conversation.id, asked)
+      .catch((error: unknown) => {
+        if (error instanceof AnswerUnavailableError) {
+          throw new ToolFailureError(
+            'The assistant could not answer just now.',
+          );
+        }
+        throw error;
+      });
     return {
       conversation_id: String(conversation.id),
       message: messageResource(turn.reply, turn.titles),

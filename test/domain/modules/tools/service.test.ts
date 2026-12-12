@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { sql } from 'drizzle-orm';
 
-import { ASSISTANT_TOOLS, ToolRunner } from '@/domain/assistant-tools';
+import { ASSISTANT_TOOLS, ToolsService } from '@/domain/modules/tools';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
-import { APP_MIGRATIONS } from '../helpers/db/migrations';
-import { sqliteD1 } from '../helpers/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import type { Data } from '@/domain/services';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
@@ -54,7 +54,8 @@ beforeEach(async () => {
   await repo.models.reading.saveArticle(1, rust, ['lang']);
 });
 
-const tools = () => new ToolRunner(repo, 1);
+const tools = () =>
+  new ToolsService({ reads: repo.models.reading, reading: repo.reading }, 1);
 
 describe('ASSISTANT_TOOLS', () => {
   it('offers NewsBlur’s archive tools', () => {
@@ -70,7 +71,7 @@ describe('ASSISTANT_TOOLS', () => {
   });
 });
 
-describe('ToolRunner', () => {
+describe('ToolsService', () => {
   it('searches the archive and remembers what it showed', async () => {
     const runner = tools();
     const out = await runner.run({
@@ -169,7 +170,7 @@ describe('ToolRunner', () => {
   });
 });
 
-describe('ToolRunner on saves and shares', () => {
+describe('ToolsService on saves and shares', () => {
   beforeEach(async () => {
     await db.run(
       sql`UPDATE saves SET notes = 'Read again', highlights = '["borrow checker"]' WHERE article_id = ${rust}`,

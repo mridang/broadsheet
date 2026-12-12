@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { mailtoLink, storyEmail } from '@/domain/api/emails';
+import { mailtoLink } from '@/domain/api/emails';
+import { storyEmail } from '@/domain/outbound/story-email';
 
 const article = {
   title: 'A story',

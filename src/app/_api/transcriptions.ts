@@ -11,8 +11,7 @@
 import {
   AnswerUnavailableError,
   MAX_AUDIO_BYTES,
-  transcribe,
-} from '@/domain/assistant';
+} from '@/domain/modules/inference';
 import { answerModel, assistantUnavailable } from '@/domain/api/answers';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { overBudget } from '@/domain/api/usage';
@@ -83,7 +82,7 @@ export function createTranscriptionsCollection(
         return refusal;
       }
       try {
-        const text = await transcribe(answerModel(), audio);
+        const text = await repo.inference.transcribe(answerModel(), audio);
         await repo.assistant.recordUsage(caller.uid, 'transcription');
         return { text };
       } catch (error) {

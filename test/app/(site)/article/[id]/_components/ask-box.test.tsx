@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { AskBox } from '@/app/(site)/article/[id]/_components/ask-box';
-import { ANSWER_MODELS, PRESET_QUESTIONS } from '@/domain/assistant';
+import { ANSWER_MODELS, PRESET_QUESTIONS } from '@/domain/modules/answers';
 import { html } from '../../../../../helpers/render';
 
 describe('AskBox', () => {

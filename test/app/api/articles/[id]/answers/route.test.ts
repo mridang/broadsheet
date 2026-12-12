@@ -9,10 +9,10 @@ import {
 
 import {
   ANSWER_MODELS,
-  DAILY_LIMITS,
+  AnswersService,
   THINKING_MODEL,
-  presetQuestion,
-} from '@/domain/assistant';
+} from '@/domain/modules/answers';
+import { DAILY_LIMITS } from '@/domain/modules/usage';
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
@@ -138,7 +138,7 @@ describe('POST /api/articles/:id/answers', () => {
     const res = await ask(story, '{"question_id":"bullets"}');
     expect(await res.json()).toMatchObject({
       question_id: 'bullets',
-      question: presetQuestion('bullets')?.question,
+      question: new AnswersService().presetQuestion('bullets')?.question,
       cached: false,
     });
   });

@@ -30,6 +30,21 @@ export class AtomService {
   }
 
   /**
+   * The text a saved story's highlights carry as an entry's content: each
+   * passage quoted, then the saver's note, as NewsBlur's highlights feed shows
+   * them.
+   *
+   * @param highlights - the passages the person marked, in order
+   * @param notes - the note the person wrote about the story, if any
+   * @returns the passages and note as plain text, separated by blank lines
+   */
+  highlightsText(highlights: readonly string[], notes: string | null): string {
+    return [...highlights.map((h) => `“${h}”`), ...(notes ? [notes] : [])].join(
+      '\n\n',
+    );
+  }
+
+  /**
    * One entry as XML. Its source becomes the author's name, its categories
    * become terms, and a summary or kept text is written only when it is set.
    *

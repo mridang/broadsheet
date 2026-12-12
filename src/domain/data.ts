@@ -33,7 +33,7 @@ import {
 import { TopicsService } from '@/domain/modules/topics';
 import { DiscoverService } from '@/domain/modules/discover';
 import { PodcastsService } from '@/domain/modules/podcasts';
-import { BrandService, SITE_URL } from '@/domain/modules/brand';
+import { BrandService, SITE_TITLE, SITE_URL } from '@/domain/modules/brand';
 import { RulesService } from '@/domain/modules/rules';
 import { PlayerRepository, PlayerService } from '@/domain/modules/player';
 import { SharesRepository, SharesService } from '@/domain/modules/shares';
@@ -44,18 +44,29 @@ import { PromptsService } from '@/domain/modules/prompts';
 import { PushRepository, PushService } from '@/domain/modules/push';
 import { WebhooksRepository, WebhooksService } from '@/domain/modules/webhooks';
 import { MIN_TITLE_LENGTH, TitlesService } from '@/domain/modules/titles';
-import { DAILY_LIMITS, usageDay } from '@/domain/assistant';
+import { DAILY_LIMITS, UsageService } from '@/domain/modules/usage';
+import { AnswersService } from '@/domain/modules/answers';
+import { ArchiveService } from '@/domain/modules/archive';
+import { InferenceService } from '@/domain/modules/inference';
+import { AgentService } from '@/domain/modules/agent';
+import { AudienceService } from '@/domain/modules/audience';
+import { NoticesService } from '@/domain/modules/notices';
+import { AtomService } from '@/domain/modules/atom';
+import { CappedPost } from '@/domain/outbound/post';
 import { SectionsService } from '@/domain/modules/sections';
 import { BriefingService } from '@/domain/modules/briefing';
 import { ComposerService } from '@/domain/modules/composer';
 import { SchedulesService } from '@/domain/modules/schedules';
 import { RiversRepository, RiversService } from '@/domain/modules/rivers';
 import {
+  AnswerTurn,
   BriefingFor,
   BuildCandidates,
   ClusterArticles,
   ComposeLayout,
   CountFeedVerdicts,
+  DeliverStory,
+  DeliverWebhooks,
   EditionIssueFor,
   EditionPick,
   FeedsReadModel,
@@ -66,16 +77,25 @@ import {
   ListRiverChoices,
   ListRiverStories,
   NoteActivity,
+  NotifyNewStories,
   OutboundReadModel,
   OwnsRiverTarget,
+  PromptMatches,
   PublishEditionIssue,
   PublishIssue,
+  PushToBrowsers,
   ReadBriefingSources,
+  ReadTokenStories,
   ReadingReadModel,
+  SendBriefingReady,
+  SendIssueReady,
+  SendNotificationEmail,
+  ServeFeed,
   StoredEditionIssue,
   StoredIssue,
   WriteScheduledBriefing,
 } from '@/domain/workflows';
+import type { PromptUsage } from '@/domain/modules/prompts';
 import type { Database } from '@/domain/db/client';
 
 /** The data services of the app: one per module, and the reads that join modules. */
@@ -130,6 +150,25 @@ export interface Data {
   readonly storedEditionIssue: StoredEditionIssue;
   readonly storedIssue: StoredIssue;
   readonly writeScheduledBriefing: WriteScheduledBriefing;
+  readonly usage: UsageService;
+  readonly answers: AnswersService;
+  readonly archive: ArchiveService;
+  readonly inference: InferenceService;
+  readonly agent: AgentService;
+  readonly audience: AudienceService;
+  readonly notices: NoticesService;
+  readonly atom: AtomService;
+  readonly answerTurn: AnswerTurn;
+  readonly readTokenStories: ReadTokenStories;
+  readonly serveFeed: ServeFeed;
+  readonly pushToBrowsers: PushToBrowsers;
+  readonly sendIssueReady: SendIssueReady;
+  readonly sendBriefingReady: SendBriefingReady;
+  readonly deliverWebhooks: DeliverWebhooks;
+  readonly sendNotificationEmail: SendNotificationEmail;
+  readonly deliverStory: DeliverStory;
+  readonly promptMatches: PromptMatches;
+  readonly notifyNewStories: NotifyNewStories;
   /** Reads that join the tables of more than one module (see `AGENTS.md`). */
   readonly models: {
     readonly feeds: FeedsReadModel;
@@ -287,6 +326,110 @@ function workflowServices(base: Base) {
   };
 }
 
+/** What the delivery and answer workflows are built from. */
+interface Parts {
+  readonly models: Data['models'];
+  readonly assistant: AssistantService;
+  readonly reading: ReadingService;
+  readonly tokens: TokensService;
+  readonly filters: FiltersService;
+  readonly subscriptions: SubscriptionsService;
+  readonly notifications: NotificationsService;
+  readonly identity: IdentityService;
+  readonly push: PushService;
+  readonly webhooks: WebhooksService;
+  readonly prompts: PromptsService;
+  readonly rules: RulesService;
+  readonly promptUsage: PromptUsage;
+}
+
+/**
+ * Build the services and workflows that answer questions, serve feeds and
+ * tell people about new stories.
+ *
+ * @param parts - the module services they act on
+ * @returns the services and workflows
+ */
+function deliveryServices(parts: Parts) {
+  const {
+    models,
+    assistant,
+    tokens,
+    filters,
+    notifications,
+    rules,
+    push,
+    webhooks,
+    prompts,
+    promptUsage,
+    subscriptions,
+    identity,
+    reading,
+  } = parts;
+  const inference = new InferenceService();
+  const agent = new AgentService({ inference });
+  const archive = new ArchiveService();
+  const audience = new AudienceService();
+  const atom = new AtomService();
+  const notices = new NoticesService({ name: SITE_TITLE, url: SITE_URL });
+  const post = new CappedPost();
+  const pushToBrowsers = new PushToBrowsers(push, post);
+  const deliverWebhooks = new DeliverWebhooks(webhooks, post);
+  const sendNotificationEmail = new SendNotificationEmail(notifications);
+  const deliverStory = new DeliverStory(
+    notifications,
+    pushToBrowsers,
+    sendNotificationEmail,
+    deliverWebhooks,
+    notices,
+  );
+  const promptMatches = new PromptMatches(prompts, rules, promptUsage);
+  const readTokenStories = new ReadTokenStories(
+    tokens,
+    filters,
+    subscriptions,
+    models.feeds,
+    models.reading,
+    models.outbound,
+    atom,
+  );
+  return {
+    usage: new UsageService(),
+    answers: new AnswersService(),
+    archive,
+    inference,
+    agent,
+    audience,
+    notices,
+    atom,
+    answerTurn: new AnswerTurn(
+      assistant,
+      reading,
+      models.reading,
+      agent,
+      archive,
+    ),
+    readTokenStories,
+    serveFeed: new ServeFeed(tokens, readTokenStories, atom),
+    pushToBrowsers,
+    sendIssueReady: new SendIssueReady(pushToBrowsers, notices),
+    sendBriefingReady: new SendBriefingReady(pushToBrowsers, notices),
+    deliverWebhooks,
+    sendNotificationEmail,
+    deliverStory,
+    promptMatches,
+    notifyNewStories: new NotifyNewStories(
+      notifications,
+      identity,
+      filters,
+      rules,
+      audience,
+      deliverStory,
+      promptMatches,
+    ),
+  };
+}
+
 /**
  * Build the data services over a database. The only place that builds them.
  *
@@ -332,6 +475,19 @@ export function dataServices(
   );
   const editions = new EditionsService(new EditionsRepository(db));
   const readingService = new ReadingService(new ReadingRepository(db));
+  const promptUsage: PromptUsage = {
+    remaining: async (userId) =>
+      Math.max(
+        0,
+        DAILY_LIMITS.classifier -
+          (await assistant.usageSince(
+            userId,
+            'classifier',
+            new UsageService().day(new Date()).since,
+          )),
+      ),
+    record: async (userId) => assistant.recordUsage(userId, 'classifier'),
+  };
   const prompts = new PromptsService({
     ai: () => {
       if (!env.AI) {
@@ -339,22 +495,15 @@ export function dataServices(
       }
       return env.AI;
     },
-    usage: {
-      remaining: async (userId) =>
-        Math.max(
-          0,
-          DAILY_LIMITS.classifier -
-            (await assistant.usageSince(
-              userId,
-              'classifier',
-              usageDay(new Date()).since,
-            )),
-        ),
-      record: async (userId) => assistant.recordUsage(userId, 'classifier'),
-    },
+    usage: promptUsage,
     feeds: models.feeds,
     scores: filters,
   });
+  const identity = new IdentityService(new IdentityRepository(db));
+  const tokens = new TokensService(new TokensRepository(db));
+  const rules = new RulesService();
+  const push = new PushService(new PushRepository(db));
+  const webhooks = new WebhooksService(new WebhooksRepository(db));
   const workflows = workflowServices({
     models,
     filters,
@@ -370,11 +519,26 @@ export function dataServices(
     rivers,
     prompts,
   });
+  const delivery = deliveryServices({
+    models,
+    assistant,
+    reading: readingService,
+    tokens,
+    filters,
+    subscriptions,
+    notifications,
+    identity,
+    push,
+    webhooks,
+    prompts,
+    rules,
+    promptUsage,
+  });
   return {
-    identity: new IdentityService(new IdentityRepository(db)),
+    identity,
     preferences,
     sources: new SourcesService(new SourcesRepository(db)),
-    tokens: new TokensService(new TokensRepository(db)),
+    tokens,
     subscriptions,
     articles,
     reading: readingService,
@@ -386,7 +550,7 @@ export function dataServices(
     discover: new DiscoverService(),
     podcasts: new PodcastsService(),
     brand: new BrandService(),
-    rules: new RulesService(),
+    rules,
     player: new PlayerService(new PlayerRepository(db)),
     shares: new SharesService(new SharesRepository(db)),
     websub: new WebsubService(new WebsubRepository(db), {
@@ -396,8 +560,8 @@ export function dataServices(
     classifier,
     clustering,
     prompts,
-    push: new PushService(new PushRepository(db)),
-    webhooks: new WebhooksService(new WebhooksRepository(db)),
+    push,
+    webhooks,
     noteActivity: new NoteActivity(notifications),
     clusterArticles: new ClusterArticles(clustering, models.feeds, articles),
     countFeedVerdicts: new CountFeedVerdicts(
@@ -411,6 +575,7 @@ export function dataServices(
     schedules,
     rivers,
     ...workflows,
+    ...delivery,
     models,
   };
 }

@@ -7,17 +7,7 @@
  * the edge's (`RL_AI`, see `src/domain/http/extras`).
  */
 
-import {
-  AnswerUnavailableError,
-  articlePrompt,
-  cacheKey,
-  complete,
-  modelFor,
-  streamAnswer,
-  withoutThinking,
-  parseAnswerRequest,
-  parseQuestion,
-} from '@/domain/assistant';
+import { AnswerUnavailableError } from '@/domain/modules/inference';
 import { budget, overBudget } from '@/domain/api/usage';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
@@ -28,7 +18,8 @@ import { services } from '@/domain/services';
 import { logWarn } from '@/utils/log';
 import type { Parse } from '@/lib/endpoint';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type { AnswerModelName, AnswerModel } from '@/domain/assistant';
+import type { AnswerModel } from '@/domain/modules/inference';
+import type { AnswerModelName } from '@/domain/modules/answers';
 
 /** The answer to a question about an article. */
 export interface AnswerResource {
@@ -82,7 +73,7 @@ export function answerModel(): AnswerModel | undefined {
 export const questionBody =
   (key: 'question' | 'content'): Parse<string> =>
   (body) =>
-    parseQuestion(body, key);
+    services().answers.parseQuestion(body, key);
 
 /** One server-sent event. */
 export function sseEvent(event: string, data: unknown): string {
@@ -113,7 +104,7 @@ function streamed(
           text += piece;
           send('chunk', { text: piece });
         }
-        const answer = withoutThinking(text);
+        const answer = services().inference.withoutThinking(text);
         if (!answer) {
           throw new AnswerUnavailableError('The model gave no answer.');
         }
@@ -156,7 +147,7 @@ export function createAnswersCollection(
   return new Api<number>({
     auth: { authenticate: async (request) => liveUid(request, resolver) },
   }).on('POST', {
-    input: parseAnswerRequest,
+    input: (body) => services().answers.parseRequest(body),
     body: {
       notObject: 'The body must be a JSON object.',
       invalid: 'The question is not valid.',
@@ -199,7 +190,9 @@ export function createAnswersCollection(
         };
       };
       const key =
-        preset && history.length === 0 ? cacheKey(preset.id, input) : undefined;
+        preset && history.length === 0
+          ? repo.answers.cacheKey(preset.id, input)
+          : undefined;
       const cached = key
         ? await repo.assistant.cachedAnswer(uid, article.id, key)
         : undefined;
@@ -219,7 +212,7 @@ export function createAnswersCollection(
       if (refusal) {
         return refusal;
       }
-      const prompt = articlePrompt(article, text, history);
+      const prompt = repo.archive.articlePrompt(article, text, history);
       const keep = async (answer: string): Promise<AnswerResource> => {
         await repo.assistant.recordUsage(uid, 'answer');
         if (key) {
@@ -229,13 +222,21 @@ export function createAnswersCollection(
       };
       if (stream) {
         return streamed(
-          streamAnswer(answerModel(), prompt, modelFor(input)),
+          repo.inference.streamAnswer(
+            answerModel(),
+            prompt,
+            repo.answers.modelFor(input),
+          ),
           keep,
         );
       }
       try {
         return await keep(
-          await complete(answerModel(), prompt, modelFor(input)),
+          await repo.inference.complete(
+            answerModel(),
+            prompt,
+            repo.answers.modelFor(input),
+          ),
         );
       } catch (error) {
         if (error instanceof AnswerUnavailableError) {

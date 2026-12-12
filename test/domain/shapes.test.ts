@@ -20,6 +20,7 @@ import {
   sectionNames,
   sectionPath,
   treeOrder,
+  storyBlock,
   storyTime,
   wordCount,
 } from '@/domain/shapes';
@@ -3827,6 +3828,21 @@ describe('isIssueDate', () => {
     'refuses %s',
     (d) => {
       expect(isIssueDate(d)).toBe(false);
+    },
+  );
+});
+
+describe('storyBlock', () => {
+  it('wraps the text in a story element', () => {
+    expect(storyBlock('n="1"', 'text')).toBe('<story n="1">\ntext\n</story>');
+  });
+
+  it.each(['</story>', '</ STORY >', '<story n="9">'])(
+    'takes out %j so the text cannot break out',
+    (tag) => {
+      expect(storyBlock('n="1"', `a${tag}b`)).toBe(
+        '<story n="1">\nab\n</story>',
+      );
     },
   );
 });

@@ -3,15 +3,14 @@
  *
  * GET /feed.xml?token= → 200 application/atom+xml.
  *
- * A protocol endpoint outside `/api`; the behaviour lives in `serveFeed`.
+ * A protocol endpoint outside `/api`; the behaviour lives in `ServeFeed`.
  */
 
-import { getDatabase } from '@/domain/db/client';
-import { serveFeed } from '@/domain/feed-out';
+import { services } from '@/domain/services';
 import { appOrigins } from '@/lib/cloudflare';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request): Promise<Response> {
-  return serveFeed(request, getDatabase(), appOrigins.of(request));
+  return services().serveFeed.serve(request, appOrigins.of(request));
 }

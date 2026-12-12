@@ -11,7 +11,7 @@
 import { getDatabase } from '@/domain/db/client';
 import { refreshSource } from '@/domain/scraping/index';
 import type { Database } from '@/domain/db/client';
-import type { AnswerModel } from '@/domain/assistant';
+import type { AnswerModel } from '@/domain/modules/inference';
 
 /** What this app's tools reach for. */
 export interface ToolServices {

@@ -30,6 +30,13 @@ export const FEED_FILTERS = ['all', 'unread', 'focus'] as const;
 /** One story filter. */
 export type FeedFilter = (typeof FEED_FILTERS)[number];
 
+/**
+ * How well the classifiers liked a story: a super dislike (-2), a dislike (-1),
+ * neutral (0) or a like (1). The same scores the render module produces, kept
+ * here so the tokens module does not import the render module.
+ */
+export type StoryScore = -2 | -1 | 0 | 1;
+
 /** A token a feed reader fetches `/feed.xml` with (its hash only). */
 export type FeedToken = Omit<
   typeof feedTokens.$inferSelect,

@@ -11,7 +11,7 @@ import { fixtureUser } from '../../fixtures';
 import type { Database } from '@/domain/db/client';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolServices } from '@/domain/mcp/tool-services';
-import type { AnswerModel } from '@/domain/assistant';
+import type { AnswerModel } from '@/domain/modules/inference';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 
 let db: Database;
