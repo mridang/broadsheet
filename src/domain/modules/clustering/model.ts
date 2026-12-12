@@ -90,3 +90,13 @@ export class UnionFind {
     );
   }
 }
+
+/** An article of one edition as clustering compares it. */
+export interface Clusterable {
+  readonly id: number;
+  readonly source_id: number;
+  readonly title: string | null;
+  readonly summary: string | null;
+  /** The source's own title, whose words say nothing about the story. */
+  readonly feed_title: string | null;
+}

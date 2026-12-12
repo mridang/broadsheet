@@ -10,7 +10,7 @@
 import type { IdentityService } from '@/domain/modules/identity';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 import type { WarmFeeds } from '@/domain/workflows/warm-feeds';
-import type { Feed } from '@/domain/shared/shapes';
+import type { Feed } from '@/domain/modules/subscriptions';
 
 const PUBLIC_FEEDS: readonly (readonly [string, string])[] = [
   ['https://hnrss.org/frontpage', 'Hacker News'],

@@ -45,6 +45,11 @@ describe('SharesService', () => {
     ]).toEqual([true, 'Good', { id: 1, name: 'A' }, 'One']);
   });
 
+  it('leaves the body text out of a shared story', async () => {
+    const { story } = await shares.share(1, articleId, null);
+    expect(story.article).not.toHaveProperty('body_text');
+  });
+
   it('replaces the comment of an earlier share', async () => {
     await shares.share(1, articleId, 'First');
     const again = await shares.share(1, articleId, null);

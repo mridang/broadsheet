@@ -11,12 +11,15 @@
  */
 
 import { ASSISTANT_TOOLS, ToolsService } from '@/domain/modules/tools';
+import { StoryBlocks } from '@/domain/modules/archive';
 import type { AgentService } from '@/domain/modules/agent';
 import type { ArchiveService } from '@/domain/modules/archive';
-import type { AssistantService } from '@/domain/modules/assistant';
+import type { AssistantService, Message } from '@/domain/modules/assistant';
 import type { ReadingService } from '@/domain/modules/reading';
-import type { AnswerModel, Message } from '@/domain/shared/shapes';
+import type { AnswerModel } from '@/domain/modules/inference';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
+
+const stories = new StoryBlocks();
 
 /** A turn the assistant answered: the reply as kept, and the titles of what it was shown. */
 export interface AnsweredTurn {
@@ -61,7 +64,7 @@ export class AnswerTurn {
     today: string = new Date().toISOString().slice(0, 10),
   ): Promise<AnsweredTurn> {
     const tools = new ToolsService(
-      { reads: this.readings, reading: this.reading },
+      { reads: this.readings, reading: this.reading, blocks: stories },
       uid,
     );
     const history = await this.assistant.listMessages(conversationId);

@@ -37,6 +37,13 @@ export const LIST_SIZE = {
 /** New followers need this weighted score to make a feed trend. */
 export const MIN_FOLLOW_SCORE = 4;
 
+/**
+ * The most seconds one read counts for. A copy of `MAX_READ_SECONDS` in the
+ * reading module, which this module may not import; the trending test asserts
+ * that the two stay equal.
+ */
+export const MAX_READ_SECONDS = 20 * 60;
+
 /** Words that put a story in a topic, first match wins. */
 export const TOPIC_KEYWORDS: readonly (readonly [string, RegExp])[] = [
   [
@@ -89,4 +96,78 @@ export interface Ranked {
   readonly id: number;
   readonly count: number;
   readonly keys: readonly number[];
+}
+
+/**
+ * What trending ranks articles by, as NewsBlur's lists do: `reads` the well
+ * read (distinct readers), `read_time` the seconds spent, `long_reads` the
+ * long stories people read through, `good_reads` the ones they read deeply
+ * and kept, and `saves` the most saved.
+ */
+export const TRENDING_ORDERS = [
+  'reads',
+  'saves',
+  'read_time',
+  'long_reads',
+  'good_reads',
+] as const;
+
+/** What trending ranks articles by. */
+export type TrendingOrder = (typeof TRENDING_ORDERS)[number];
+
+/** Where a page of the trending article list starts and how long it is. */
+export interface TrendingQuery {
+  readonly order: TrendingOrder;
+  /** Only reads or saves at or after this SQLite time count. */
+  readonly since: string;
+  /** The place in the list and id of the last article of the page before. */
+  readonly after?: { readonly position: number; readonly id: number };
+  /** Leave out the stories the person has read. */
+  readonly unread?: boolean;
+  /** `oldest` serves the list from its end, as NewsBlur's `order=oldest`. */
+  readonly sort?: 'newest' | 'oldest';
+  readonly limit: number;
+}
+
+/** What trending ranks sources by: readers, seconds read, or new followers. */
+export const SOURCE_ORDERS = ['reads', 'read_time', 'follows'] as const;
+
+/** What trending ranks sources by. */
+export type SourceOrder = (typeof SOURCE_ORDERS)[number];
+
+/** Where a page of the trending source list starts and how long it is. */
+export interface SourceTrendingQuery {
+  readonly order: SourceOrder;
+  /** Only reads or follows at or after this SQLite time count. */
+  readonly since: string;
+  /** Sources with no story since this edition date are stale and left out. */
+  readonly freshSince: string;
+  /** The window in days, and now as a SQLite time, to age follows by. */
+  readonly days: number;
+  readonly now: string;
+  readonly after?: { readonly count: number; readonly id: number };
+  readonly limit: number;
+}
+
+/** A source with its trending count: people, or seconds for `read_time`. */
+export interface TrendingSource {
+  readonly id: number;
+  readonly url: string;
+  readonly title: string | null;
+  readonly site_url: string | null;
+  readonly followers: number;
+  readonly count: number;
+}
+
+/** How a trending list ranks sources, after NewsBlur's trending sites. */
+export type TrendingKind = 'popular' | 'rising' | 'hidden' | 'new';
+
+/** A source on a trending list or in a search, with how many follow it. */
+export interface RankedSource {
+  readonly id: number;
+  readonly url: string;
+  readonly title: string | null;
+  readonly followers: number;
+  /** Whether the person asking follows it. */
+  readonly followed: boolean;
 }

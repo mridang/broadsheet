@@ -5,13 +5,13 @@
  * assistant is shown is remembered by id, so the answer can cite only those; an
  * unknown tool or a bad argument is answered with a sentence the model can read,
  * never thrown. The reads go through the ports, so each tool sees only the
- * person's followed sources, saves and reads.
+ * person's followed sources, saves and reads, and each story is set out through
+ * the block writer the ports hand in.
  */
 
-import { passageBlock, storyBlock } from '@/domain/shared/shapes';
 import { DAY, MAX_RESULTS, STORY_LENGTH } from '@/domain/modules/tools/model';
-import type { ToolsPorts } from '@/domain/modules/tools/ports';
-import type { Passage, ToolCall } from '@/domain/shared/shapes';
+import type { ToolCall } from '@/domain/modules/tools/model';
+import type { ToolsPassage, ToolsPorts } from '@/domain/modules/tools/ports';
 
 /** A string argument, or undefined. */
 function asString(value: unknown): string | undefined {
@@ -62,7 +62,7 @@ export class ToolsService {
    *
    * @returns the stories as story elements, or a line saying none matched
    */
-  show(passages: readonly Passage[]): string {
+  show(passages: readonly ToolsPassage[]): string {
     this.seen = seenWith(
       this.seen,
       passages.map((passage): [number, string | null] => [
@@ -71,14 +71,16 @@ export class ToolsService {
       ]),
     );
     return passages.length > 0
-      ? passages.map((passage) => passageBlock(passage)).join('\n\n')
+      ? passages
+          .map((passage) => this.ports.blocks.passage(passage))
+          .join('\n\n')
       : 'No stories found.';
   }
 
   /** Answers one call; an unknown tool or a bad argument is told so, never thrown. */
   async run(call: ToolCall): Promise<string> {
     const args = call.arguments;
-    const { reads, reading } = this.ports;
+    const { reads, reading, blocks } = this.ports;
     switch (call.name) {
       case 'search_stories': {
         const query = asString(args['query']);
@@ -139,7 +141,7 @@ export class ToolsService {
         this.seen = seenWith(this.seen, [[article.id, article.title]]);
         const annotation = await reading.saveAnnotation(this.uid, article.id);
         const annotationLine = annotation ? `\n${annotation}` : '';
-        return storyBlock(
+        return blocks.story(
           `id="${article.id}"`,
           `${article.title ?? ''} (${article.source ?? ''})\n${article.summary ?? ''}\n${(article.body_text ?? '').slice(0, STORY_LENGTH)}${annotationLine}`,
         );

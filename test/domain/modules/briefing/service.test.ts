@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import { coverageBoost, weight } from '@/domain/render/tiers';
 
 import {
   BriefingService,
@@ -7,9 +8,13 @@ import {
 } from '@/domain/modules/briefing';
 import { SectionsService } from '@/domain/modules/sections';
 import { fixtureArticle } from '../../fixtures';
-import type { Article, Candidate, Choice } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
+import type { Candidate, Choice } from '@/domain/modules/briefing';
 
-const briefing = new BriefingService({ sections: new SectionsService() });
+const briefing = new BriefingService({
+  sections: new SectionsService(),
+  scores: { weight, coverageBoost },
+});
 
 function article(over: Partial<Article>): Article {
   return fixtureArticle({

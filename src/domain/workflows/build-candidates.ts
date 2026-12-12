@@ -10,11 +10,11 @@
 
 import { hostOf, matches, verdict } from '@/domain/render/tiers';
 import type { Training } from '@/domain/render/tiers';
-import type { ArticlesService } from '@/domain/modules/articles';
+import type { ArticlesService, Article } from '@/domain/modules/articles';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { Entry } from '@/domain/modules/schedules';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
-import type { Article, Candidate } from '@/domain/shared/shapes';
+import type { Candidate } from '@/domain/modules/briefing';
 
 /** The classifiers that like a story, as `kind: value`. */
 function likedBy(a: Article, training: readonly Training[]): string[] {

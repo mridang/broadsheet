@@ -14,12 +14,7 @@
 
 import { compareText } from '@/domain/shared/intl';
 import { layOut } from '@/domain/render/layout';
-import {
-  autoMarkReadDays,
-  filedIn,
-  sectionAndDescendants,
-  sectionPath,
-} from '@/domain/shared/shapes';
+import { FeedFiling, SectionTree } from '@/domain/modules/subscriptions';
 import type { ArticlesService } from '@/domain/modules/articles';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { PreferencesService } from '@/domain/modules/preferences';
@@ -27,6 +22,9 @@ import type { SubscriptionsService } from '@/domain/modules/subscriptions';
 import type { DeskGroup, Layout } from '@/domain/render/layout';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
+
+const feedFiling = new FeedFiling();
+const sectionTree = new SectionTree();
 
 /**
  * What a custom edition prints: the feeds of some sections (all of them when
@@ -85,18 +83,22 @@ export class ComposeLayout {
     );
     const picked = new Set(
       (pick?.sectionIds ?? []).flatMap((id) => [
-        ...sectionAndDescendants(sections, id),
+        ...sectionTree.descendants(sections, id),
       ]),
     );
     const feeds = all.filter(
-      (f) => !f.muted && (picked.size === 0 || filedIn(f, picked)),
+      (f) => !f.muted && (picked.size === 0 || feedFiling.filedIn(f, picked)),
     );
     const desks = await Promise.all(
       feeds.map(async (feed) => {
         const days =
           readerId === undefined
             ? undefined
-            : autoMarkReadDays(feed, sections, prefs.auto_mark_read_days);
+            : feedFiling.autoMarkReadDays(
+                feed,
+                sections,
+                prefs.auto_mark_read_days,
+              );
         const oldest =
           days === undefined
             ? undefined
@@ -126,7 +128,10 @@ export class ComposeLayout {
     );
     const groups: DeskGroup[] = [
       { id: null, name: null },
-      ...sections.map((s) => ({ id: s.id, name: sectionPath(sections, s.id) })),
+      ...sections.map((s) => ({
+        id: s.id,
+        name: sectionTree.path(sections, s.id),
+      })),
     ]
       .values()
       .map((group) => ({

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { dataServices } from '@/domain/data';
 import { createDatabase } from '@/domain/db/client';
 import { ClassifierService } from '@/domain/modules/classifier';
+import { verdict } from '@/domain/render/tiers';
 import { CountFeedVerdicts } from '@/domain/workflows/count-feed-verdicts';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
@@ -19,7 +20,7 @@ describe('CountFeedVerdicts', () => {
     const countFeedVerdicts = new CountFeedVerdicts(
       repo.models.reading,
       repo.filters,
-      new ClassifierService(),
+      new ClassifierService({ verdict }),
     );
     const user = await repo.identity.upsertUser({ sub: 'g', email: 'a@b.c' });
     const feed = (await repo.models.feeds.addFeed(

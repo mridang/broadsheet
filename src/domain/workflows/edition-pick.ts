@@ -9,7 +9,7 @@
 
 import type { ArticlesService } from '@/domain/modules/articles';
 import type { ReadingService } from '@/domain/modules/reading';
-import type { CustomEdition } from '@/domain/shared/shapes';
+import type { CustomEdition } from '@/domain/modules/editions';
 import type { IssuePick } from '@/domain/workflows/compose-layout';
 
 /** Works out what a custom edition prints on a day. */

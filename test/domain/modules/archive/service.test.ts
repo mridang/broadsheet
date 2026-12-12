@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ArchiveService } from '@/domain/modules/archive';
-import type { Message, Passage } from '@/domain/shared/shapes';
+import type { Message } from '@/domain/modules/assistant';
+import type { Passage } from '@/domain/modules/archive';
 
 const SENDS_ONLY_THE_LAST_PATTERN = /Question: Q$/u;
 

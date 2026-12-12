@@ -32,7 +32,7 @@ import {
 import { cn } from '@/lib/ui';
 import type { Tier } from '@/domain/render/tiers';
 import type { Sibling } from '@/domain/render/layout';
-import type { Article } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
 
 /** The width a source's favicon is asked for, in pixels (Google's service sends 64). */
 const FAVICON_WIDTH = 64;

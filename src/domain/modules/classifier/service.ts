@@ -2,18 +2,25 @@
  * @packageDocumentation
  *
  * How a feed's unread stories split under the person's training, as NewsBlur's
- * per-feed counts do: focus (liked), neutral, and hidden (disliked), each
- * decided by the same verdict the paper uses. The service is pure. It reads
- * no table and holds no state, so one instance serves every request.
+ * per-feed counts do: focus (liked), neutral, and hidden (disliked). Each story's
+ * verdict comes from the `verdict` port, so the same rule the paper uses decides
+ * here. The service holds no state and reads no table, so one instance serves
+ * every request.
  */
 
-import { verdict } from '@/domain/render/tiers';
-import type { Classifiable, Training } from '@/domain/render/tiers';
-import type { ClassifierCounts } from '@/domain/modules/classifier/model';
-import type { Article, Feed } from '@/domain/shared/shapes';
+import type {
+  ClassifierArticle,
+  ClassifierCounts,
+  ClassifierFeed,
+  ClassifiableStory,
+  Training,
+} from '@/domain/modules/classifier/model';
+import type { ClassifierPorts } from '@/domain/modules/classifier/ports';
 
 /** Counts a feed's stories by the verdict the person's training gives each one. */
 export class ClassifierService {
+  constructor(readonly ports: ClassifierPorts) {}
+
   /**
    * Count `stories` as focus, neutral or hidden under `training`. A story the
    * training scores above zero is focus, one it scores below zero is hidden, and
@@ -24,10 +31,10 @@ export class ClassifierService {
    * @returns how many stories fall in each verdict
    */
   countVerdicts(
-    stories: readonly Classifiable[],
+    stories: readonly ClassifiableStory[],
     training: readonly Training[],
   ): ClassifierCounts {
-    const scores = stories.map((story) => verdict(story, training));
+    const scores = stories.map((story) => this.ports.verdict(story, training));
     return {
       focus: scores.filter((score) => score > 0).length,
       neutral: scores.filter((score) => score === 0).length,
@@ -47,8 +54,8 @@ export class ClassifierService {
    * @returns how many stories fall in each verdict
    */
   feedVerdictCounts(
-    stories: readonly Article[],
-    feed: Pick<Feed, 'id' | 'section_id'>,
+    stories: readonly ClassifierArticle[],
+    feed: ClassifierFeed,
     training: readonly Training[],
     prompted: ReadonlyMap<number, ReadonlySet<number>>,
   ): ClassifierCounts {

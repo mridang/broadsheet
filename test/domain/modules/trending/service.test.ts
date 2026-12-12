@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
-import { TrendingService } from '@/domain/modules/trending';
+import { MAX_READ_SECONDS as READING_MAX_READ_SECONDS } from '@/domain/modules/reading';
+import { MAX_READ_SECONDS, TrendingService } from '@/domain/modules/trending';
 
 let trending: TrendingService;
 
@@ -111,5 +112,11 @@ describe('TrendingService.decayWeight', () => {
     expect(trending.decayWeight(1, 0)).toBe(1);
     expect(trending.decayWeight(14, 13)).toBeCloseTo(0.03);
     expect(trending.decayWeight(14, 20)).toBe(0);
+  });
+});
+
+describe('MAX_READ_SECONDS', () => {
+  it('matches the cap the reading module puts on one read', () => {
+    expect(MAX_READ_SECONDS).toBe(READING_MAX_READ_SECONDS);
   });
 });

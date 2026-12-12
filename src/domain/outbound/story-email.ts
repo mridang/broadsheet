@@ -9,7 +9,7 @@
 
 import { SITE_TITLE } from '@/domain/modules/brand';
 import { AtomService } from '@/domain/modules/atom';
-import type { Article } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
 
 /** The most of a story's text an email carries. */
 const MAX_BODY = 20_000;

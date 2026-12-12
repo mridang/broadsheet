@@ -8,7 +8,7 @@
 import { and, asc, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { briefings, issues, editionIssues, editions } from '@/domain/db/schema';
 
-import { editionOf } from '@/domain/shared/shapes';
+import { EditionRows } from '@/domain/modules/editions/model';
 import type { Database } from '@/domain/db/client';
 
 import type {
@@ -19,7 +19,9 @@ import type {
   StoredBriefing,
   StoredEditionIssue,
   StoredIssue,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/editions/model';
+
+const decode = new EditionRows();
 
 /** Reads and writes the tables of the editions module. */
 export class EditionsRepository {
@@ -70,7 +72,7 @@ export class EditionsRepository {
       .from(editions)
       .where(eq(editions.user_id, userId))
       .orderBy(asc(editions.id));
-    return rows.map((row) => editionOf(row));
+    return rows.map((row) => decode.of(row));
   }
 
   /** Every custom edition, for the daily run to lay out. */
@@ -79,7 +81,7 @@ export class EditionsRepository {
       .select()
       .from(editions)
       .orderBy(asc(editions.id));
-    return rows.map((row) => editionOf(row));
+    return rows.map((row) => decode.of(row));
   }
 
   /** The person's custom edition with this id, or undefined if not theirs. */
@@ -90,7 +92,7 @@ export class EditionsRepository {
     const row = await this.db.query.editions.findFirst({
       where: and(eq(editions.id, id), eq(editions.user_id, userId)),
     });
-    return row ? editionOf(row) : undefined;
+    return row ? decode.of(row) : undefined;
   }
 
   /** Add a custom edition. */
@@ -108,7 +110,7 @@ export class EditionsRepository {
         tag: changes.tag ?? null,
       })
       .returning();
-    return editionOf(rows[0]!);
+    return decode.of(rows[0]!);
   }
 
   /** Change a custom edition. Undefined when it is not the person's. */

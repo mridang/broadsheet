@@ -7,14 +7,21 @@
  * a story without learning how to reach them.
  */
 
-import type { ArticleSummary } from '@/domain/shared/shapes';
+import type { articles } from '@/domain/db/schema';
+
+/**
+ * An article as a shared story shows it: every column of the article except its
+ * body text. It is derived from the articles table, so this module does not
+ * import the articles module.
+ */
+export type SharedArticle = Omit<typeof articles.$inferSelect, 'body_text'>;
 
 /** A shared story. */
 export interface SharedStory {
   /** The share's id, which orders shares: newer shares have larger ids. */
   readonly id: number;
   /** The story that was shared, with the fields every list shows. */
-  readonly article: ArticleSummary;
+  readonly article: SharedArticle;
   /** The sharer's comment, or null when they left none. */
   readonly comments: string | null;
   /** When the story was shared, or null when the database does not say. */

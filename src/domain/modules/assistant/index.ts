@@ -18,3 +18,9 @@ export type {
   Message,
   UsageKind,
 } from '@/domain/modules/assistant/model';
+export {
+  CONVERSATION_TITLE_PATTERN,
+  GRAPHEMES,
+  TITLE_LENGTH,
+} from '@/domain/modules/assistant/model';
+export { ConversationTitles } from '@/domain/modules/assistant/model';

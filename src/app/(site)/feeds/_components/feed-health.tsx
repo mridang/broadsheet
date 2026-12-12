@@ -3,7 +3,7 @@ import { countOf, formatTimestamp, storedDate } from '@/domain/shared/intl';
 import type { ReactElement } from 'react';
 
 import type { ClassifierCounts } from '@/domain/modules/classifier';
-import type { FeedStatistics } from '@/domain/shared/shapes';
+import type { FeedStatistics } from '@/domain/modules/subscriptions';
 
 /** Failures in a row from which a feed counts as broken. */
 export const BROKEN_AFTER = 3;

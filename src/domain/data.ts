@@ -39,6 +39,13 @@ import { PlayerRepository, PlayerService } from '@/domain/modules/player';
 import { SharesRepository, SharesService } from '@/domain/modules/shares';
 import { WebsubRepository, WebsubService } from '@/domain/modules/websub';
 import { ClassifierService } from '@/domain/modules/classifier';
+import {
+  coverageBoost,
+  hostOf,
+  formatEdition,
+  verdict,
+  weight,
+} from '@/domain/render/tiers';
 import { ClusteringService } from '@/domain/modules/clustering';
 import { EmbeddingsService } from '@/domain/modules/embeddings';
 import { PromptsService } from '@/domain/modules/prompts';
@@ -57,7 +64,7 @@ import { NoticesService } from '@/domain/modules/notices';
 import { AtomService } from '@/domain/modules/atom';
 import { CappedPost } from '@/domain/outbound/post';
 import { SectionsService } from '@/domain/modules/sections';
-import { BriefingService } from '@/domain/modules/briefing';
+import { BriefingService, StoryLength } from '@/domain/modules/briefing';
 import { ComposerService } from '@/domain/modules/composer';
 import { SchedulesService } from '@/domain/modules/schedules';
 import { RiversRepository, RiversService } from '@/domain/modules/rivers';
@@ -555,7 +562,7 @@ export function dataServices(
   const notifications = new NotificationsService(
     new NotificationsRepository(db),
   );
-  const classifier = new ClassifierService();
+  const classifier = new ClassifierService({ verdict });
   const clustering = new ClusteringService({
     titles: new TitlesService(),
     minTitleLength: MIN_TITLE_LENGTH,
@@ -567,7 +574,11 @@ export function dataServices(
     outbound: new OutboundReadModel(db),
   };
   const sections = new SectionsService();
-  const briefing = new BriefingService({ sections });
+  const storyLength = new StoryLength();
+  const briefing = new BriefingService({
+    sections,
+    scores: { weight, coverageBoost },
+  });
   const composer = new ComposerService({
     ai: () => {
       if (!env.AI) {
@@ -576,8 +587,11 @@ export function dataServices(
       return env.AI;
     },
     sections,
+    text: { words: (a) => storyLength.words(a), hostOf },
   });
-  const schedules = new SchedulesService();
+  const schedules = new SchedulesService({
+    format: { hostOf, formatEdition },
+  });
   const rivers = new RiversService(new RiversRepository(db));
   const preferences = new PreferencesService(new PreferencesRepository(db));
   const subscriptions = new SubscriptionsService(

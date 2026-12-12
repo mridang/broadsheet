@@ -8,19 +8,20 @@
  * no model; the caller sends the prompts through the inference module.
  */
 
-import { ARTICLE_CONTEXT } from '@/domain/modules/archive/model';
 import {
+  ARTICLE_CONTEXT,
   DATA_ONLY,
   HISTORY_TURNS,
-  passageBlock,
-  storyBlock,
-} from '@/domain/shared/shapes';
+  StoryBlocks,
+} from '@/domain/modules/archive/model';
+import type { Passage } from '@/domain/modules/archive/model';
 import type {
-  Article,
-  ChatMessage,
-  Message,
-  Passage,
-} from '@/domain/shared/shapes';
+  ArchiveArticle,
+  ArchivePromptMessage,
+  ArchiveTurn,
+} from '@/domain/modules/archive/ports';
+
+const stories = new StoryBlocks();
 
 /** Builds the prompts the model is given about stories, and reads the ids it cites. */
 export class ArchiveService {
@@ -35,10 +36,10 @@ export class ArchiveService {
    * @returns the messages to send the model
    */
   articlePrompt(
-    article: Pick<Article, 'title' | 'summary' | 'body_text'>,
+    article: ArchiveArticle,
     question: string,
-    history: readonly ChatMessage[] = [],
-  ): ChatMessage[] {
+    history: readonly ArchivePromptMessage[] = [],
+  ): ArchivePromptMessage[] {
     const body = (article.body_text ?? '').slice(0, ARTICLE_CONTEXT);
     const story = [
       `Title: ${article.title ?? ''}`,
@@ -58,7 +59,7 @@ export class ArchiveService {
           }If the story does not say, answer that it does not say. Be brief and plain, ` +
           `with no preamble. ${DATA_ONLY}`,
       },
-      { role: 'user', content: storyBlock('id="1"', story) },
+      { role: 'user', content: stories.story('id="1"', story) },
       ...history,
       { role: 'user', content: `Question: ${question}` },
     ];
@@ -77,11 +78,13 @@ export class ArchiveService {
    */
   archivePrompt(
     passages: readonly Passage[],
-    history: readonly Message[],
+    history: readonly ArchiveTurn[],
     question: string,
     today: string,
-  ): ChatMessage[] {
-    const found = passages.map((passage) => passageBlock(passage)).join('\n\n');
+  ): ArchivePromptMessage[] {
+    const found = passages
+      .map((passage) => stories.passage(passage))
+      .join('\n\n');
     return [
       {
         role: 'system',

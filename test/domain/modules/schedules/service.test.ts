@@ -1,12 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
+import { formatEdition, hostOf } from '@/domain/render/tiers';
 
 import { SchedulesService } from '@/domain/modules/schedules';
-import { DEFAULT_PREFERENCES } from '@/domain/shared/shapes';
+import { DEFAULT_PREFERENCES } from '@/domain/modules/preferences';
 import { fixtureArticle } from '../../fixtures';
 
 const NAMES_A_CUSTOM_TIME_PATTERN = /^Afternoon/u;
 
-const schedules = new SchedulesService();
+const schedules = new SchedulesService({ format: { hostOf, formatEdition } });
 
 describe('isTimeZone', () => {
   it('knows an IANA zone and refuses a made-up one', () => {

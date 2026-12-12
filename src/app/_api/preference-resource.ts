@@ -11,11 +11,11 @@ import { CATEGORIES } from '@/domain/modules/sections';
 import { SchedulesService } from '@/domain/modules/schedules';
 import { isMember } from '@/domain/shared/members';
 import { isObject } from '@/domain/shared/json';
-import { INTELLIGENCE } from '@/domain/render/tiers';
+import { INTELLIGENCE, formatEdition, hostOf } from '@/domain/render/tiers';
 import type { Category } from '@/domain/modules/sections';
-import type { Preferences } from '@/domain/shared/shapes';
+import type { Preferences } from '@/domain/modules/preferences';
 
-const schedules = new SchedulesService();
+const schedules = new SchedulesService({ format: { hostOf, formatEdition } });
 
 const BRIEFING_CHANGES_PATTERN = /^(all|section:[1-9]\d{0,14})$/u;
 const SOURCE_SECTION_PATTERN = /^section:([1-9]\d*)$/u;

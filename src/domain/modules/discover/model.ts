@@ -88,3 +88,19 @@ export interface NewsFeedRequest {
   readonly language?: string;
   readonly region?: string;
 }
+
+/** A source like one the person follows, with its newest headlines. */
+export interface SimilarSource extends SourceSuggestion {
+  readonly stories: readonly {
+    readonly id: number;
+    readonly title: string | null;
+  }[];
+}
+
+/** A source other readers like this person follow, and how many of them do. */
+export interface SourceSuggestion {
+  readonly id: number;
+  readonly url: string;
+  readonly title: string | null;
+  readonly followers: number;
+}

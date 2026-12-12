@@ -7,8 +7,8 @@
  */
 
 /**
- * Questions a person may ask of the model each day (UTC), by kind. A cached
- * answer does not count against them.
+ * How many questions of each kind a person may ask the model each day (UTC). A
+ * cached answer does not count against them.
  */
 export const DAILY_LIMITS = {
   answer: 50,
@@ -24,3 +24,6 @@ export interface UsageDay {
   /** Seconds until the next UTC day begins, never less than one. */
   readonly retryAfter: number;
 }
+
+/** A kind of model question, each with its own daily budget in {@link DAILY_LIMITS}. */
+export type UsageKind = keyof typeof DAILY_LIMITS;

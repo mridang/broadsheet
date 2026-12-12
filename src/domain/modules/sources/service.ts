@@ -6,7 +6,10 @@
 
 import type { SourcesRepository } from '@/domain/modules/sources/repository';
 
-/** The sources module. */
+/**
+ * Keeps each source row up to date: what a fetch learned, the failures that push
+ * back the next fetch, and the details a feed declares about itself.
+ */
 export class SourcesService {
   constructor(readonly store: SourcesRepository) {}
 

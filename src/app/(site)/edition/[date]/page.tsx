@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
-import { isIssueDate } from '@/domain/shared/shapes';
+import { IssueDates } from '@/domain/modules/editions';
 import { formatEdition } from '@/domain/render/tiers';
 import { FrontPage } from '@/app/(site)/_components/front-page';
 import { Paper } from '@/app/(site)/_components/paper';
@@ -12,6 +12,8 @@ import { ScrollReader } from '@/app/(site)/_components/scroll-reader';
 import { EditionBar } from '@/app/(site)/_components/edition-bar';
 import { KeyboardShortcuts } from '@/app/(site)/_components/keyboard-shortcuts';
 import type { Metadata } from 'next';
+
+const issueDates = new IssueDates();
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +25,9 @@ export async function generateMetadata({
   params: Params;
 }): Promise<Metadata> {
   const { date } = await params;
-  return { title: isIssueDate(date) ? formatEdition(date) : 'Back issue' };
+  return {
+    title: issueDates.isIssueDate(date) ? formatEdition(date) : 'Back issue',
+  };
 }
 
 /**
@@ -34,7 +38,7 @@ export default async function Edition({
   params,
 }: Readonly<{ params: Params }>) {
   const { date } = await params;
-  if (!isIssueDate(date)) {
+  if (!issueDates.isIssueDate(date)) {
     notFound();
   }
   const user = await getCurrentUser();

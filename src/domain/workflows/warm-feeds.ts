@@ -9,7 +9,7 @@
  */
 
 import { runtime } from '@/lib/cloudflare';
-import type { Feed } from '@/domain/shared/shapes';
+import type { Feed } from '@/domain/modules/subscriptions';
 
 /** The one thing warming needs from the scrape pipeline: fetch one source. */
 export interface FeedRefresh {

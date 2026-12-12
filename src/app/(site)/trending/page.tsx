@@ -6,7 +6,7 @@ import { hostOf } from '@/domain/render/tiers';
 import { StoryRow } from '@/domain/views/stories';
 import { buttonClass } from '@/lib/ui';
 import { CHECK_LABEL, EmptyState, PageHeader } from '@/domain/site/views/look';
-import type { TrendingOrder } from '@/domain/shared/shapes';
+import type { TrendingOrder } from '@/domain/modules/trending';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

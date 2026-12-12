@@ -15,7 +15,7 @@ import { idOf } from '@/app/_api/feeds';
 import { newestPage } from '@/app/_api/paging';
 import { parseSearchInput, searchResource } from '@/app/_api/search-resource';
 import { services } from '@/domain/services';
-import type { SavedSearch } from '@/domain/shared/shapes';
+import type { SavedSearch } from '@/domain/modules/filters';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 const location = (s: SavedSearch) => `/api/users/self/searches/${s.id}`;

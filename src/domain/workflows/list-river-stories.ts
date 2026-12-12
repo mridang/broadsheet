@@ -8,11 +8,13 @@
  */
 
 import { storyIds } from '@/domain/render/layout';
-import type { ArticlesService } from '@/domain/modules/articles';
+import type {
+  ArticlesService,
+  ArticleSummary,
+} from '@/domain/modules/articles';
 import type { EditionsService } from '@/domain/modules/editions';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { RiversService } from '@/domain/modules/rivers';
-import type { ArticleSummary } from '@/domain/shared/shapes';
 import type { EditionIssueFor } from '@/domain/workflows/edition-issue-for';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';

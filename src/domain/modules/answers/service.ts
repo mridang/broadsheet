@@ -10,22 +10,23 @@
 import { isObject } from '@/domain/shared/json';
 import {
   ANSWER_MODELS,
+  AnswerModelNames,
   HISTORY_TURNS,
-  THINKING_MODEL,
-  isAnswerModelName,
-} from '@/domain/shared/shapes';
-import {
   MAX_QUESTION_LENGTH,
   MAX_TURN_LENGTH,
   PRESET_QUESTIONS,
+  THINKING_MODEL,
 } from '@/domain/modules/answers/model';
 import type {
+  AnswerModelId,
   AnswerRequest,
+  AnswerTurn,
   ArticleQuestion,
   Checked,
   PresetQuestion,
 } from '@/domain/modules/answers/model';
-import type { ChatMessage, ModelId } from '@/domain/shared/shapes';
+
+const names = new AnswerModelNames();
 
 /** A check's value when it passed, else its problems. */
 interface Checkup<T> {
@@ -61,7 +62,7 @@ function checkQuestion(value: unknown, key: string): Checkup<string> {
 }
 
 /** Checks one follow-up turn: role user or assistant, content within the limit, no other members. */
-function checkTurn(turn: unknown, index: number): Checkup<ChatMessage> {
+function checkTurn(turn: unknown, index: number): Checkup<AnswerTurn> {
   const t = isObject(turn) ? turn : {};
   const extraKey = Object.keys(t).some((k) => k !== 'role' && k !== 'content');
   const role = t['role'];
@@ -86,7 +87,7 @@ function checkTurn(turn: unknown, index: number): Checkup<ChatMessage> {
  * {@link HISTORY_TURNS} `{role, content}`, role `user` or `assistant`, content
  * a string of at most {@link MAX_TURN_LENGTH} characters.
  */
-function checkHistory(value: unknown): Checkup<ChatMessage[]> {
+function checkHistory(value: unknown): Checkup<AnswerTurn[]> {
   if (value === undefined) {
     return { value: [], errors: [] };
   }
@@ -110,7 +111,7 @@ export class AnswersService {
   }
 
   /** The Workers AI model a checked request is answered by. */
-  modelFor(request: Pick<AnswerRequest, 'model' | 'thinking'>): ModelId {
+  modelFor(request: Pick<AnswerRequest, 'model' | 'thinking'>): AnswerModelId {
     return request.thinking ? THINKING_MODEL : ANSWER_MODELS[request.model];
   }
 
@@ -130,7 +131,7 @@ export class AnswersService {
     body: Readonly<Record<string, unknown>>,
   ): Checked<AnswerRequest> {
     const model = body['model'] ?? 'fast';
-    const chosenModel = isAnswerModelName(model) ? model : undefined;
+    const chosenModel = names.isName(model) ? model : undefined;
     const thinking = body['thinking'] ?? false;
     const hasId = 'question_id' in body;
     const exactlyOne = hasId !== 'question' in body;

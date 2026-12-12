@@ -16,7 +16,7 @@ import { newestPage } from '@/app/_api/paging';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
-import type { Classifier, ClassifierInput } from '@/domain/shared/shapes';
+import type { Classifier, ClassifierInput } from '@/domain/modules/filters';
 import type { Parse } from '@/lib/endpoint';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 

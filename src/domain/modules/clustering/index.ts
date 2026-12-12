@@ -36,3 +36,4 @@ export type {
   ClusteringTitles,
 } from '@/domain/modules/clustering/ports';
 export { ClusteringService } from '@/domain/modules/clustering/service';
+export type { Clusterable } from '@/domain/modules/clustering/model';

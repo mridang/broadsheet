@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { dataServices } from '@/domain/data';
 import { createDatabase } from '@/domain/db/client';
 import { WebsubRepository, WebsubService } from '@/domain/modules/websub';
+import { LEASE_SECONDS } from '@/domain/modules/websub/model';
+import { LEASE_SECONDS as CODEC_LEASE_SECONDS } from '@/domain/scraping/codec';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import type { Database } from '@/domain/db/client';
@@ -166,5 +168,11 @@ describe('WebsubService.verifyIntent', () => {
         new URLSearchParams({ 'hub.mode': 'subscribe', 'hub.challenge': 'x' }),
       ),
     ).toBeUndefined();
+  });
+});
+
+describe('LEASE_SECONDS', () => {
+  it('matches the lease the scraping codec asks of a hub', () => {
+    expect(LEASE_SECONDS).toBe(CODEC_LEASE_SECONDS);
   });
 });

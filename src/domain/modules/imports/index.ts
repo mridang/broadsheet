@@ -20,6 +20,7 @@
 
 export { IMPORT_CHUNK, MAX_IMPORT_FEEDS } from '@/domain/modules/imports/model';
 export type {
+  ImportedFeed,
   ImportEntry,
   ImportProgress,
   ImportRun,

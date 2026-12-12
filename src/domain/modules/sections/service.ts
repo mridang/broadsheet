@@ -7,21 +7,23 @@
  * here about a story itself; that is the briefing module's job.
  */
 
-import { isMember } from '@/domain/shared/members';
 import { isObject } from '@/domain/shared/json';
+import { isMember } from '@/domain/shared/members';
 import {
   CATEGORIES,
   CUSTOM_SECTIONS,
+  DEFAULT_PREFERENCES,
   DEFAULT_SECTION_ORDER,
-} from '@/domain/shared/shapes';
-import { DEFAULT_PREFERENCES } from '@/domain/modules/sections/model';
+} from '@/domain/modules/sections/model';
 import type {
   BriefedStory,
   Category,
-  Choice,
   CustomSection,
-  Preferences,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/sections/model';
+import type {
+  FiledStory,
+  SectionPreferences,
+} from '@/domain/modules/sections/ports';
 
 /** The sections of a briefing: which are on, their print order, and the story budget they share. */
 export class SectionsService {
@@ -36,7 +38,7 @@ export class SectionsService {
    */
   sectionOn(
     key: Category,
-    prefs: Pick<Preferences, 'briefing_sections' | 'briefing_prompts'>,
+    prefs: Pick<SectionPreferences, 'briefing_sections' | 'briefing_prompts'>,
   ): boolean {
     if (key === 'top_stories') {
       return true;
@@ -51,7 +53,9 @@ export class SectionsService {
   }
 
   /** Every section in the reader's order, then any they left out. */
-  sectionOrder(prefs: Pick<Preferences, 'briefing_section_order'>): Category[] {
+  sectionOrder(
+    prefs: Pick<SectionPreferences, 'briefing_section_order'>,
+  ): Category[] {
     const chosen = (prefs.briefing_section_order ?? []).filter(
       (k): k is Category => isMember(CATEGORIES, k),
     );
@@ -93,8 +97,11 @@ export class SectionsService {
    * story in `picks` are listed.
    */
   sectionsOf(
-    picks: readonly Choice[],
-    prefs: Pick<Preferences, 'briefing_section_order'> = DEFAULT_PREFERENCES,
+    picks: readonly FiledStory[],
+    prefs: Pick<
+      SectionPreferences,
+      'briefing_section_order'
+    > = DEFAULT_PREFERENCES,
   ): Category[] {
     return this.sectionOrder(prefs).filter((k) =>
       picks.some((p) => p.category === k),

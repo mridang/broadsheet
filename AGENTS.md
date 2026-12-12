@@ -33,11 +33,11 @@ src/domain/
 - Code style: classes with constructor injection, `readonly` everywhere, no private methods, no mutable module state, files of 150 to 200 lines at most, and a documented barrel with an example for each module.
 - Views are not part of a module. Modules and workflows never import a view. Files that this file lists as byte-identical across the sibling apps keep their paths and import no module or workflow, and `src/domain/mcp` stays where it is.
 
-The lint rules in `eslint.config.mjs` enforce the import limits for each module in `src/domain/modules`. Add a module's name to them when you create it. Types and pure helpers that several modules share live in `src/domain/shared/` (`shapes.ts`, `json.ts`, `members.ts`, `intl.ts`, `muted.ts`).
+The lint rules in `eslint.config.mjs` enforce the import limits for each module in `src/domain/modules`. Add a module's name to them when you create it. Types and pure helpers that several modules share live in `src/domain/shared/` (`json.ts`, `members.ts`, `intl.ts`, `muted.ts`).
 
 ### Documented exceptions
 
-- `src/domain/shared/` holds the types and pure helpers that more than one module needs (`shapes.ts`, and the small `json`, `members`, `intl` and `muted` helpers they rest on). It is a leaf: it imports only the schema and `@/lib`, and modules may import it. A later step moves each shape into its owning module.
+- `src/domain/shared/` holds the types and pure helpers that more than one module needs (the small `json`, `members`, `intl` and `muted` helpers). It is a leaf: it imports only the schema and `@/lib`, and modules may import it. Every shape lives in the `model.ts` of the module that owns it; the story lists that join an article to another subject live in `workflows/read-models/stories.ts`.
 - `src/domain/limits.ts` (the rate-limit store, imported by the shared `mcp/request-limits.ts`), `src/domain/worker-extras.ts` (the Worker adapter that `src/worker.ts` imports), `data.ts` and `services.ts` (the composition root) stay at the top of `src/domain`.
 - `src/domain/workflows/read-models/*.ts` hold the existing SQL that joins the tables of more than one module (the `feeds` and `reading` areas). The queries are unchanged, because removing the joins needs a schema change. They are the only workflow files that touch the schema, and a later step can replace them with copied data.
 - Atomic `db.batch` writes keep their batch whole inside the one class that owns them: `mergeSource`, `writeEdition`, `writeWindowClusters`, `retagSaves`, `markAllRead` and `savePromptScores`.

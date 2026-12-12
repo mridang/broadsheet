@@ -23,7 +23,7 @@ import { TOOLS } from './tool-definitions';
 import { callToolOrExplain } from './tool-calls';
 import { toolContext } from './tool-context';
 import type { ListResourcesCallback } from '@modelcontextprotocol/server';
-import type { User } from '@/domain/shared/shapes';
+import type { User } from '@/domain/modules/identity';
 
 /** The scope challenge for a set of scopes; none when the tool names no scope. */
 function scopeChallengeOf(scopes: readonly string[]) {

@@ -13,7 +13,7 @@ import {
   parseIcon,
 } from '@/domain/api/icon-resource';
 import type { IconResource } from '@/domain/api/icon-resource';
-import type { Feed, FeedChanges } from '@/domain/shared/shapes';
+import type { Feed, FeedChanges } from '@/domain/modules/subscriptions';
 import type { FeedElement } from '@/domain/scraping/codec';
 
 const SQLITE_TIME_PATTERN =

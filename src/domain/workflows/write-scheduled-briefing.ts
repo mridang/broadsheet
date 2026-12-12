@@ -11,7 +11,7 @@
 
 import { MIN_BRIEFED } from '@/domain/modules/briefing';
 import { LOOKBACK_HOURS } from '@/domain/modules/schedules';
-import type { BriefingService } from '@/domain/modules/briefing';
+import type { BriefingService, Candidate } from '@/domain/modules/briefing';
 import type { ArticlesService } from '@/domain/modules/articles';
 import type { ComposerService } from '@/domain/modules/composer';
 import type { EditionsService } from '@/domain/modules/editions';
@@ -21,16 +21,15 @@ import type {
   Slot,
   Written,
 } from '@/domain/modules/schedules';
-import type { SectionsService } from '@/domain/modules/sections';
+import type {
+  SectionsService,
+  CustomSection,
+  GlobalSection,
+} from '@/domain/modules/sections';
 import type { BuildCandidates } from '@/domain/workflows/build-candidates';
 import type { GatherExtraSections } from '@/domain/workflows/gather-extra-sections';
 import type { ReadBriefingSources } from '@/domain/workflows/read-briefing-sources';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
-import type {
-  Candidate,
-  CustomSection,
-  GlobalSection,
-} from '@/domain/shared/shapes';
 
 /** The addresses of the stories these stored story lists covered. */
 async function coveredUrls(

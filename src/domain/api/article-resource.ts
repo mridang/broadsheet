@@ -7,15 +7,15 @@
 
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { isMember } from '@/domain/shared/members';
-import { TRENDING_ORDERS } from '@/domain/shared/shapes';
+import { TRENDING_ORDERS } from '@/domain/modules/trending';
 import { paging, MAX_LIMIT, DEFAULT_LIMIT } from '@/lib/api/paging';
 import type {
   Article,
   ArticleQuery,
   ArticleSummary,
-  TrendingArticle,
-  TrendingQuery,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/articles';
+import type { TrendingQuery } from '@/domain/modules/trending';
+import type { TrendingArticle } from '@/domain/workflows';
 
 /** Longest search text accepted, in characters. */
 export const MAX_QUERY_LENGTH = 200;

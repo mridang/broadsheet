@@ -8,7 +8,8 @@ import {
   storyIds,
   topStories,
 } from '@/domain/render/layout';
-import type { Article, Feed } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
+import type { Feed } from '@/domain/modules/subscriptions';
 
 function article(over: Partial<Article>): Article {
   return {

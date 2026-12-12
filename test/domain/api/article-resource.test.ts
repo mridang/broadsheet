@@ -8,7 +8,7 @@ import {
   trendingArticleResource,
 } from '@/domain/api/article-resource';
 import { paging } from '@/lib/api/paging';
-import type { Article } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
 
 const stored: Article = {
   id: 9,

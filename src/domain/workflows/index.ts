@@ -9,6 +9,11 @@ export { ImportFeeds } from '@/domain/workflows/import-feeds';
 export { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 export { NoteActivity } from '@/domain/workflows/note-activity';
 export { OutboundReadModel } from '@/domain/workflows/read-models/outbound';
+export type {
+  DiscoveredArticle,
+  SavedStory,
+  TrendingArticle,
+} from '@/domain/workflows/read-models/stories';
 export { ReadingReadModel } from '@/domain/workflows/read-models/reading';
 export { ClusterArticles } from '@/domain/workflows/cluster-articles';
 export { BuildCandidates } from '@/domain/workflows/build-candidates';

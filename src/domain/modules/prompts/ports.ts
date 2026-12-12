@@ -9,7 +9,20 @@
  */
 
 import type { PendingPrompt } from '@/domain/modules/prompts/model';
-import type { Feed } from '@/domain/shared/shapes';
+
+/**
+ * A feed a person follows, as a prompt classifier's scope reads it: its own id,
+ * the source it fetches, and the sections it is filed under. The subscriptions
+ * module's feeds carry these fields.
+ */
+export interface PromptFeed {
+  /** The subscription's id, which a feed scope names. */
+  readonly id: number;
+  /** The source the feed fetches, which a story carries. */
+  readonly source_id: number;
+  /** Every section the feed sits in. */
+  readonly section_ids: readonly number[];
+}
 
 /** The feeds and the stories a prompt classifier still has to judge. */
 export interface PromptFeeds {
@@ -23,7 +36,7 @@ export interface PromptFeeds {
     limit: number,
   ): Promise<PendingPrompt[]>;
   /** The person's feeds, each with the sections it is filed under. */
-  listFeeds(userId: number): Promise<Feed[]>;
+  listFeeds(userId: number): Promise<PromptFeed[]>;
 }
 
 /** Where the model's answers are kept, so a story is asked about once per prompt. */

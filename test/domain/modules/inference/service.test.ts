@@ -1,15 +1,13 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import {
+  ANSWER_MODEL,
   AnswerUnavailableError,
   InferenceService,
-} from '@/domain/modules/inference';
-import {
-  ANSWER_MODEL,
   THINKING_MODEL,
   TRANSCRIPTION_MODEL,
-} from '@/domain/shared/shapes';
-import type { AnswerModel, ModelOutput } from '@/domain/shared/shapes';
+} from '@/domain/modules/inference';
+import type { AnswerModel, ModelOutput } from '@/domain/modules/inference';
 
 const inference = new InferenceService();
 
@@ -70,6 +68,19 @@ describe('complete', () => {
     };
     await expect(inference.complete(ai, [])).rejects.toThrow('down');
   });
+});
+
+describe('replyText', () => {
+  it('gives the reply text, trimmed', () => {
+    expect(inference.replyText({ response: ' Hi. ' })).toBe('Hi.');
+  });
+
+  it.each([null, {}, { response: '  ' }])(
+    'is unavailable when the reply is %j',
+    (reply) => {
+      expect(() => inference.replyText(reply)).toThrow(AnswerUnavailableError);
+    },
+  );
 });
 
 describe('withoutThinking', () => {

@@ -24,3 +24,7 @@ export type {
 } from '@/domain/modules/discover/model';
 export type { DiscoverPorts } from '@/domain/modules/discover/ports';
 export { DiscoverService } from '@/domain/modules/discover/service';
+export type {
+  SimilarSource,
+  SourceSuggestion,
+} from '@/domain/modules/discover/model';

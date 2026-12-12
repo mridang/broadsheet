@@ -13,14 +13,15 @@ import {
   subscriptions,
 } from '@/domain/db/schema';
 
-import { treeOrder } from '@/domain/shared/shapes';
-import type { Database } from '@/domain/db/client';
-
+import { SectionTree } from '@/domain/modules/subscriptions/model';
 import type {
   FeedRecommendation,
   Section,
   SectionChanges,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/subscriptions/model';
+import type { Database } from '@/domain/db/client';
+
+const sectionTree = new SectionTree();
 
 /** Reads and writes the tables of the subscriptions module. */
 export class SubscriptionsRepository {
@@ -45,15 +46,11 @@ export class SubscriptionsRepository {
    * there were to remove.
    */
   async removeFeeds(userId: number, ids: readonly number[]): Promise<number> {
-    // eslint-disable-next-line functional/no-let -- counts as each feed is removed in turn
-    let removed = 0;
-    // eslint-disable-next-line functional/no-loop-statements -- feeds are removed one after another, so the awaits must run in order
-    for (const id of new Set(ids)) {
-      if (await this.removeFeed(userId, id)) {
-        removed++;
-      }
-    }
-    return removed;
+    return [...new Set(ids)].reduce(
+      async (count, id) =>
+        (await count) + ((await this.removeFeed(userId, id)) ? 1 : 0),
+      Promise.resolve(0),
+    );
   }
 
   /**
@@ -91,7 +88,7 @@ export class SubscriptionsRepository {
       .from(sections)
       .where(eq(sections.user_id, userId))
       .orderBy(asc(sections.position), asc(sections.id));
-    return treeOrder(rows);
+    return sectionTree.order(rows);
   }
 
   /** The person's section with this id, or undefined when it is not theirs. */

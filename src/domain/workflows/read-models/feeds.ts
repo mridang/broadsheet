@@ -38,19 +38,16 @@ import {
 
 import { notMuted } from '@/domain/shared/muted';
 
+import { DUE_SLACK_MS, FETCH_HISTORY_LIMIT } from '@/domain/modules/sources';
 import {
-  DUE_SLACK_MS,
-  FETCH_HISTORY_LIMIT,
   IN_CHUNK,
   SEARCH_SOURCES_PATTERN,
-  anyWordQuery,
-  chunks,
-  feedOf,
-  ftsQuery,
-  sectionAndDescendants,
   summaryColumns,
-  trimDots,
-} from '@/domain/shared/shapes';
+  ArticleChunks,
+  ArticleSearch,
+} from '@/domain/modules/articles';
+import { ArchiveSearch } from '@/domain/modules/archive';
+import { FeedFiling, SectionTree } from '@/domain/modules/subscriptions';
 import { EditionsRepository } from '@/domain/modules/editions/repository';
 import { FiltersRepository } from '@/domain/modules/filters/repository';
 import { SubscriptionsRepository } from '@/domain/modules/subscriptions/repository';
@@ -58,19 +55,28 @@ import type {
   Article,
   ArticleQuery,
   ArticleSummary,
-  Classifier,
-  Clusterable,
-  DueSource,
+} from '@/domain/modules/articles';
+import type { Classifier } from '@/domain/modules/filters';
+import type { Clusterable } from '@/domain/modules/clustering';
+import type { DueSource, Source } from '@/domain/modules/sources';
+import type {
   Feed,
   FeedChanges,
   FeedStatistics,
-  RankedSource,
+} from '@/domain/modules/subscriptions';
+import type { RankedSource } from '@/domain/modules/trending';
+import type {
   SimilarSource,
-  Source,
   SourceSuggestion,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/discover';
 import type { SQL } from 'drizzle-orm';
 import type { Database } from '@/domain/db/client';
+
+const articleChunks = new ArticleChunks();
+const articleSearch = new ArticleSearch();
+const archiveSearch = new ArchiveSearch();
+const feedFiling = new FeedFiling();
+const sectionTree = new SectionTree();
 
 /** The feeds reads that cross modules. */
 export class FeedsReadModel {
@@ -132,7 +138,7 @@ export class FeedsReadModel {
         asc(subscriptions.created_at),
         asc(subscriptions.id),
       );
-    return rows.map((row) => feedOf(row));
+    return rows.map((row) => feedFiling.of(row));
   }
 
   /** The person's feed with this id, or undefined when it is not theirs. */
@@ -140,7 +146,7 @@ export class FeedsReadModel {
     const [row] = await this.feeds()
       .where(and(eq(subscriptions.id, id), eq(subscriptions.user_id, userId)))
       .limit(1);
-    return row && feedOf(row);
+    return row && feedFiling.of(row);
   }
 
   /**
@@ -176,7 +182,7 @@ export class FeedsReadModel {
     const [row] = await this.feeds()
       .where(and(eq(sources.url, url), eq(subscriptions.user_id, userId)))
       .limit(1);
-    return row && feedOf(row);
+    return row && feedFiling.of(row);
   }
 
   /**
@@ -367,7 +373,7 @@ export class FeedsReadModel {
       await this.dropSection(userId, id);
       return true;
     }
-    const doomed = sectionAndDescendants(all, id);
+    const doomed = sectionTree.descendants(all, id);
     // eslint-disable-next-line functional/no-loop-statements -- feeds are removed one after another, so the awaits must run in order
     for (const feed of await this.listFeeds(userId)) {
       if (
@@ -466,8 +472,8 @@ export class FeedsReadModel {
       limit,
     }: ArticleQuery,
   ): Promise<ArticleSummary[]> {
-    const host = trimDots(domain?.trim().toLowerCase());
-    const match = ftsQuery(q);
+    const host = feedFiling.trimDots(domain?.trim().toLowerCase());
+    const match = articleSearch.ftsQuery(q);
     const hostLike = (pattern: string) =>
       sql`lower(${articles.url}) like ${pattern}`;
     const published = sql`julianday(coalesce(nullif(${articles.published_at}, ''), ${articles.fetched_at}))`;
@@ -555,7 +561,7 @@ export class FeedsReadModel {
     article: Pick<Article, 'id' | 'url' | 'title'>,
     limit: number,
   ): Promise<ArticleSummary[]> {
-    const match = anyWordQuery(article.title ?? '');
+    const match = archiveSearch.anyWord(article.title ?? '');
     if (!match) {
       return [];
     }
@@ -795,7 +801,7 @@ export class FeedsReadModel {
     clusterIds: readonly number[],
   ): Promise<Article[]> {
     const rows = await Promise.all(
-      chunks([...new Set(clusterIds)], IN_CHUNK).map(async (part) =>
+      articleChunks.cut([...new Set(clusterIds)], IN_CHUNK).map(async (part) =>
         this.db
           .select()
           .from(articles)
@@ -865,8 +871,9 @@ export class FeedsReadModel {
         (sourceIds === undefined || sourceIds.includes(f.source_id)),
     );
     const rows = await Promise.all(
-      chunks([...new Set(feeds.map((f) => f.source_id))], IN_CHUNK).map(
-        async (part) =>
+      articleChunks
+        .cut([...new Set(feeds.map((f) => f.source_id))], IN_CHUNK)
+        .map(async (part) =>
           this.db
             .select()
             .from(articles)
@@ -876,7 +883,7 @@ export class FeedsReadModel {
                 gte(articles.fetched_at, since),
               ),
             ),
-      ),
+        ),
     );
     return rows.flat().toSorted((a, b) => b.id - a.id);
   }
@@ -891,7 +898,7 @@ export class FeedsReadModel {
     since: string,
     limit = 10,
   ): Promise<Article[]> {
-    const match = ftsQuery(q);
+    const match = articleSearch.ftsQuery(q);
     if (!match) {
       return [];
     }

@@ -8,15 +8,24 @@
 import { and, desc, eq, gte, inArray, lte, lt, sql } from 'drizzle-orm';
 import { articles, clusters } from '@/domain/db/schema';
 
-import { IN_CHUNK, chunks, ftsQuery } from '@/domain/shared/shapes';
+import {
+  ArticleChunks,
+  ArticleSearch,
+  IN_CHUNK,
+} from '@/domain/modules/articles/model';
 import type { Database } from '@/domain/db/client';
 
-import type { Article } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles/model';
+
+const chunks = new ArticleChunks();
+
+const search = new ArticleSearch();
 
 /** Reads and writes the tables of the articles module. */
 export class ArticlesRepository {
   constructor(readonly db: Database) {}
 
+  /** The articles a source published in one edition, newest first. */
   sourceArticles(sourceId: number, edition: string) {
     return this.db
       .select()
@@ -88,7 +97,7 @@ export class ArticlesRepository {
         continue;
       }
       // eslint-disable-next-line functional/no-loop-statements -- the members are updated chunk by chunk, so the awaits must run in order
-      for (const ids of chunks(group, IN_CHUNK)) {
+      for (const ids of chunks.cut(group, IN_CHUNK)) {
         await this.db
           .update(articles)
           .set({ cluster_id: cluster.id })
@@ -120,16 +129,18 @@ export class ArticlesRepository {
   /** The articles with these ids, in no particular order. */
   async articlesByIds(ids: readonly number[]): Promise<Article[]> {
     const rows = await Promise.all(
-      chunks([...new Set(ids)], IN_CHUNK).map(async (part) =>
-        this.db.select().from(articles).where(inArray(articles.id, part)),
-      ),
+      chunks
+        .cut([...new Set(ids)], IN_CHUNK)
+        .map(async (part) =>
+          this.db.select().from(articles).where(inArray(articles.id, part)),
+        ),
     );
     return rows.flat();
   }
 
   /** The ids of the articles of `edition` whose text holds every word of `q`. */
   async matchingArticleIds(edition: string, q: string): Promise<Set<number>> {
-    const match = ftsQuery(q);
+    const match = search.ftsQuery(q);
     if (!match) {
       return new Set();
     }
@@ -168,7 +179,7 @@ export class ArticlesRepository {
     since: string,
   ): Promise<Map<number, number>> {
     const chunked = await Promise.all(
-      chunks([...new Set(sourceIds)], IN_CHUNK).map(async (part) =>
+      chunks.cut([...new Set(sourceIds)], IN_CHUNK).map(async (part) =>
         this.db
           .select({ id: articles.source_id, n: sql<number>`count(*)` })
           .from(articles)

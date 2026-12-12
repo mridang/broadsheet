@@ -7,8 +7,6 @@
  * watch an import.
  */
 
-import type { Feed } from '@/domain/shared/shapes';
-
 /** Imports of more feeds than this run in a Workflow, in chunks of this many. */
 export const IMPORT_CHUNK = 50;
 
@@ -31,6 +29,22 @@ export interface ImportEntry {
   readonly sections?: readonly string[];
 }
 
+/**
+ * A feed an import newly followed, as the import reads it: its subscription id,
+ * its source, and its address. The subscriptions module's feeds carry these
+ * fields, so the workflow that follows feeds hands them back unchanged.
+ */
+export interface ImportedFeed {
+  /** The subscription the person now has for the feed. */
+  readonly id: number;
+  /** The source the feed fetches, whose first edition is fetched next. */
+  readonly source_id: number;
+  /** The feed's address. */
+  readonly url: string;
+  /** Every section the feed is filed under, so an import can add to them. */
+  readonly section_ids: readonly number[];
+}
+
 /** What an import did. */
 export interface ImportSummary {
   /** Feeds newly followed. */
@@ -45,7 +59,7 @@ export interface ImportSummary {
     readonly reason: string;
   }[];
   /** The feeds newly followed, so their first edition can be fetched. */
-  readonly feeds: readonly Feed[];
+  readonly feeds: readonly ImportedFeed[];
 }
 
 /** An import's progress and what it did so far. */
@@ -72,8 +86,8 @@ export interface ImportProgress {
   readonly addresses: ReadonlySet<string>;
   readonly sites: ReadonlySet<string>;
   readonly titles: ReadonlySet<string>;
-  readonly added: ReadonlyMap<string, Feed>;
-  readonly feeds: readonly Feed[];
+  readonly added: ReadonlyMap<string, ImportedFeed>;
+  readonly feeds: readonly ImportedFeed[];
   readonly rejected: readonly {
     readonly url: string;
     readonly reason: string;

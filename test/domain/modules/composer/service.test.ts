@@ -5,11 +5,19 @@ import {
   BRIEFING_MODELS,
   ComposerService,
 } from '@/domain/modules/composer';
+import { StoryLength } from '@/domain/modules/briefing';
 import { SectionsService } from '@/domain/modules/sections';
+import { hostOf } from '@/domain/render/tiers';
 import { fixtureAi, fixtureArticle } from '../../fixtures';
-import type { Article, Candidate, Choice } from '@/domain/shared/shapes';
+import type { Article } from '@/domain/modules/articles';
+import type { Candidate, Choice } from '@/domain/modules/briefing';
 
 const sections = new SectionsService();
+const storyLength = new StoryLength();
+const storyText = {
+  words: (a: Pick<Article, 'body_text' | 'summary'>) => storyLength.words(a),
+  hostOf,
+};
 
 function article(over: Partial<Article>): Article {
   return fixtureArticle({
@@ -67,6 +75,7 @@ const picks: Choice[] = [
 ];
 
 const composer = new ComposerService({
+  text: storyText,
   ai: () => fixtureAi(async () => ({ response: '' })),
   sections,
 });
@@ -184,6 +193,7 @@ describe('writeBriefing', () => {
   it('sends the system and story prompts with the token budget', async () => {
     const { calls, ai } = modelAnswering('  A big day. ');
     const writer = new ComposerService({
+      text: storyText,
       ai: () => ai,
       sections,
       wait: noWait,
@@ -202,6 +212,7 @@ describe('writeBriefing', () => {
   it('asks nothing when there are no stories', async () => {
     const { calls, ai } = modelAnswering('x');
     const writer = new ComposerService({
+      text: storyText,
       ai: () => ai,
       sections,
       wait: noWait,
@@ -213,6 +224,7 @@ describe('writeBriefing', () => {
   it('gives no note when the model answers with nothing', async () => {
     const { ai } = modelAnswering('');
     const writer = new ComposerService({
+      text: storyText,
       ai: () => ai,
       sections,
       wait: noWait,
@@ -228,6 +240,7 @@ describe('writeBriefing', () => {
       'Third time.',
     );
     const writer = new ComposerService({
+      text: storyText,
       ai: () => ai,
       sections,
       wait: async (ms) => {
@@ -248,6 +261,7 @@ describe('writeBriefing', () => {
       new Error('c'),
     );
     const writer = new ComposerService({
+      text: storyText,
       ai: () => ai,
       sections,
       wait: noWait,
@@ -259,6 +273,7 @@ describe('writeBriefing', () => {
   it('counts a missing binding as a failed try, with the same waits', async () => {
     const waits: number[] = [];
     const writer = new ComposerService({
+      text: storyText,
       ai: () => {
         throw new Error('Workers AI is not bound.');
       },
@@ -280,6 +295,7 @@ describe('composeBriefing', () => {
       return { response: 'Note.', usage: { total_tokens: 321 } };
     });
     const writer = new ComposerService({
+      text: storyText,
       ai: () => ai,
       sections,
       wait: noWait,
@@ -300,6 +316,7 @@ describe('composeBriefing', () => {
   it('reports no tokens when the model does not say', async () => {
     const { ai } = modelAnswering('Note.');
     const writer = new ComposerService({
+      text: storyText,
       ai: () => ai,
       sections,
       wait: noWait,

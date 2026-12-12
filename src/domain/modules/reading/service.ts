@@ -6,7 +6,10 @@
 
 import type { ReadingRepository } from '@/domain/modules/reading/repository';
 
-/** The reading module. */
+/**
+ * Records what a person reads and saves: tags on their saves, notes and their
+ * annotations, read times, and which stories they have opened or kept.
+ */
 export class ReadingService {
   constructor(readonly store: ReadingRepository) {}
 

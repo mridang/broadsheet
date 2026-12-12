@@ -3,7 +3,7 @@ import {
   UnpinRiverButton,
 } from '@/app/(site)/_components/river-controls';
 import type { RiverOption } from '@/app/(site)/_components/river-controls';
-import type { ArticleSummary } from '@/domain/shared/shapes';
+import type { ArticleSummary } from '@/domain/modules/articles';
 import type { River } from '@/domain/modules/rivers';
 
 /** A pinned river with its name and newest stories. */

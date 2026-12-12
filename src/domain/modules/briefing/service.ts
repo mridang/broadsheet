@@ -4,31 +4,30 @@
  * The editor's pick of stories for a briefing and the section each one is
  * filed under. The rules are described in the module's barrel.
  */
-import { coverageBoost, weight } from '@/domain/render/tiers';
+
 import { isMember } from '@/domain/shared/members';
 import {
   CUSTOM_SECTIONS,
   GLOBAL_SECTIONS,
   PERSONAL_SECTIONS,
-  wordCount,
-} from '@/domain/shared/shapes';
-import {
+  SELECTION_DEFAULTS,
+  StoryLength,
   INFREQUENT,
   LONG_READ,
   MIN_BRIEFED,
-  SELECTION_DEFAULTS,
-  PER_PROMPT,
   PER_GLOBAL,
+  PER_PROMPT,
   PER_SOURCE,
 } from '@/domain/modules/briefing/model';
-import type { ExtraSections, Selection } from '@/domain/modules/briefing/model';
-import type { BriefingPorts } from '@/domain/modules/briefing/ports';
 import type {
   Candidate,
   Choice,
+  ExtraSections,
   PersonalSection,
-  Preferences,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/briefing/model';
+import type { BriefingPorts, Selection } from '@/domain/modules/briefing/ports';
+
+const storyLength = new StoryLength();
 
 /** Picks the stories a briefing covers and files each under its section. */
 export class BriefingService {
@@ -41,8 +40,11 @@ export class BriefingService {
 
   /** How strongly a story claims a place in the note. */
   briefingScore(c: Candidate): number {
+    const { scores } = this.ports;
     return (
-      (weight(c.article) + coverageBoost(c.coverage) + (c.liked ? 0.5 : 0)) *
+      (scores.weight(c.article) +
+        scores.coverageBoost(c.coverage) +
+        (c.liked ? 0.5 : 0)) *
       this.infrequentBoost(c.monthly)
     );
   }
@@ -65,7 +67,7 @@ export class BriefingService {
     if (c.liked) {
       return 'classifier_match';
     }
-    if (wordCount(c.article) >= LONG_READ) {
+    if (storyLength.words(c.article) >= LONG_READ) {
       return 'long_read';
     }
     return 'top_stories';
@@ -77,7 +79,7 @@ export class BriefingService {
    */
   selectStories(
     candidates: readonly Candidate[],
-    given: Pick<Preferences, 'briefing_story_count' | 'briefing_read_filter'> &
+    given: Pick<Selection, 'briefing_story_count' | 'briefing_read_filter'> &
       Partial<Selection>,
     extra: ExtraSections = new Map(),
     minimum: number = MIN_BRIEFED,

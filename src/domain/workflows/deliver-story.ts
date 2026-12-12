@@ -13,7 +13,7 @@ import type {
   NotificationsService,
 } from '@/domain/modules/notifications';
 import type { NoticesService } from '@/domain/modules/notices';
-import type { User } from '@/domain/shared/shapes';
+import type { User } from '@/domain/modules/identity';
 import type { SafeFetcher } from '@/domain/outbound/safe-fetch';
 import type { DeliverWebhooks } from '@/domain/workflows/deliver-webhooks';
 import type {

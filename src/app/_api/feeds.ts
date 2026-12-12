@@ -43,7 +43,7 @@ import type {
   FeedChanges,
   FeedStatistics,
   Section,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/subscriptions';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The public origin a request's absolute links are built on. */
@@ -327,7 +327,7 @@ export function idOf(request: Request): string {
 }
 
 /** The source a feed reads from, as the scraper fetches it. */
-function sourceOf(feed: Feed) {
+function sourceOf(feed: Pick<Feed, 'source_id' | 'url'>) {
   return { id: feed.source_id, url: feed.url };
 }
 

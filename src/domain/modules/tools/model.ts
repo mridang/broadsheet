@@ -7,8 +7,6 @@
  * small enough for the model to read.
  */
 
-import type { ToolDefinition } from '@/domain/shared/shapes';
-
 /** Most stories one search returns. */
 export const MAX_RESULTS = 20;
 
@@ -131,3 +129,23 @@ export const ASSISTANT_TOOLS: readonly ToolDefinition[] = [
     },
   },
 ];
+
+/** A tool the assistant may call, as Workers AI describes one. */
+export interface ToolDefinition {
+  readonly type: 'function';
+  readonly function: {
+    readonly name: string;
+    readonly description: string;
+    readonly parameters: {
+      readonly type: 'object';
+      readonly properties: Readonly<Record<string, unknown>>;
+      readonly required?: readonly string[];
+    };
+  };
+}
+
+/** A call the model asked for: the tool's name and its arguments. */
+export interface ToolCall {
+  readonly name: string;
+  readonly arguments: Readonly<Record<string, unknown>>;
+}

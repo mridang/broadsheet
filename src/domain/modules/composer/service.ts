@@ -7,29 +7,31 @@
  * and each try waits longer than the one before.
  */
 
-import { hostOf } from '@/domain/render/tiers';
 import { logWarn } from '@/utils/log';
 import { isMember } from '@/domain/shared/members';
 import { isObject } from '@/domain/shared/json';
-import { CUSTOM_SECTIONS, wordCount } from '@/domain/shared/shapes';
 import {
   ATTEMPTS,
   BACKOFF,
   BRIEFING_MODEL,
   BRIEFING_MODELS,
+  CUSTOM_SECTIONS,
   LENGTHS,
   MAX_BRIEFING,
   SECTION_GUIDE,
   STYLES,
 } from '@/domain/modules/composer/model';
 import type {
+  Category,
   Composed,
   Reply,
+} from '@/domain/modules/composer/model';
+import type {
+  ComposedChoice,
+  ComposerPorts,
   ModelCall,
   Writing,
-} from '@/domain/modules/composer/model';
-import type { ComposerPorts } from '@/domain/modules/composer/ports';
-import type { Category, Choice, Preferences } from '@/domain/shared/shapes';
+} from '@/domain/modules/composer/ports';
 
 /** Wait `ms` milliseconds. */
 const pause = async (ms: number): Promise<void> =>
@@ -57,8 +59,8 @@ export class ComposerService {
 
   /** What the model is told: the editor's job, the sections, length and style. */
   systemPrompt(
-    picks: readonly Choice[],
-    given: Pick<Preferences, 'briefing_length' | 'briefing_style'> &
+    picks: readonly ComposedChoice[],
+    given: Pick<Writing, 'briefing_length' | 'briefing_style'> &
       Partial<Writing>,
   ): string {
     const prompts = given.briefing_prompts ?? [];
@@ -84,17 +86,18 @@ export class ComposerService {
   }
 
   /** The stories as the model reads them, most important first. */
-  userPrompt(picks: readonly Choice[], date: string): string {
+  userPrompt(picks: readonly ComposedChoice[], date: string): string {
+    const { text } = this.ports;
     return `Today's date: ${date}\n\nStories, most important first:\n\n${picks
       .map(({ candidate: c, category }, index) => {
         const a = c.article;
         return [
           `${index + 1}. TITLE: ${a.title ?? ''}`,
-          `FEED: ${a.source || hostOf(a.url)}`,
+          `FEED: ${a.source || text.hostOf(a.url)}`,
           `DATE: ${a.published_at || a.edition || ''}`,
           `CATEGORY: ${category}`,
           `READ_STATUS: ${c.read ? 'read' : 'unread'}`,
-          `WORD_COUNT: ${wordCount(a)}`,
+          `WORD_COUNT: ${text.words(a)}`,
           `EXCERPT: ${(a.summary || a.body_text || '').slice(0, 300)}`,
           ...(c.matches.length > 0 ? [`MATCHES: ${c.matches.join(', ')}`] : []),
           ...(c.also.length > 0
@@ -106,7 +109,7 @@ export class ComposerService {
   }
 
   /** The most tokens the note may take, by how many stories and sections it has. */
-  maxTokens(picks: readonly Choice[]): number {
+  maxTokens(picks: readonly ComposedChoice[]): number {
     return Math.min(
       1024 +
         80 * picks.length +
@@ -126,8 +129,8 @@ export class ComposerService {
    * to cover or the model gives nothing.
    */
   async composeBriefing(
-    picks: readonly Choice[],
-    prefs: Pick<Preferences, 'briefing_length' | 'briefing_style'> &
+    picks: readonly ComposedChoice[],
+    prefs: Pick<Writing, 'briefing_length' | 'briefing_style'> &
       Partial<Writing>,
     date: string,
   ): Promise<Composed> {
@@ -148,8 +151,8 @@ export class ComposerService {
 
   /** The note's text alone, as {@link ComposerService.composeBriefing} writes it. */
   async writeBriefing(
-    picks: readonly Choice[],
-    prefs: Pick<Preferences, 'briefing_length' | 'briefing_style'> &
+    picks: readonly ComposedChoice[],
+    prefs: Pick<Writing, 'briefing_length' | 'briefing_style'> &
       Partial<Writing>,
     date: string,
   ): Promise<string | null> {

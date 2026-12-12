@@ -11,6 +11,31 @@
 /** A lease this close to running out is renewed: a day. */
 export const RENEW_BEFORE_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * The lease asked of a hub, in seconds: ten days, as NewsBlur asks. A copy of
+ * `LEASE_SECONDS` in the scraping codec, which this module may not import; the
+ * websub test asserts that the two stay equal.
+ */
+export const LEASE_SECONDS = 10 * 24 * 60 * 60;
+
+/** Where a feed says its hub is, and the topic it is known by there. */
+export interface WebsubLinks {
+  /** The hub the feed names, when it names one. */
+  readonly hub?: string;
+  /** The feed's own address, as the topic it is known by at the hub. */
+  readonly self?: string;
+}
+
+/**
+ * The columns of a source this module reads: its subscription at a hub. It is a
+ * structural subset of the source row, so a full row satisfies it.
+ */
+export interface WebsubSource {
+  readonly websub_hub: string | null;
+  readonly websub_topic: string | null;
+  readonly websub_expires_at: string | null;
+}
+
 /** What a source keeps of its subscription at a hub. */
 export interface WebsubSubscription {
   /** The hub the source is subscribed at. */

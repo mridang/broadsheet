@@ -12,6 +12,7 @@ import {
   DOMAIN_OF_PATTERN,
   GOOD_READ_FALLBACK_READERS,
   GOOD_READ_SECONDS,
+  MAX_READ_SECONDS,
   MIN_GOOD_WORDS,
   MIN_LONG_WORDS,
   MIN_PEOPLE,
@@ -21,7 +22,6 @@ import {
   TITLE_SPACE_PATTERN,
   TOPIC_KEYWORDS,
 } from '@/domain/modules/trending/model';
-import { MAX_READ_SECONDS } from '@/domain/shared/shapes';
 import type {
   Activity,
   ListOrder,

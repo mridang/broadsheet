@@ -55,6 +55,7 @@ export class ArticlesService {
     return this.store.articlesByIds(...args);
   }
 
+  /** The articles a source published in one edition, newest first. */
   sourceArticles(
     ...args: Parameters<ArticlesRepository['sourceArticles']>
   ): ReturnType<ArticlesRepository['sourceArticles']> {

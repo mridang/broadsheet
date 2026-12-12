@@ -6,9 +6,11 @@
  * subscriptions module and the feeds read model and changes nothing.
  */
 
-import { sectionAndDescendants } from '@/domain/shared/shapes';
+import { SectionTree } from '@/domain/modules/subscriptions';
 import type { SubscriptionsService } from '@/domain/modules/subscriptions';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
+
+const sectionTree = new SectionTree();
 
 const SOURCES_FOR_PATTERN = /^section:([1-9]\d*)$/u;
 
@@ -37,7 +39,7 @@ export class ReadBriefingSources {
       return undefined;
     }
     const sections = await this.subscriptions.listSections(userId);
-    const ids = sectionAndDescendants(sections, Number(m[1]));
+    const ids = sectionTree.descendants(sections, Number(m[1]));
     const list = await this.feeds.listFeeds(userId);
     return list
       .filter((f) => f.section_id !== null && ids.has(f.section_id))

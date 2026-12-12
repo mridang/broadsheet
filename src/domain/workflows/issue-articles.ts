@@ -7,9 +7,8 @@
  */
 
 import { storyIds } from '@/domain/render/layout';
-import type { ArticlesService } from '@/domain/modules/articles';
+import type { ArticlesService, Article } from '@/domain/modules/articles';
 import type { Layout } from '@/domain/render/layout';
-import type { Article } from '@/domain/shared/shapes';
 
 /** Looks up the articles a layout prints. */
 export class IssueArticles {

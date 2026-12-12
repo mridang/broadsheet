@@ -13,22 +13,13 @@ import {
   ANSWER_MODEL,
   AnswerUnavailableError,
   TRANSCRIPTION_MODEL,
-} from '@/domain/shared/shapes';
+} from '@/domain/modules/inference/model';
 import type {
   AnswerModel,
   ChatMessage,
   ModelId,
   ModelReply,
-} from '@/domain/shared/shapes';
-
-/** The text of a reply, or {@link AnswerUnavailableError} when there is none. */
-function replyText(out: ModelReply | null): string {
-  const response = out?.response;
-  if (typeof response !== 'string' || !response.trim()) {
-    throw new AnswerUnavailableError('The model gave no answer.');
-  }
-  return response.trim();
-}
+} from '@/domain/modules/inference/model';
 
 /** Whether a model's answer is the byte stream it sends when asked to stream. */
 const isByteStream = (value: unknown): value is ReadableStream<Uint8Array> =>
@@ -77,6 +68,19 @@ async function* streamPieces(
 /** The calls Ask AI and the archive assistant make to Workers AI. */
 export class InferenceService {
   /**
+   * The text of a reply, or {@link AnswerUnavailableError} when there is none.
+   * Other modules that read a reply call this too, so every failure to answer
+   * throws the same error class.
+   */
+  replyText(out: ModelReply | null): string {
+    const response = out?.response;
+    if (typeof response !== 'string' || !response.trim()) {
+      throw new AnswerUnavailableError('The model gave no answer.');
+    }
+    return response.trim();
+  }
+
+  /**
    * Asks the model once and keeps its reply as an object, or null when the
    * reply is not one. Throws {@link AnswerUnavailableError} when there is no
    * model or the call fails.
@@ -110,7 +114,7 @@ export class InferenceService {
     name: ModelId = ANSWER_MODEL,
   ): Promise<string> {
     const text = this.withoutThinking(
-      replyText(await this.ask(model, name, { messages })),
+      this.replyText(await this.ask(model, name, { messages })),
     );
     if (!text) {
       throw new AnswerUnavailableError('The model gave no answer.');
@@ -138,7 +142,7 @@ export class InferenceService {
         );
       });
     if (!isByteStream(out)) {
-      yield replyText(isObject(out) ? out : null);
+      yield this.replyText(isObject(out) ? out : null);
       return;
     }
     yield* this.modelStreamText(out);

@@ -9,7 +9,8 @@
 
 import { dataServices } from '@/domain/data';
 import { RiversRepository, RiversService } from '@/domain/modules/rivers';
-import { BriefingService } from '@/domain/modules/briefing';
+import { BriefingService, StoryLength } from '@/domain/modules/briefing';
+import { coverageBoost, hostOf, weight } from '@/domain/render/tiers';
 import { ComposerService } from '@/domain/modules/composer';
 import { SectionsService } from '@/domain/modules/sections';
 import { BriefingFor } from '@/domain/workflows/briefing-for';
@@ -65,10 +66,15 @@ export function paperServices(db: Database, reply: unknown) {
   const ai = env.AI;
   const repo: Data = dataServices(db, { AI: ai });
   const sections = new SectionsService();
-  const briefing = new BriefingService({ sections });
+  const storyLength = new StoryLength();
+  const briefing = new BriefingService({
+    sections,
+    scores: { weight, coverageBoost },
+  });
   const composer = new ComposerService({
     ai: () => ai,
     sections,
+    text: { words: (a) => storyLength.words(a), hostOf },
     wait: async () => {},
   });
   const candidates = new BuildCandidates(
