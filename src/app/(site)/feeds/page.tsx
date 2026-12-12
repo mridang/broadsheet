@@ -30,7 +30,6 @@ import { RefreshFeedsButton } from '@/app/(site)/feeds/_components/refresh-feeds
 import { RemoveFeedButton } from '@/app/(site)/feeds/_components/remove-feed-button';
 import { SuggestedFeeds } from '@/app/(site)/feeds/_components/suggested-feeds';
 import { TrendingFeeds } from '@/app/(site)/feeds/_components/trending-feeds';
-import { feedVerdictCounts } from '@/domain/classifier-counts';
 import { parseSourceQuery } from '@/app/_api/source-resource';
 import { RemoveSectionButton } from '@/app/(site)/feeds/_components/remove-section-button';
 import type { Metadata } from 'next';
@@ -98,7 +97,7 @@ export default async function FeedsPage({
         async (f) =>
           [
             f.id,
-            feedVerdictCounts(
+            repo.classifier.feedVerdictCounts(
               await repo.models.reading.unreadSourceArticles(
                 user.id,
                 f.source_id,

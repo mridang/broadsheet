@@ -19,7 +19,6 @@ import {
   writeBriefing,
 } from '@/domain/briefing';
 import { toCandidates } from '@/domain/briefings';
-import { scorePrompts } from '@/domain/prompts';
 import { compareText } from '@/domain/intl';
 import { layOut, parseLayout, storyIds } from '@/domain/render/layout';
 import type { Data } from '@/domain/services';
@@ -265,8 +264,8 @@ export async function publishIssue(
   userId: number,
   date: string,
 ): Promise<number> {
-  const repo = dataServices(db);
-  await scorePrompts(env, repo, userId, date);
+  const repo = dataServices(db, env);
+  await repo.prompts.scorePrompts(userId, date);
   const layout = await composeLayout(repo, userId, date, userId);
   const prefs = await repo.preferences.get(userId);
   const priorIssue = await repo.editions.getIssue(userId, dayBefore(date));

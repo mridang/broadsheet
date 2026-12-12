@@ -8,7 +8,6 @@
 import { z } from 'zod';
 import { feedResource } from '@/domain/api/feed-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
-import { feedClassifierCounts } from '@/domain/classifier-counts';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id } from '@/domain/mcp/tools/support';
 import { dataServices } from '@/domain/services';
@@ -44,7 +43,7 @@ export class GetFeedTool extends JsonTool<'get_feed', typeof SCHEMA> {
     }
     const [stats, counts] = await Promise.all([
       repo.models.feeds.feedStatistics(uid, feed_id),
-      feedClassifierCounts(repo, uid, feed),
+      repo.countFeedVerdicts.count(uid, feed),
     ]);
     return {
       feed: feedResource(feed),

@@ -2,7 +2,6 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '@/domain/session';
 import { getDatabase } from '@/domain/db/client';
-import { OutboundRepository } from '@/domain/outbound';
 import { hostOf } from '@/domain/render/tiers';
 import { dataServices } from '@/domain/services';
 
@@ -51,12 +50,11 @@ export default async function SettingsPage() {
     redirect('/login');
   }
   const db = getDatabase();
-  const outbound = new OutboundRepository(db);
   const repo = dataServices(db);
   const [pushes, hooks, tokens, sections, feeds, notifying, rules, prefs] =
     await Promise.all([
-      outbound.pushSubscriptions(user.id),
-      outbound.listWebhooks(user.id),
+      repo.push.list(user.id),
+      repo.webhooks.list(user.id),
       dataServices(db).tokens.list(user.id),
       repo.subscriptions.listSections(user.id),
       repo.models.feeds.listFeeds(user.id),

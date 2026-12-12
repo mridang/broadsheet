@@ -12,7 +12,7 @@ import {
   rfc3339,
 } from '@/domain/api/feed-resource';
 import { FEED_FILTERS, FEED_SCOPES } from '@/domain/modules/tokens';
-import { WEBHOOK_EVENTS } from '@/domain/outbound';
+import { WEBHOOK_EVENTS } from '@/domain/modules/webhooks';
 import { isMember } from '@/domain/members';
 import { isObject } from '@/domain/json';
 import { isPublicWebUrl } from '@/domain/outbound/safe-fetch';
@@ -25,9 +25,8 @@ import type {
 import type {
   PushSubscription,
   PushSubscriptionInput,
-  Webhook,
-  WebhookEvent,
-} from '@/domain/outbound';
+} from '@/domain/modules/push';
+import type { Webhook, WebhookEvent } from '@/domain/modules/webhooks';
 
 const IS_KEY_PATTERN = /^[A-Za-z0-9_-]+={0,2}$/u;
 const IS_PLAIN_NAME_PATTERN = /[<>"\r\n]/u;

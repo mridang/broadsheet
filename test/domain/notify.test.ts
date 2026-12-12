@@ -14,7 +14,8 @@ import {
   STORIES_PER_FEED,
 } from '@/domain/notify';
 import { dataServices } from '@/domain/services';
-import { OutboundRepository } from '@/domain/outbound';
+import { PushRepository, PushService } from '@/domain/modules/push';
+import { WebhooksRepository, WebhooksService } from '@/domain/modules/webhooks';
 import { base64Url } from '@/domain/outbound/tokens';
 import { APP_MIGRATIONS } from '../helpers/db/migrations';
 import { sqliteD1 } from '../helpers/db/sqlite-d1';
@@ -75,9 +76,9 @@ async function keys() {
 describe('sendIssueReady', () => {
   it('pushes to each browser, forgets the gone ones and counts the failures', async () => {
     const { env, p256dh, auth } = await keys();
-    const repo = new OutboundRepository(db);
+    const push = new PushService(new PushRepository(db));
     for (const name of ['ok', 'gone', 'down']) {
-      await repo.addPushSubscription(1, {
+      await push.add(1, {
         endpoint: `https://push.example.com/${name}`,
         p256dh,
         auth,
@@ -94,7 +95,7 @@ describe('sendIssueReady', () => {
     expect(calls[0]?.init.headers).toMatchObject({
       'Content-Encoding': 'aes128gcm',
     });
-    const subs = await repo.pushSubscriptions(1);
+    const subs = await push.list(1);
     expect(subs.map((s) => s.endpoint)).toEqual([
       'https://push.example.com/down',
       'https://push.example.com/ok',
@@ -113,7 +114,7 @@ describe('sendIssueReady', () => {
 
   it('counts a browser whose keys cannot be used as failed', async () => {
     const { env } = await keys();
-    await new OutboundRepository(db).addPushSubscription(1, {
+    await new PushService(new PushRepository(db)).add(1, {
       endpoint: 'https://push.example.com/x',
       p256dh: 'not base64!',
       auth: 'x',
@@ -128,9 +129,9 @@ describe('sendIssueReady', () => {
 
 describe('deliverWebhooks', () => {
   it('posts the signed event to the hooks that want it', async () => {
-    const repo = new OutboundRepository(db);
-    await repo.addWebhook(1, 'https://hooks.example.com/save', ['save'], 'shh');
-    await repo.addWebhook(1, 'https://hooks.example.com/like', ['like'], 'shh');
+    const hooks = new WebhooksService(new WebhooksRepository(db));
+    await hooks.add(1, 'https://hooks.example.com/save', ['save'], 'shh');
+    await hooks.add(1, 'https://hooks.example.com/like', ['like'], 'shh');
     const { fetcher, calls } = answering(204);
     const at = new Date('2026-10-02T08:00:00.123Z');
     expect(
@@ -160,7 +161,7 @@ describe('deliverWebhooks', () => {
   });
 
   it('does not count a hook that refused the delivery', async () => {
-    await new OutboundRepository(db).addWebhook(
+    await new WebhooksService(new WebhooksRepository(db)).add(
       1,
       'https://hooks.example.com/x',
       ['like'],
@@ -258,7 +259,7 @@ describe('notifyNewStories', () => {
   it('pushes each new story once, even when the run is repeated', async () => {
     const { env, p256dh, auth } = await keys();
     const { user } = await notifying(['web']);
-    await new OutboundRepository(db).addPushSubscription(user.id, {
+    await new PushService(new PushRepository(db)).add(user.id, {
       endpoint: 'https://push.example.com/a',
       p256dh,
       auth,
@@ -354,7 +355,7 @@ describe('notifyNewStories', () => {
 
   it('sends a webhook story event naming the feed and story', async () => {
     const { user, feed } = await notifying(['webhook'], 'unread', ['One']);
-    await new OutboundRepository(db).addWebhook(
+    await new WebhooksService(new WebhooksRepository(db)).add(
       user.id,
       'https://hooks.example.com/s',
       ['story'],
@@ -516,7 +517,7 @@ describe('sendBriefingReady', () => {
 
   it('pushes to each browser the person subscribed', async () => {
     const { env, p256dh, auth } = await keys();
-    await new OutboundRepository(db).addPushSubscription(1, {
+    await new PushService(new PushRepository(db)).add(1, {
       endpoint: 'https://push.example.com/ok',
       p256dh,
       auth,

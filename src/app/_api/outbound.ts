@@ -21,11 +21,10 @@ import {
   webhookResource,
 } from '@/domain/api/outbound-resource';
 import { getDatabase } from '@/domain/db/client';
-import { OutboundRepository } from '@/domain/outbound';
-import { dataServices } from '@/domain/services';
+import { dataServices, services } from '@/domain/services';
 import { randomToken, sha256Hex } from '@/domain/outbound/tokens';
 import type { Auth } from '@/lib/endpoint';
-import type { PushSubscription } from '@/domain/outbound';
+import type { PushSubscription } from '@/domain/modules/push';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The public origin a request's absolute links are built on. */
@@ -39,20 +38,13 @@ function personal(resolver: CurrentUserResolver): Auth<number> {
 /** A DELETE of one of the person's rows by the id at the end of the path. */
 function removal(
   what: string,
-  remove: (
-    repo: OutboundRepository,
-    uid: number,
-    id: number,
-  ) => Promise<boolean>,
+  remove: (uid: number, id: number) => Promise<boolean>,
   resolver: CurrentUserResolver,
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('DELETE', {
     handle: async ({ request, caller }) => {
       const id = parseFeedId(idOf(request));
-      if (
-        id === undefined ||
-        !(await remove(new OutboundRepository(getDatabase()), caller, id))
-      ) {
+      if (id === undefined || !(await remove(caller, id))) {
         throw ApiError.notFound(what);
       }
     },
@@ -112,8 +104,7 @@ export function createPushSubscriptionsCollection(
       notObject: 'The push subscription must be a JSON object.',
       invalid: 'The push subscription is not valid.',
     },
-    handle: async ({ input, caller }) =>
-      new OutboundRepository(getDatabase()).addPushSubscription(caller, input),
+    handle: async ({ input, caller }) => services().push.add(caller, input),
     created: ({ created: isNew }) => isNew,
     location: ({ subscription }) => pushLocation(subscription),
     view: ({ subscription }) => pushSubscriptionResource(subscription),
@@ -132,7 +123,7 @@ export const createPushSubscriptionItem = (
 ) =>
   removal(
     'push subscription',
-    async (repo, uid, id) => repo.removePushSubscription(uid, id),
+    async (uid, id) => services().push.remove(uid, id),
     resolver,
   );
 
@@ -154,12 +145,7 @@ export function createWebhooksCollection(
       invalid: 'The webhook is not valid.',
     },
     handle: async ({ input, caller }) =>
-      new OutboundRepository(getDatabase()).addWebhook(
-        caller,
-        input.url,
-        input.events,
-        randomToken(),
-      ),
+      services().webhooks.add(caller, input.url, input.events, randomToken()),
     created: true,
     location: (hook) => `/api/users/self/webhooks/${hook.id}`,
     view: (hook) => webhookResource(hook, true),
@@ -175,7 +161,7 @@ export const createWebhookItem = (
 ) =>
   removal(
     'webhook',
-    async (repo, uid, id) => repo.removeWebhook(uid, id),
+    async (uid, id) => services().webhooks.remove(uid, id),
     resolver,
   );
 
@@ -242,8 +228,7 @@ export const createTokenItem = (
 ) =>
   removal(
     'token',
-    async (_repo, uid, id) =>
-      dataServices(getDatabase()).tokens.remove(uid, id),
+    async (uid, id) => dataServices(getDatabase()).tokens.remove(uid, id),
     resolver,
   );
 
