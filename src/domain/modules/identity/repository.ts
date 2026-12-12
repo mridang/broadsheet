@@ -10,7 +10,7 @@ import { users } from '@/domain/db/schema';
 
 import type { Database } from '@/domain/db/client';
 
-import type { Profile, User } from '@/domain/shapes';
+import type { Profile, User } from '@/domain/shared/shapes';
 
 /** Reads and writes the tables of the identity module. */
 export class IdentityRepository {

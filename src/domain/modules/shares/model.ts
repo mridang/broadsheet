@@ -7,7 +7,7 @@
  * a story without learning how to reach them.
  */
 
-import type { ArticleSummary } from '@/domain/shapes';
+import type { ArticleSummary } from '@/domain/shared/shapes';
 
 /** A shared story. */
 export interface SharedStory {

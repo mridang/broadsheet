@@ -7,7 +7,7 @@
  * small enough for the model to read.
  */
 
-import type { ToolDefinition } from '@/domain/shapes';
+import type { ToolDefinition } from '@/domain/shared/shapes';
 
 /** Most stories one search returns. */
 export const MAX_RESULTS = 20;

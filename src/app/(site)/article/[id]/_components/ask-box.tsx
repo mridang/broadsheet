@@ -23,7 +23,7 @@ import {
   PRESET_QUESTIONS,
 } from '@/domain/modules/answers';
 import { Button } from '@/lib/ui';
-import { countOf } from '@/domain/intl';
+import { countOf } from '@/domain/shared/intl';
 import type { AnswerModelName } from '@/domain/modules/answers';
 import type {
   AskInput,

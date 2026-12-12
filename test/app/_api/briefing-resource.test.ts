@@ -6,7 +6,7 @@ import {
 } from '@/app/_api/briefing-resource';
 import { paging } from '@/lib/api/paging';
 import { fixtureArticle } from '../../domain/fixtures';
-import type { StoredBriefing } from '@/domain/shapes';
+import type { StoredBriefing } from '@/domain/shared/shapes';
 
 const stored: StoredBriefing = {
   id: 4,

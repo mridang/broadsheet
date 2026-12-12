@@ -11,7 +11,7 @@ import { feedResource } from '@/domain/api/feed-resource';
 import { sectionResource } from '@/domain/api/section-resource';
 import { dataServices } from '@/domain/services';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
-import { compareText } from '@/domain/intl';
+import { compareText } from '@/domain/shared/intl';
 import type { ToolContext } from './tool-context';
 
 /** The URI of one feed. */

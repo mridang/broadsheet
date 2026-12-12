@@ -27,7 +27,7 @@ import type {
   ArticleSummary,
   DiscoveredArticle,
   TrendingQuery,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type {
   ArticleResource,

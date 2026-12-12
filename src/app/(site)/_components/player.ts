@@ -8,7 +8,7 @@
  * (`/api/users/self/player`) in step when the person is signed in.
  */
 
-import { isObject } from '@/domain/json';
+import { isObject } from '@/domain/shared/json';
 
 /** Where the person is in their listening; ids are article ids. */
 export interface Player {

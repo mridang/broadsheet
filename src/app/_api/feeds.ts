@@ -43,7 +43,7 @@ import type {
   FeedChanges,
   FeedStatistics,
   Section,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The public origin a request's absolute links are built on. */

@@ -14,7 +14,7 @@ import type {
   Article,
   Passage,
   PassageQuery,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** The reads the archive tools make, as the person they run for. */
 export interface ToolsReads {

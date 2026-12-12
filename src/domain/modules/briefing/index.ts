@@ -42,5 +42,5 @@ export type {
   BriefingSections,
 } from '@/domain/modules/briefing/ports';
 export { BriefingService } from '@/domain/modules/briefing/service';
-export type { Candidate, Choice } from '@/domain/shapes';
-export { wordCount } from '@/domain/shapes';
+export type { Candidate, Choice } from '@/domain/shared/shapes';
+export { wordCount } from '@/domain/shared/shapes';

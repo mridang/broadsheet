@@ -7,12 +7,12 @@
  */
 
 import { CATEGORIES, SectionsService } from '@/domain/modules/sections';
-import { isMember } from '@/domain/members';
+import { isMember } from '@/domain/shared/members';
 import { hostOf } from '@/domain/render/tiers';
 import { paging, DEFAULT_LIMIT, MAX_LIMIT } from '@/lib/api/paging';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import type { Category } from '@/domain/modules/sections';
-import type { Article, StoredBriefing } from '@/domain/shapes';
+import type { Article, StoredBriefing } from '@/domain/shared/shapes';
 
 /** A story a briefing covers. */
 export interface BriefingStoryResource {

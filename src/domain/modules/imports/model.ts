@@ -7,7 +7,7 @@
  * watch an import.
  */
 
-import type { Feed } from '@/domain/shapes';
+import type { Feed } from '@/domain/shared/shapes';
 
 /** Imports of more feeds than this run in a Workflow, in chunks of this many. */
 export const IMPORT_CHUNK = 50;

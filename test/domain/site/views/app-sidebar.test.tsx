@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { AppSidebar } from '@/domain/site/views';
 import { htmlAt } from '../../../helpers/render';
-import type { User } from '@/domain/shapes';
+import type { User } from '@/domain/shared/shapes';
 
 const user: User = {
   id: 1,

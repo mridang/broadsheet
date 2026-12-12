@@ -19,7 +19,7 @@ import type {
   PreferredSlot,
   Slot,
 } from '@/domain/modules/schedules/model';
-import type { Article, Preferences } from '@/domain/shapes';
+import type { Article, Preferences } from '@/domain/shared/shapes';
 
 const CLOCK_MINUTES_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/u;
 

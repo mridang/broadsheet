@@ -16,7 +16,7 @@ import {
 } from '@/domain/modules/prompts/model';
 import type { StoryText } from '@/domain/modules/prompts/model';
 import type { PromptsPorts } from '@/domain/modules/prompts/ports';
-import type { ArticleSummary, Classifier, Feed } from '@/domain/shapes';
+import type { ArticleSummary, Classifier, Feed } from '@/domain/shared/shapes';
 
 const READ_ANSWER_PATTERN = /^\W*yes\b/iu;
 const READ_ANSWER_PATTERN_2 = /^\W*no\b/iu;

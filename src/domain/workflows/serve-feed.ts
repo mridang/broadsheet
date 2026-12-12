@@ -13,7 +13,7 @@
  */
 
 import { BRAND_NAME } from '@/app/_brand';
-import { compareText } from '@/domain/intl';
+import { compareText } from '@/domain/shared/intl';
 import { sha256Hex } from '@/domain/outbound/tokens';
 import type { AtomService } from '@/domain/modules/atom';
 import type { TokensService } from '@/domain/modules/tokens';

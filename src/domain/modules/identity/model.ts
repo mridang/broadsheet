@@ -6,4 +6,4 @@
  * and are named here so a caller can import them from the module that owns them.
  */
 
-export type { Profile, User } from '@/domain/shapes';
+export type { Profile, User } from '@/domain/shared/shapes';

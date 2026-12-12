@@ -21,13 +21,13 @@ export {
   DEFAULT_SECTION_ORDER,
   GLOBAL_SECTIONS,
   PERSONAL_SECTIONS,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 export type {
   BriefedStory,
   Category,
   CustomSection,
   GlobalSection,
   PersonalSection,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 export type { SectionsPorts } from '@/domain/modules/sections/ports';
 export { SectionsService } from '@/domain/modules/sections/service';

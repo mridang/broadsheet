@@ -26,7 +26,11 @@ import type { BuildCandidates } from '@/domain/workflows/build-candidates';
 import type { GatherExtraSections } from '@/domain/workflows/gather-extra-sections';
 import type { ReadBriefingSources } from '@/domain/workflows/read-briefing-sources';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
-import type { Candidate, CustomSection, GlobalSection } from '@/domain/shapes';
+import type {
+  Candidate,
+  CustomSection,
+  GlobalSection,
+} from '@/domain/shared/shapes';
 
 /** The addresses of the stories these stored story lists covered. */
 async function coveredUrls(

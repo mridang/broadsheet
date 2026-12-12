@@ -14,7 +14,7 @@ import type {
 } from '@/domain/modules/classifier';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
-import type { Feed } from '@/domain/shapes';
+import type { Feed } from '@/domain/shared/shapes';
 
 /** Counts a person's unread stories in one feed by focus, neutral and hidden. */
 export class CountFeedVerdicts {

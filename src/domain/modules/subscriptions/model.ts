@@ -10,4 +10,4 @@ export type {
   FeedRecommendation,
   Section,
   SectionChanges,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';

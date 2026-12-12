@@ -8,10 +8,10 @@
 import { and, desc, eq, gte, inArray, lte, lt, sql } from 'drizzle-orm';
 import { articles, clusters } from '@/domain/db/schema';
 
-import { IN_CHUNK, chunks, ftsQuery } from '@/domain/shapes';
+import { IN_CHUNK, chunks, ftsQuery } from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
 
-import type { Article } from '@/domain/shapes';
+import type { Article } from '@/domain/shared/shapes';
 
 /** Reads and writes the tables of the articles module. */
 export class ArticlesRepository {

@@ -8,8 +8,8 @@ import {
   ANSWER_MODEL,
   THINKING_MODEL,
   TRANSCRIPTION_MODEL,
-} from '@/domain/shapes';
-import type { AnswerModel, ModelOutput } from '@/domain/shapes';
+} from '@/domain/shared/shapes';
+import type { AnswerModel, ModelOutput } from '@/domain/shared/shapes';
 
 const inference = new InferenceService();
 

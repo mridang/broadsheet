@@ -8,8 +8,11 @@
  * inference module, so this module keeps no state.
  */
 
-import { isObject } from '@/domain/json';
-import { ASSISTANT_MODEL, AnswerUnavailableError } from '@/domain/shapes';
+import { isObject } from '@/domain/shared/json';
+import {
+  ASSISTANT_MODEL,
+  AnswerUnavailableError,
+} from '@/domain/shared/shapes';
 import { MAX_TOOL_ROUNDS } from '@/domain/modules/agent/model';
 import type { AgentPorts } from '@/domain/modules/agent/ports';
 import type {
@@ -18,7 +21,7 @@ import type {
   ModelReply,
   ToolCall,
   ToolDefinition,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** The tool calls in a reply, with their arguments as objects. */
 function callsIn(out: ModelReply | null): ToolCall[] {

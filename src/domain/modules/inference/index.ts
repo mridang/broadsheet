@@ -14,5 +14,5 @@
 export { MAX_AUDIO_BYTES } from '@/domain/modules/inference/model';
 export type { InferencePorts } from '@/domain/modules/inference/ports';
 export { InferenceService } from '@/domain/modules/inference/service';
-export { AnswerUnavailableError } from '@/domain/shapes';
-export type { AnswerModel, ModelReply } from '@/domain/shapes';
+export { AnswerUnavailableError } from '@/domain/shared/shapes';
+export type { AnswerModel, ModelReply } from '@/domain/shared/shapes';

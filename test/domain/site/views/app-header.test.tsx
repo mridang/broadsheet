@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { AccountPanel, AppHeader } from '@/domain/site/views';
 import { html } from '../../../helpers/render';
-import type { User } from '@/domain/shapes';
+import type { User } from '@/domain/shared/shapes';
 
 const OFFERS_TO_SIGN_IN_PATTERN =
   /<a class="[^"]*" href="\/login">Sign in<\/a>/u;

@@ -23,8 +23,8 @@ import { lazyCookieResolver, liveUid, sessionUser } from '@/domain/api/auth';
 import { rfc3339, parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/app/_api/feeds';
 import { GOOGLE_NEWS_TOPICS } from '@/domain/modules/discover';
-import { isMember } from '@/domain/members';
-import { isObject } from '@/domain/json';
+import { isMember } from '@/domain/shared/members';
+import { isObject } from '@/domain/shared/json';
 import { services } from '@/domain/services';
 import { Api, ApiError } from '@/lib/api';
 import { paging } from '@/lib/api/paging';
@@ -37,7 +37,7 @@ import type {
   RankedSource,
   TrendingKind,
   User,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 const PARSE_RECOMMENDATION_PATTERN = /^https?:\/\/\S+$/iu;
 

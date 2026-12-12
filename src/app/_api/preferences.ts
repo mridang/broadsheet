@@ -16,7 +16,7 @@ import { Api, ApiError } from '@/lib/api';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { services } from '@/domain/services';
 import type { Parsed } from '@/lib/endpoint';
-import type { Preferences } from '@/domain/shapes';
+import type { Preferences } from '@/domain/shared/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** Check a change to the preferences, in the shape the API checks a body in. */

@@ -19,8 +19,8 @@ import {
   notMuted,
   sectionAndDescendants,
   summaryColumns,
-} from '@/domain/shapes';
-import type { ArticleSummary } from '@/domain/shapes';
+} from '@/domain/shared/shapes';
+import type { ArticleSummary } from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
 
 /** The most stories one feed or one edition lists. */

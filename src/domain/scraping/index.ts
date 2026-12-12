@@ -41,7 +41,7 @@ import {
 } from '@/domain/scraping/icons';
 import type { Data } from '@/domain/data';
 import type { IconFetcher } from '@/domain/scraping/icons';
-import type { Source } from '@/domain/shapes';
+import type { Source } from '@/domain/shared/shapes';
 import type {
   FeedDetails,
   ScrapedItem,

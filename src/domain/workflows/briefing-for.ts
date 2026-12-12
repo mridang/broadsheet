@@ -8,14 +8,14 @@
  * composer modules' rules; this workflow only puts their results together.
  */
 
-import { daysBefore } from '@/domain/shapes';
+import { daysBefore } from '@/domain/shared/shapes';
 import type { BriefingService, Candidate } from '@/domain/modules/briefing';
 import type { ArticlesService } from '@/domain/modules/articles';
 import type { ComposerService } from '@/domain/modules/composer';
 import type { BriefedStory, SectionsService } from '@/domain/modules/sections';
 import type { Entry } from '@/domain/modules/schedules';
 import type { Layout } from '@/domain/render/layout';
-import type { Article, Preferences } from '@/domain/shapes';
+import type { Article, Preferences } from '@/domain/shared/shapes';
 import type { BuildCandidates } from '@/domain/workflows/build-candidates';
 import type { IssueArticles } from '@/domain/workflows/issue-articles';
 

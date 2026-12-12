@@ -7,7 +7,11 @@
  * Nothing here reads a database or the clock.
  */
 
-import type { Article, Preferences, StoredBriefing } from '@/domain/shapes';
+import type {
+  Article,
+  Preferences,
+  StoredBriefing,
+} from '@/domain/shared/shapes';
 
 /** The fixed slots of a reader's day, as minutes after midnight. */
 export const SLOTS = {

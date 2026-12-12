@@ -11,7 +11,7 @@
 import { getTableColumns } from 'drizzle-orm';
 import { articles } from '@/domain/db/schema';
 
-import { characterCount } from '@/domain/intl';
+import { characterCount } from '@/domain/shared/intl';
 import type {
   classifiers,
   briefings,
@@ -911,7 +911,7 @@ export function trimDots(text: string | undefined): string | undefined {
   return text.slice(start, last + 1);
 }
 
-export { notMuted } from '@/domain/muted';
+export { notMuted } from '@/domain/shared/muted';
 export { DEFAULT_PREFERENCES } from '@/domain/modules/preferences';
 export type { Preferences } from '@/domain/modules/preferences';
 

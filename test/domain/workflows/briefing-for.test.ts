@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { DEFAULT_PREFERENCES } from '@/domain/shapes';
+import { DEFAULT_PREFERENCES } from '@/domain/shared/shapes';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import { DAY, item, paperServices, seedReader } from '../../helpers/paper';

@@ -20,8 +20,8 @@ import {
   subscriptions,
   userActivity,
 } from '@/domain/db/schema';
-import { isMember } from '@/domain/members';
-import { notMuted } from '@/domain/muted';
+import { isMember } from '@/domain/shared/members';
+import { notMuted } from '@/domain/shared/muted';
 import {
   NOTIFICATION_CHANNELS,
   RULE_KINDS,

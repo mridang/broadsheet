@@ -7,7 +7,7 @@ import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import { DAY, item, paperServices, seedReader } from '../../helpers/paper';
 import type { Data } from '@/domain/data';
 import type { Database } from '@/domain/db/client';
-import type { CustomEdition } from '@/domain/shapes';
+import type { CustomEdition } from '@/domain/shared/shapes';
 
 let db: Database;
 let repo: Data;

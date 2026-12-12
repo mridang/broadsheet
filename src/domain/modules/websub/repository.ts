@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm';
 import { sources } from '@/domain/db/schema';
 import type { WebsubSubscription } from '@/domain/modules/websub/model';
 import type { Database } from '@/domain/db/client';
-import type { Source } from '@/domain/shapes';
+import type { Source } from '@/domain/shared/shapes';
 
 /** A lease's end as the SQLite UTC datetime the column keeps. */
 function sqliteTime(at: number): string {

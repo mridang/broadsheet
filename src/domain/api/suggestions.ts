@@ -16,7 +16,7 @@ import { parentIdOf } from '@/domain/api/answers';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { services } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type { SimilarSource, SourceSuggestion } from '@/domain/shapes';
+import type { SimilarSource, SourceSuggestion } from '@/domain/shared/shapes';
 
 /** How many suggestions a list holds at most. */
 export const MAX_SUGGESTIONS = 10;

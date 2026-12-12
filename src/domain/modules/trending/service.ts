@@ -21,7 +21,7 @@ import {
   TITLE_SPACE_PATTERN,
   TOPIC_KEYWORDS,
 } from '@/domain/modules/trending/model';
-import { MAX_READ_SECONDS } from '@/domain/shapes';
+import { MAX_READ_SECONDS } from '@/domain/shared/shapes';
 import type {
   Activity,
   ListOrder,

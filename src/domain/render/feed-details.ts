@@ -1,4 +1,4 @@
-import { countOf } from '@/domain/intl';
+import { countOf } from '@/domain/shared/intl';
 
 const WORDS_PATTERN = /([a-z0-9])([A-Z])/gu;
 const WORDS_PATTERN_2 = /[-_.]+/gu;

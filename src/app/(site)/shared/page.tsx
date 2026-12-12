@@ -5,7 +5,7 @@ import { getDatabase } from '@/domain/db/client';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { dataServices, services } from '@/domain/services';
 import { ago, hostOf } from '@/domain/render/tiers';
-import { storedDate } from '@/domain/intl';
+import { storedDate } from '@/domain/shared/intl';
 import { ShareButton } from '@/app/(site)/_components/share-button';
 import { StoryRow } from '@/domain/views/stories';
 import {

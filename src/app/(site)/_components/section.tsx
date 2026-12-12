@@ -3,10 +3,10 @@ import { hostOf, shows, verdict } from '@/domain/render/tiers';
 import { MarkFeedReadButton } from '@/app/(site)/_components/mark-feed-read-button';
 import { StoryCard } from '@/app/(site)/_components/story-card';
 import { BriefBlock } from '@/app/(site)/_components/brief-block';
-import { countOf } from '@/domain/intl';
+import { countOf } from '@/domain/shared/intl';
 import type { Intelligence, Training } from '@/domain/render/tiers';
 import type { LaidDesk } from '@/domain/render/layout';
-import type { Article } from '@/domain/shapes';
+import type { Article } from '@/domain/shared/shapes';
 
 /** What the reader has done, which shapes their desks. */
 export interface Personal {

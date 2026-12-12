@@ -15,7 +15,7 @@ import type { AgentService } from '@/domain/modules/agent';
 import type { ArchiveService } from '@/domain/modules/archive';
 import type { AssistantService } from '@/domain/modules/assistant';
 import type { ReadingService } from '@/domain/modules/reading';
-import type { AnswerModel, Message } from '@/domain/shapes';
+import type { AnswerModel, Message } from '@/domain/shared/shapes';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
 
 /** A turn the assistant answered: the reply as kept, and the titles of what it was shown. */

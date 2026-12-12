@@ -14,4 +14,4 @@ export type {
   StoredBriefing,
   StoredEditionIssue,
   StoredIssue,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';

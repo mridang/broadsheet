@@ -13,7 +13,7 @@ import type {
   ModelId,
   ModelReply,
   ToolDefinition,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** The one model call a turn is built from. */
 export interface AgentInference {

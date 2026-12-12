@@ -13,9 +13,9 @@
 import { z } from 'zod';
 import { articleResource } from '@/domain/api/article-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
-import { isIssueDate } from '@/domain/shapes';
+import { isIssueDate } from '@/domain/shared/shapes';
 import type { Data } from '@/domain/services';
-import type { Section } from '@/domain/shapes';
+import type { Section } from '@/domain/shared/shapes';
 import type { SharedStory } from '@/domain/modules/shares';
 
 /** A positive whole-number id. */

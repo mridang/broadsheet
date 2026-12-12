@@ -7,7 +7,7 @@ import { BuildCandidates } from '@/domain/workflows/build-candidates';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import type { Data } from '@/domain/data';
-import type { Article } from '@/domain/shapes';
+import type { Article } from '@/domain/shared/shapes';
 
 const today = new Date().toISOString().slice(0, 10);
 const schedules = new SchedulesService();

@@ -6,7 +6,7 @@ import { services } from '@/domain/services';
 import { paragraphs } from '@/app/(site)/briefings/_components/briefing-view';
 import { WriteBriefing } from '@/app/(site)/briefings/_components/write-briefing';
 import { buttonClass } from '@/lib/ui';
-import { countOf } from '@/domain/intl';
+import { countOf } from '@/domain/shared/intl';
 import type { Metadata } from 'next';
 
 const BEFORE_OF_PATTERN = /^[1-9]\d{0,14}$/u;

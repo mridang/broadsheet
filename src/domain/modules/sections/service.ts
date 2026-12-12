@@ -7,13 +7,13 @@
  * here about a story itself; that is the briefing module's job.
  */
 
-import { isMember } from '@/domain/members';
-import { isObject } from '@/domain/json';
+import { isMember } from '@/domain/shared/members';
+import { isObject } from '@/domain/shared/json';
 import {
   CATEGORIES,
   CUSTOM_SECTIONS,
   DEFAULT_SECTION_ORDER,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import { DEFAULT_PREFERENCES } from '@/domain/modules/sections/model';
 import type {
   BriefedStory,
@@ -21,7 +21,7 @@ import type {
   Choice,
   CustomSection,
   Preferences,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** The sections of a briefing: which are on, their print order, and the story budget they share. */
 export class SectionsService {

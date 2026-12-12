@@ -9,7 +9,7 @@
  */
 
 import { LONG_READ, wordCount } from '@/domain/modules/briefing';
-import { GLOBAL_SECTIONS } from '@/domain/shapes';
+import { GLOBAL_SECTIONS } from '@/domain/shared/shapes';
 import type { SectionsService } from '@/domain/modules/sections';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
@@ -18,7 +18,7 @@ import type {
   CustomSection,
   GlobalSection,
   Preferences,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 const EXTRA_SECTIONS_PATTERN = /\s+/u;
 

@@ -36,7 +36,7 @@ import {
   subscriptions,
 } from '@/domain/db/schema';
 
-import { notMuted } from '@/domain/muted';
+import { notMuted } from '@/domain/shared/muted';
 
 import {
   DUE_SLACK_MS,
@@ -50,7 +50,7 @@ import {
   sectionAndDescendants,
   summaryColumns,
   trimDots,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import { EditionsRepository } from '@/domain/modules/editions/repository';
 import { FiltersRepository } from '@/domain/modules/filters/repository';
 import { SubscriptionsRepository } from '@/domain/modules/subscriptions/repository';
@@ -68,7 +68,7 @@ import type {
   SimilarSource,
   Source,
   SourceSuggestion,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import type { SQL } from 'drizzle-orm';
 import type { Database } from '@/domain/db/client';
 

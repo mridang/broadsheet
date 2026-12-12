@@ -1,7 +1,7 @@
 import { Section } from '@/app/(site)/_components/section';
 import { LegalLinks } from '@/app/(site)/_components/legal-links';
 import type { Personal } from '@/app/(site)/_components/section';
-import type { Article } from '@/domain/shapes';
+import type { Article } from '@/domain/shared/shapes';
 import type { Layout } from '@/domain/render/layout';
 
 /**

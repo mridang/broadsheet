@@ -1,5 +1,5 @@
-import { isObject } from '@/domain/json';
-import { isMember } from '@/domain/members';
+import { isObject } from '@/domain/shared/json';
+import { isMember } from '@/domain/shared/members';
 
 const PARSE_ICON_PATTERN = /^[a-z0-9-]{1,64}$/u;
 const PARSE_ICON_PATTERN_2 = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/u;

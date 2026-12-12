@@ -14,8 +14,13 @@ import {
   HISTORY_TURNS,
   passageBlock,
   storyBlock,
-} from '@/domain/shapes';
-import type { Article, ChatMessage, Message, Passage } from '@/domain/shapes';
+} from '@/domain/shared/shapes';
+import type {
+  Article,
+  ChatMessage,
+  Message,
+  Passage,
+} from '@/domain/shared/shapes';
 
 /** Builds the prompts the model is given about stories, and reads the ids it cites. */
 export class ArchiveService {

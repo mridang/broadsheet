@@ -32,5 +32,5 @@ export {
   HISTORY_TURNS,
   THINKING_MODEL,
   isAnswerModelName,
-} from '@/domain/shapes';
-export type { AnswerModelName } from '@/domain/shapes';
+} from '@/domain/shared/shapes';
+export type { AnswerModelName } from '@/domain/shared/shapes';

@@ -10,7 +10,11 @@ import { classifiers, promptScores, savedSearches } from '@/domain/db/schema';
 
 import type { Database } from '@/domain/db/client';
 
-import type { Classifier, ClassifierInput, SavedSearch } from '@/domain/shapes';
+import type {
+  Classifier,
+  ClassifierInput,
+  SavedSearch,
+} from '@/domain/shared/shapes';
 
 /** Reads and writes the tables of the filters module. */
 export class FiltersRepository {

@@ -10,7 +10,7 @@ import {
   rfc3339,
 } from '@/domain/api/feed-resource';
 import insecure from '../../fixtures/insecure-urls.json';
-import type { Feed } from '@/domain/shapes';
+import type { Feed } from '@/domain/shared/shapes';
 
 const stored = (over: Partial<Feed> = {}): Feed => ({
   id: 4,

@@ -17,7 +17,7 @@ import { services } from '@/domain/services';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import type { Data } from '@/domain/services';
-import type { Article, StoredBriefing } from '@/domain/shapes';
+import type { Article, StoredBriefing } from '@/domain/shared/shapes';
 import type { Written } from '@/domain/modules/schedules';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { BriefingQuery } from '@/app/_api/briefing-resource';

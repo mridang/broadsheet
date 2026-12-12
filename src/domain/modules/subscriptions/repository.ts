@@ -13,14 +13,14 @@ import {
   subscriptions,
 } from '@/domain/db/schema';
 
-import { treeOrder } from '@/domain/shapes';
+import { treeOrder } from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
 
 import type {
   FeedRecommendation,
   Section,
   SectionChanges,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** Reads and writes the tables of the subscriptions module. */
 export class SubscriptionsRepository {

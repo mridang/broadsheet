@@ -6,4 +6,4 @@
  * and are named here so a caller can import them from the module that owns them.
  */
 
-export type { FetchOutcome, Source } from '@/domain/shapes';
+export type { FetchOutcome, Source } from '@/domain/shared/shapes';

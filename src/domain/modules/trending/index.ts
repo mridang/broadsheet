@@ -8,7 +8,7 @@
  * state and reads no database. Spreading the ranked list out so no feed or
  * topic crowds it is the diversity module's job.
  *
- * `MAX_READ_SECONDS` lives in `@/domain/shapes`, because the reading module
+ * `MAX_READ_SECONDS` lives in `@/domain/shared/shapes`, because the reading module
  * needs it too and may not import this one.
  *
  * @example

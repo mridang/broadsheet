@@ -12,7 +12,7 @@ import type {
   GlobalSection,
   PersonalSection,
   Preferences,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** The model the note is written with when the reader chose none. */
 export const BRIEFING_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';

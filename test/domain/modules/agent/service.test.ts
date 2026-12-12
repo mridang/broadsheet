@@ -6,8 +6,8 @@ import {
   AnswerUnavailableError,
   InferenceService,
 } from '@/domain/modules/inference';
-import { ASSISTANT_MODEL } from '@/domain/shapes';
-import type { AnswerModel } from '@/domain/shapes';
+import { ASSISTANT_MODEL } from '@/domain/shared/shapes';
+import type { AnswerModel } from '@/domain/shared/shapes';
 
 const agent = new AgentService({ inference: new InferenceService() });
 

@@ -12,7 +12,7 @@ import { LEASE_SECONDS } from '@/domain/scraping/codec';
 import type { WebsubPorts } from '@/domain/modules/websub/ports';
 import type { WebsubRepository } from '@/domain/modules/websub/repository';
 import type { WebSubLinks } from '@/domain/scraping/codec';
-import type { Source } from '@/domain/shapes';
+import type { Source } from '@/domain/shared/shapes';
 
 /** A SQLite UTC datetime as a time. */
 function timeOf(at: string): number {

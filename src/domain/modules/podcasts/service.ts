@@ -7,7 +7,7 @@
  * route handler in `app/_api/discover` fetches the answer and hands it in.
  */
 
-import { isObject } from '@/domain/json';
+import { isObject } from '@/domain/shared/json';
 import type { Podcast } from '@/domain/modules/podcasts/model';
 
 /** A string member, or undefined. */

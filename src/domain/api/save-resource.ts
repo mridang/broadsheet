@@ -6,7 +6,7 @@
  */
 
 import { rfc3339 } from '@/domain/api/feed-resource';
-import type { SavedStory } from '@/domain/shapes';
+import type { SavedStory } from '@/domain/shared/shapes';
 
 /** Most tags one save may carry. */
 const MAX_TAGS = 20;

@@ -10,7 +10,7 @@
  * sources covered (its cluster's size) weighs more.
  */
 import { RulesService } from '@/domain/modules/rules';
-import { foldText, relativeTime, truncate } from '@/domain/intl';
+import { foldText, relativeTime, truncate } from '@/domain/shared/intl';
 import type { articles } from '@/domain/db/schema';
 
 /** A stored article row. */

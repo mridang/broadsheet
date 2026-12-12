@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
-import { compareText } from '@/domain/intl';
+import { compareText } from '@/domain/shared/intl';
 import { INSTRUCTIONS, SERVER_INFO } from '@/domain/mcp/server-info';
 import { McpServerFactory } from '@/domain/mcp/server';
 import { TOOLS } from '@/domain/mcp/tool-definitions';

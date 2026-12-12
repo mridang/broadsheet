@@ -8,7 +8,7 @@
 import { and, asc, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { briefings, issues, editionIssues, editions } from '@/domain/db/schema';
 
-import { editionOf } from '@/domain/shapes';
+import { editionOf } from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
 
 import type {
@@ -19,7 +19,7 @@ import type {
   StoredBriefing,
   StoredEditionIssue,
   StoredIssue,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** Reads and writes the tables of the editions module. */
 export class EditionsRepository {

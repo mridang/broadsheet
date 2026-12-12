@@ -81,12 +81,12 @@ export default [
     },
   },
   {
-    // Large modules kept whole: src/domain/shapes.ts and the read models await a split; the tests mirror a large source or hold large spec data.
+    // Large modules kept whole: src/domain/shared/shapes.ts and the read models await a split; the tests mirror a large source or hold large spec data.
     files: [
-      'src/domain/shapes.ts',
+      'src/domain/shared/shapes.ts',
       'src/domain/workflows/read-models/*.ts',
       'test/domain/db/oauth.test.ts',
-      'test/domain/shapes.test.ts',
+      'test/domain/shared/shapes.test.ts',
       'test/openapi.test.ts',
     ],
     rules: { 'sonarjs/max-lines': 'off' },

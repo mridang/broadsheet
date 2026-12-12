@@ -6,8 +6,8 @@
  */
 
 import { parseFeedId } from '@/domain/api/feed-resource';
-import { isMember } from '@/domain/members';
-import { TRENDING_ORDERS } from '@/domain/shapes';
+import { isMember } from '@/domain/shared/members';
+import { TRENDING_ORDERS } from '@/domain/shared/shapes';
 import { paging, MAX_LIMIT, DEFAULT_LIMIT } from '@/lib/api/paging';
 import type {
   Article,
@@ -15,7 +15,7 @@ import type {
   ArticleSummary,
   TrendingArticle,
   TrendingQuery,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** Longest search text accepted, in characters. */
 export const MAX_QUERY_LENGTH = 200;

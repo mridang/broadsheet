@@ -5,7 +5,7 @@ import {
   preferencesResource,
   sourceSection,
 } from '@/app/_api/preference-resource';
-import { DEFAULT_PREFERENCES } from '@/domain/shapes';
+import { DEFAULT_PREFERENCES } from '@/domain/shared/shapes';
 
 const REFUSES_A_MODEL_WE_PATTERN = /^briefing\.model: must be null or one of /u;
 

@@ -10,7 +10,7 @@
 import { verdict } from '@/domain/render/tiers';
 import type { Classifiable, Training } from '@/domain/render/tiers';
 import type { ClassifierCounts } from '@/domain/modules/classifier/model';
-import type { Article, Feed } from '@/domain/shapes';
+import type { Article, Feed } from '@/domain/shared/shapes';
 
 /** Counts a feed's stories by the verdict the person's training gives each one. */
 export class ClassifierService {

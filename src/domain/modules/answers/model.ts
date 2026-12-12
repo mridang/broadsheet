@@ -7,7 +7,7 @@
  * keep to. Model names and the shared prompt helpers live in `shapes.ts`.
  */
 
-import type { AnswerModelName, ChatMessage } from '@/domain/shapes';
+import type { AnswerModelName, ChatMessage } from '@/domain/shared/shapes';
 
 /** Longest question accepted, in characters. */
 export const MAX_QUESTION_LENGTH = 500;

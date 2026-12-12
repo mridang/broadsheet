@@ -16,7 +16,7 @@ import type { AtomEntry, AtomService } from '@/domain/modules/atom';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { FeedToken, TokensService } from '@/domain/modules/tokens';
 import type { SubscriptionsService } from '@/domain/modules/subscriptions';
-import type { ArticleSummary } from '@/domain/shapes';
+import type { ArticleSummary } from '@/domain/shared/shapes';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 import type { OutboundReadModel } from '@/domain/workflows/read-models/outbound';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';

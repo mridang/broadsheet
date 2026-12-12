@@ -12,7 +12,7 @@ import {
   verdict,
 } from '@/domain/render/tiers';
 import type { Classifiable } from '@/domain/render/tiers';
-import type { Article } from '@/domain/shapes';
+import type { Article } from '@/domain/shared/shapes';
 
 function article(over: Partial<Article>): Article {
   return {

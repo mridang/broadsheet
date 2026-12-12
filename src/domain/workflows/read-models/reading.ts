@@ -51,7 +51,7 @@ import {
   storyTime,
   summaryColumns,
   tagsOf,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 import type {
   ArchiveStats,
@@ -71,7 +71,7 @@ import type {
   TrendingKind,
   TrendingQuery,
   TrendingSource,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import type { SQL } from 'drizzle-orm';
 import type { Database } from '@/domain/db/client';
 import type { FeedActivity, ScrapedItem } from '@/domain/scraping/codec';
@@ -213,13 +213,13 @@ export class ReadingReadModel {
         ),
     );
     const writes = [...renames, ...upserts];
-    const [first, ...rest] = writes;
     if (prune) {
       await this.db.batch([stale, ...writes]);
-    } else if (first) {
+      return;
+    }
+    const [first, ...rest] = writes;
+    if (first) {
       await this.db.batch([first, ...rest]);
-    } else {
-      // nothing to prune and nothing to write
     }
   }
 

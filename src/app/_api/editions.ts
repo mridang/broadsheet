@@ -18,10 +18,10 @@ import { issueResource } from '@/domain/api/issue-resource';
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
-import { isIssueDate } from '@/domain/shapes';
+import { isIssueDate } from '@/domain/shared/shapes';
 import type { Data } from '@/domain/services';
 import type { Parse } from '@/lib/endpoint';
-import type { CustomEdition, EditionChanges } from '@/domain/shapes';
+import type { CustomEdition, EditionChanges } from '@/domain/shared/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { Issue } from '@/domain/workflows';
 

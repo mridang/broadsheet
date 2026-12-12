@@ -14,9 +14,9 @@ import {
   weight,
 } from '@/domain/render/tiers';
 import { TitlesService } from '@/domain/modules/titles';
-import { isObject } from '@/domain/json';
+import { isObject } from '@/domain/shared/json';
 import type { Classifiable, Tier, Training } from '@/domain/render/tiers';
-import type { Article, Feed } from '@/domain/shapes';
+import type { Article, Feed } from '@/domain/shared/shapes';
 
 /** One story as the paper prints it. */
 export interface LaidStory {

@@ -5,7 +5,7 @@ import { useFeedAction } from '@/app/(site)/feeds/_components/use-feed-action';
 import { hostOf } from '@/domain/render/tiers';
 import { buttonClass } from '@/lib/ui';
 import { List, ErrorText, PageSection } from '@/domain/site/views/look';
-import { countOf } from '@/domain/intl';
+import { countOf } from '@/domain/shared/intl';
 import type { ReactElement } from 'react';
 
 /** A source trending across the app, as the feed manager lists it. */

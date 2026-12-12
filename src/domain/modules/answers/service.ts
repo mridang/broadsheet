@@ -7,13 +7,13 @@
  * answer. It calls no model and reads no table, so the browser can import it.
  */
 
-import { isObject } from '@/domain/json';
+import { isObject } from '@/domain/shared/json';
 import {
   ANSWER_MODELS,
   HISTORY_TURNS,
   THINKING_MODEL,
   isAnswerModelName,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import {
   MAX_QUESTION_LENGTH,
   MAX_TURN_LENGTH,
@@ -25,7 +25,7 @@ import type {
   Checked,
   PresetQuestion,
 } from '@/domain/modules/answers/model';
-import type { ChatMessage, ModelId } from '@/domain/shapes';
+import type { ChatMessage, ModelId } from '@/domain/shared/shapes';
 
 /** A check's value when it passed, else its problems. */
 interface Checkup<T> {

@@ -13,7 +13,7 @@ import {
   EMBED_BATCH,
   LOOKUP_BATCH,
 } from '@/domain/modules/clustering/model';
-import type { Clusterable } from '@/domain/shapes';
+import type { Clusterable } from '@/domain/shared/shapes';
 
 /** Reads and writes the article vectors that clustering compares. */
 export class ClusterVectors {
