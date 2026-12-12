@@ -549,11 +549,12 @@ export async function discoverFeed(
   if (page.status !== 200) {
     return keepUnreachable ? here : undefined;
   }
-  // eslint-disable-next-line functional/no-loop-statements -- candidates are probed one at a time, best first, and the first feed found ends the search
-  for (const candidate of feedCandidates(page.body, here).slice(
-    0,
-    DISCOVERY_PROBES,
-  )) {
+  const candidates = feedCandidates(page.body, here).slice(0, DISCOVERY_PROBES);
+  const probe = async (at: number): Promise<string | undefined> => {
+    const candidate = candidates[at];
+    if (candidate === undefined) {
+      return undefined;
+    }
     try {
       const answer = await fetchFeed(candidate);
       if (answer.status === 200 && isFeed(answer.body)) {
@@ -562,8 +563,9 @@ export async function discoverFeed(
     } catch {
       // a candidate that does not answer is not the feed
     }
-  }
-  return undefined;
+    return probe(at + 1);
+  };
+  return probe(0);
 }
 
 /**
