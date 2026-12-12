@@ -25,12 +25,10 @@
 export {
   CLUSTER_TTL_DAYS,
   COMMON_WORD,
-  EMBEDDING_MODEL,
-  EMBED_BATCH,
   LOOKBACK_DAYS,
-  LOOKUP_BATCH,
   MAX_CLUSTER,
   SAME_STORY,
+  UnionFind,
 } from '@/domain/modules/clustering/model';
 export type { ClusterItem } from '@/domain/modules/clustering/model';
 export type {
@@ -38,4 +36,3 @@ export type {
   ClusteringTitles,
 } from '@/domain/modules/clustering/ports';
 export { ClusteringService } from '@/domain/modules/clustering/service';
-export { ClusterVectors } from '@/domain/modules/clustering/vectors';

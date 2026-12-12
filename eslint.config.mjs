@@ -172,6 +172,7 @@ export default [
     'websub',
     'classifier',
     'clustering',
+    'embeddings',
     'prompts',
     'push',
     'webhooks',
