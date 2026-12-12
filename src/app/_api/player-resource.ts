@@ -6,7 +6,7 @@
  */
 
 import { parseFeedId } from '@/domain/api/feed-resource';
-import { isObject } from '@/domain/json';
+import { isObject } from '@/domain/shared/json';
 import type { PlayerState } from '@/domain/modules/player';
 
 /** The slowest and fastest a voice may read. */

@@ -21,8 +21,8 @@ import {
   SubscriptionsService,
 } from '@/domain/modules/subscriptions';
 import { FeedsReadModel, ImportFeeds } from '@/domain/workflows';
-import { isMember } from '@/domain/members';
-import { isObject } from '@/domain/json';
+import { isMember } from '@/domain/shared/members';
+import { isObject } from '@/domain/shared/json';
 import { APP_MIGRATIONS } from './helpers/db/migrations';
 import { installCloudflareContext, sqliteD1 } from './helpers/db/sqlite-d1';
 import {

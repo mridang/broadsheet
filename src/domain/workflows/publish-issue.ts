@@ -7,7 +7,7 @@
  * over any earlier one, so asking again replaces it.
  */
 
-import { daysBefore } from '@/domain/shapes';
+import { daysBefore } from '@/domain/shared/shapes';
 import type { EditionsService } from '@/domain/modules/editions';
 import type { PreferencesService } from '@/domain/modules/preferences';
 import type { PromptsService } from '@/domain/modules/prompts';

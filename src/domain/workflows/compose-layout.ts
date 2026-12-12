@@ -12,14 +12,14 @@
  * of the people involved and changes nothing.
  */
 
-import { compareText } from '@/domain/intl';
+import { compareText } from '@/domain/shared/intl';
 import { layOut } from '@/domain/render/layout';
 import {
   autoMarkReadDays,
   filedIn,
   sectionAndDescendants,
   sectionPath,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import type { ArticlesService } from '@/domain/modules/articles';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { PreferencesService } from '@/domain/modules/preferences';

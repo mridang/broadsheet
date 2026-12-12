@@ -9,9 +9,9 @@
 
 import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 import { articles, shares, users } from '@/domain/db/schema';
-import { summaryColumns } from '@/domain/shapes';
+import { summaryColumns } from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
-import type { ArticleSummary } from '@/domain/shapes';
+import type { ArticleSummary } from '@/domain/shared/shapes';
 import type {
   SharedStory,
   SharedStoryResult,

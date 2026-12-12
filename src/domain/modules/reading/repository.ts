@@ -7,12 +7,16 @@
 
 import { and, eq, sql } from 'drizzle-orm';
 import { reads, saves, shares } from '@/domain/db/schema';
-import { compareText } from '@/domain/intl';
+import { compareText } from '@/domain/shared/intl';
 
-import { MAX_READ_SECONDS, savedAnnotation, tagsOf } from '@/domain/shapes';
+import {
+  MAX_READ_SECONDS,
+  savedAnnotation,
+  tagsOf,
+} from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
 
-import type { TagCount } from '@/domain/shapes';
+import type { TagCount } from '@/domain/shared/shapes';
 
 /** Reads and writes the tables of the reading module. */
 export class ReadingRepository {

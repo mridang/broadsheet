@@ -11,4 +11,4 @@ export type {
   ConversationSummary,
   Message,
   UsageKind,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';

@@ -10,8 +10,8 @@ import { hostOf } from '@/domain/render/tiers';
 import { imageSigner } from '@/domain/images/runtime';
 import { Badge } from '@/domain/site/views/look';
 import { cn } from '@/lib/ui';
-import { formatTimestamp, storedDate } from '@/domain/intl';
-import type { Feed } from '@/domain/shapes';
+import { formatTimestamp, storedDate } from '@/domain/shared/intl';
+import type { Feed } from '@/domain/shared/shapes';
 import type { ReactElement } from 'react';
 
 /** A stored timestamp as a short date and time, or the text unchanged. */

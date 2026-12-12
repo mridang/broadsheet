@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
-import { isIssueDate } from '@/domain/shapes';
+import { isIssueDate } from '@/domain/shared/shapes';
 import { formatEdition } from '@/domain/render/tiers';
 import { FrontPage } from '@/app/(site)/_components/front-page';
 import { Paper } from '@/app/(site)/_components/paper';

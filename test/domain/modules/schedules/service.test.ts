@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { SchedulesService } from '@/domain/modules/schedules';
-import { DEFAULT_PREFERENCES } from '@/domain/shapes';
+import { DEFAULT_PREFERENCES } from '@/domain/shared/shapes';
 import { fixtureArticle } from '../../fixtures';
 
 const NAMES_A_CUSTOM_TIME_PATTERN = /^Afternoon/u;

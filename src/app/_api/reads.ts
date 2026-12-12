@@ -12,7 +12,7 @@ import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import { idOf } from '@/app/_api/feeds';
 import { services } from '@/domain/services';
-import { MAX_READ_SECONDS } from '@/domain/shapes';
+import { MAX_READ_SECONDS } from '@/domain/shared/shapes';
 import type { Data } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 

@@ -12,7 +12,7 @@ import type {
   CustomSection,
   GlobalSection,
   Preferences,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** Fewest stories worth a note; fewer and none is written. */
 export const MIN_BRIEFED = 3;

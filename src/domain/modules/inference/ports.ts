@@ -8,7 +8,7 @@
  * imports another subject, so the binding's type is the only thing it names.
  */
 
-export type { AnswerModel } from '@/domain/shapes';
+export type { AnswerModel } from '@/domain/shared/shapes';
 
 /** The things the inference module asks of the rest of the app: none. */
 export type InferencePorts = Readonly<Record<string, never>>;

@@ -16,7 +16,7 @@ import {
   sectionResource,
 } from '@/domain/api/section-resource';
 import { services } from '@/domain/services';
-import type { Section, SectionChanges } from '@/domain/shapes';
+import type { Section, SectionChanges } from '@/domain/shared/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** Read and check a section body; a bad one is refused as its 400. */

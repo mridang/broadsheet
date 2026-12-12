@@ -6,7 +6,7 @@
  * subscriptions module and the feeds read model and changes nothing.
  */
 
-import { sectionAndDescendants } from '@/domain/shapes';
+import { sectionAndDescendants } from '@/domain/shared/shapes';
 import type { SubscriptionsService } from '@/domain/modules/subscriptions';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 

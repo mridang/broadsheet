@@ -11,7 +11,7 @@ import { problems } from '@/lib/api/problems';
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { SameOriginPolicy } from '@/domain/auth/guards/same-origin';
 import { services } from '@/domain/services';
-import type { User } from '@/domain/shapes';
+import type { User } from '@/domain/shared/shapes';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 

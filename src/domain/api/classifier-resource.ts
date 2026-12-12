@@ -11,8 +11,8 @@ import {
   parseFeedId,
   rfc3339,
 } from '@/domain/api/feed-resource';
-import { isMember } from '@/domain/members';
-import type { Classifier, ClassifierInput } from '@/domain/shapes';
+import { isMember } from '@/domain/shared/members';
+import type { Classifier, ClassifierInput } from '@/domain/shared/shapes';
 
 /**
  * What a classifier can match on, as NewsBlur's: a phrase in the title, the

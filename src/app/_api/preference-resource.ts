@@ -9,11 +9,11 @@ import { MAX_PROMPTS, MAX_PROMPT_LENGTH } from '@/domain/modules/briefing';
 import { BRIEFING_MODELS } from '@/domain/modules/composer';
 import { CATEGORIES } from '@/domain/modules/sections';
 import { SchedulesService } from '@/domain/modules/schedules';
-import { isMember } from '@/domain/members';
-import { isObject } from '@/domain/json';
+import { isMember } from '@/domain/shared/members';
+import { isObject } from '@/domain/shared/json';
 import { INTELLIGENCE } from '@/domain/render/tiers';
 import type { Category } from '@/domain/modules/sections';
-import type { Preferences } from '@/domain/shapes';
+import type { Preferences } from '@/domain/shared/shapes';
 
 const schedules = new SchedulesService();
 

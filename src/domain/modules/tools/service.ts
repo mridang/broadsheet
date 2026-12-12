@@ -8,10 +8,10 @@
  * person's followed sources, saves and reads.
  */
 
-import { passageBlock, storyBlock } from '@/domain/shapes';
+import { passageBlock, storyBlock } from '@/domain/shared/shapes';
 import { DAY, MAX_RESULTS, STORY_LENGTH } from '@/domain/modules/tools/model';
 import type { ToolsPorts } from '@/domain/modules/tools/ports';
-import type { Passage, ToolCall } from '@/domain/shapes';
+import type { Passage, ToolCall } from '@/domain/shared/shapes';
 
 /** A string argument, or undefined. */
 function asString(value: unknown): string | undefined {

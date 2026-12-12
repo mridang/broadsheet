@@ -8,10 +8,13 @@
 import { eq, sql } from 'drizzle-orm';
 import { fetchHistory, sources } from '@/domain/db/schema';
 
-import { FETCH_HISTORY_LIMIT, MAX_BACKOFF_MINUTES } from '@/domain/shapes';
+import {
+  FETCH_HISTORY_LIMIT,
+  MAX_BACKOFF_MINUTES,
+} from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
 import type { FeedDetails, FeedElement } from '@/domain/scraping/codec';
-import type { FetchOutcome, Source } from '@/domain/shapes';
+import type { FetchOutcome, Source } from '@/domain/shared/shapes';
 
 /** Reads and writes the tables of the sources module. */
 export class SourcesRepository {

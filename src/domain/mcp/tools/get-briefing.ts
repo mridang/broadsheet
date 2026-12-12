@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { issueResource } from '@/domain/api/issue-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
-import { isIssueDate } from '@/domain/shapes';
+import { isIssueDate } from '@/domain/shared/shapes';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { dataServices } from '@/domain/services';
 import { todayEdition } from '@/domain/scraping/index';

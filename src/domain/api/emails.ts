@@ -20,7 +20,7 @@ import { Api, ApiError } from '@/lib/api';
 import { runtime } from '@/lib/cloudflare';
 import { errorMessage, logError } from '@/utils/log';
 import type { EmailedStory } from '@/domain/outbound/story-email';
-import type { User } from '@/domain/shapes';
+import type { User } from '@/domain/shared/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The binding and sender address an email needs. */

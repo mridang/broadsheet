@@ -13,8 +13,8 @@ import {
 } from '@/domain/api/feed-resource';
 import { FEED_FILTERS, FEED_SCOPES } from '@/domain/modules/tokens';
 import { WEBHOOK_EVENTS } from '@/domain/modules/webhooks';
-import { isMember } from '@/domain/members';
-import { isObject } from '@/domain/json';
+import { isMember } from '@/domain/shared/members';
+import { isObject } from '@/domain/shared/json';
 import { isPublicWebUrl } from '@/domain/outbound/safe-fetch';
 import type {
   FeedFilter,

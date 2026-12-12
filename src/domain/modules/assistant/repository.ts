@@ -8,7 +8,7 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { aiUsage, answers, conversations, messages } from '@/domain/db/schema';
 
-import { citationsOf, conversationTitle } from '@/domain/shapes';
+import { citationsOf, conversationTitle } from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
 
 import type {
@@ -16,7 +16,7 @@ import type {
   ConversationSummary,
   Message,
   UsageKind,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** Reads and writes the tables of the assistant module. */
 export class AssistantRepository {

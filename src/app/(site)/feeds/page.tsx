@@ -2,9 +2,9 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
-import { sectionPath } from '@/domain/shapes';
+import { sectionPath } from '@/domain/shared/shapes';
 import { FeedRowFacts, FeedIcon, FeedSummary } from '@/domain/views/feeds';
-import { countOf } from '@/domain/intl';
+import { countOf } from '@/domain/shared/intl';
 import {
   Badge,
   TextLink,

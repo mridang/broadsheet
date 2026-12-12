@@ -19,7 +19,7 @@ import {
 } from '@/domain/api/save-resource';
 import { services } from '@/domain/services';
 import { runtime } from '@/lib/cloudflare';
-import type { SavedStory } from '@/domain/shapes';
+import type { SavedStory } from '@/domain/shared/shapes';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The `Cache-Control` of a personal list or record. */

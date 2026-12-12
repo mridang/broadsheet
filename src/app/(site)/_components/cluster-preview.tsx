@@ -3,7 +3,7 @@ import { ago, hostOf } from '@/domain/render/tiers';
 import { pictureSrc } from '@/domain/render/pictures';
 import { imageSigner } from '@/domain/images/runtime';
 import { cn } from '@/lib/ui';
-import { countOf } from '@/domain/intl';
+import { countOf } from '@/domain/shared/intl';
 import type { Sibling } from '@/domain/render/layout';
 
 /** The width an expanded preview's picture is asked for, in pixels. */

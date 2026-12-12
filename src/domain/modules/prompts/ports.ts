@@ -9,7 +9,7 @@
  */
 
 import type { PendingPrompt } from '@/domain/modules/prompts/model';
-import type { Feed } from '@/domain/shapes';
+import type { Feed } from '@/domain/shared/shapes';
 
 /** The feeds and the stories a prompt classifier still has to judge. */
 export interface PromptFeeds {

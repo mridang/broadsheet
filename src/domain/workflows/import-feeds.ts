@@ -14,7 +14,7 @@ import type {
   ImportSummary,
 } from '@/domain/modules/imports';
 import type { SubscriptionsService } from '@/domain/modules/subscriptions';
-import type { Feed } from '@/domain/shapes';
+import type { Feed } from '@/domain/shared/shapes';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 
 /**

@@ -7,7 +7,7 @@
  * port and this module never imports it.
  */
 
-import type { Category, Preferences } from '@/domain/shapes';
+import type { Category, Preferences } from '@/domain/shared/shapes';
 
 /** The section rules a note's selection leans on. */
 export interface BriefingSections {

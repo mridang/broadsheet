@@ -1,5 +1,5 @@
-import { countOf } from '@/domain/intl';
-import type { TrendingArticle } from '@/domain/shapes';
+import { countOf } from '@/domain/shared/intl';
+import type { TrendingArticle } from '@/domain/shared/shapes';
 
 /**
  * The "Most read" column: the stories from the reader's sources that most

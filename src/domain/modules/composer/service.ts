@@ -9,9 +9,9 @@
 
 import { hostOf } from '@/domain/render/tiers';
 import { logWarn } from '@/utils/log';
-import { isMember } from '@/domain/members';
-import { isObject } from '@/domain/json';
-import { CUSTOM_SECTIONS, wordCount } from '@/domain/shapes';
+import { isMember } from '@/domain/shared/members';
+import { isObject } from '@/domain/shared/json';
+import { CUSTOM_SECTIONS, wordCount } from '@/domain/shared/shapes';
 import {
   ATTEMPTS,
   BACKOFF,
@@ -29,7 +29,7 @@ import type {
   Writing,
 } from '@/domain/modules/composer/model';
 import type { ComposerPorts } from '@/domain/modules/composer/ports';
-import type { Category, Choice, Preferences } from '@/domain/shapes';
+import type { Category, Choice, Preferences } from '@/domain/shared/shapes';
 
 /** Wait `ms` milliseconds. */
 const pause = async (ms: number): Promise<void> =>

@@ -7,7 +7,7 @@ import {
 } from '@/domain/modules/composer';
 import { SectionsService } from '@/domain/modules/sections';
 import { fixtureAi, fixtureArticle } from '../../fixtures';
-import type { Article, Candidate, Choice } from '@/domain/shapes';
+import type { Article, Candidate, Choice } from '@/domain/shared/shapes';
 
 const sections = new SectionsService();
 

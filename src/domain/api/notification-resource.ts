@@ -8,7 +8,7 @@
 
 import { MAX_RULE_LENGTH, RulesService } from '@/domain/modules/rules';
 import { parseFeedId, rfc3339 } from '@/domain/api/feed-resource';
-import { isMember } from '@/domain/members';
+import { isMember } from '@/domain/shared/members';
 import {
   NOTIFICATION_CHANNELS,
   NOTIFICATION_FILTERS,

@@ -6,10 +6,10 @@
  * The edition's own rules pick its stories; asking again replaces the day's issue.
  */
 
-import { daysBefore } from '@/domain/shapes';
+import { daysBefore } from '@/domain/shared/shapes';
 import type { EditionsService } from '@/domain/modules/editions';
 import type { PreferencesService } from '@/domain/modules/preferences';
-import type { CustomEdition } from '@/domain/shapes';
+import type { CustomEdition } from '@/domain/shared/shapes';
 import type { BriefingFor } from '@/domain/workflows/briefing-for';
 import type { ComposeLayout } from '@/domain/workflows/compose-layout';
 import type { EditionPick } from '@/domain/workflows/edition-pick';

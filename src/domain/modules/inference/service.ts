@@ -8,18 +8,18 @@
  * caller builds it with `new InferenceService()`.
  */
 
-import { isObject } from '@/domain/json';
+import { isObject } from '@/domain/shared/json';
 import {
   ANSWER_MODEL,
   AnswerUnavailableError,
   TRANSCRIPTION_MODEL,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import type {
   AnswerModel,
   ChatMessage,
   ModelId,
   ModelReply,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** The text of a reply, or {@link AnswerUnavailableError} when there is none. */
 function replyText(out: ModelReply | null): string {

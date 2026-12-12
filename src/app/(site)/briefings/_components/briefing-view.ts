@@ -6,7 +6,7 @@
  * paragraphs, and the line about how it was written.
  */
 
-import { countOf } from '@/domain/intl';
+import { countOf } from '@/domain/shared/intl';
 import type { Category } from '@/domain/modules/sections';
 
 const SECTION_HEADING_PATTERN = /^custom_(\d+)$/u;

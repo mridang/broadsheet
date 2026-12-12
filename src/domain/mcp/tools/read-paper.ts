@@ -10,7 +10,7 @@ import { articleResource } from '@/domain/api/article-resource';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { rank } from '@/domain/render/tiers';
 import { dataServices } from '@/domain/services';
-import { sectionPath } from '@/domain/shapes';
+import { sectionPath } from '@/domain/shared/shapes';
 import { todayEdition } from '@/domain/scraping/index';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';

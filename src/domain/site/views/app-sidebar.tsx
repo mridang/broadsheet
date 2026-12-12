@@ -3,7 +3,7 @@ import { Icon } from '@/domain/site/views/look';
 import { InstallButton } from './install-button';
 import { SidebarLink } from './sidebar-link';
 import type { RailFeed } from '@/domain/views/feeds';
-import type { User } from '@/domain/shapes';
+import type { User } from '@/domain/shared/shapes';
 import type { IconName } from '@/domain/site/views/look';
 import type { ReactElement } from 'react';
 

@@ -23,13 +23,13 @@ import {
   storyBlock,
   storyTime,
   wordCount,
-} from '@/domain/shapes';
-import { APP_MIGRATIONS } from '../helpers/db/migrations';
-import { expectIndexed, recordedDatabase } from '../helpers/db/plan';
-import { sqliteD1 } from '../helpers/db/sqlite-d1';
-import { fixtureArticle } from './fixtures';
+} from '@/domain/shared/shapes';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { expectIndexed, recordedDatabase } from '../../helpers/db/plan';
+import { sqliteD1 } from '../../helpers/db/sqlite-d1';
+import { fixtureArticle } from '../fixtures';
 import type { Data } from '@/domain/services';
-import type { Profile, Section } from '@/domain/shapes';
+import type { Profile, Section } from '@/domain/shared/shapes';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 

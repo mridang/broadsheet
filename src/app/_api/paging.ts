@@ -7,7 +7,7 @@
 
 import { ApiError } from '@/lib/api';
 import { paging } from '@/lib/api/paging';
-import { compareText } from '@/domain/intl';
+import { compareText } from '@/domain/shared/intl';
 import type { CursorPosition, Slice } from '@/lib/api/slice';
 
 /** Where a page starts and how long it is, from the request's query. */

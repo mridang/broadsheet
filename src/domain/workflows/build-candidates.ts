@@ -14,7 +14,7 @@ import type { ArticlesService } from '@/domain/modules/articles';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { Entry } from '@/domain/modules/schedules';
 import type { ReadingReadModel } from '@/domain/workflows/read-models/reading';
-import type { Article, Candidate } from '@/domain/shapes';
+import type { Article, Candidate } from '@/domain/shared/shapes';
 
 /** The classifiers that like a story, as `kind: value`. */
 function likedBy(a: Article, training: readonly Training[]): string[] {

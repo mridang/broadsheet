@@ -7,7 +7,7 @@
  */
 
 import { ensureOk, ProblemError } from '@/domain/http/problem';
-import { countOf } from '@/domain/intl';
+import { countOf } from '@/domain/shared/intl';
 
 /** Follow the feed at `url` (`POST /api/feeds`). */
 export async function followFeed(url: string): Promise<void> {

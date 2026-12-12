@@ -7,7 +7,7 @@ import {
 } from '@/domain/modules/briefing';
 import { SectionsService } from '@/domain/modules/sections';
 import { fixtureArticle } from '../../fixtures';
-import type { Article, Candidate, Choice } from '@/domain/shapes';
+import type { Article, Candidate, Choice } from '@/domain/shared/shapes';
 
 const briefing = new BriefingService({ sections: new SectionsService() });
 

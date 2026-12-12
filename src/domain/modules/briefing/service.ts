@@ -5,13 +5,13 @@
  * filed under. The rules are described in the module's barrel.
  */
 import { coverageBoost, weight } from '@/domain/render/tiers';
-import { isMember } from '@/domain/members';
+import { isMember } from '@/domain/shared/members';
 import {
   CUSTOM_SECTIONS,
   GLOBAL_SECTIONS,
   PERSONAL_SECTIONS,
   wordCount,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 import {
   INFREQUENT,
   LONG_READ,
@@ -28,7 +28,7 @@ import type {
   Choice,
   PersonalSection,
   Preferences,
-} from '@/domain/shapes';
+} from '@/domain/shared/shapes';
 
 /** Picks the stories a briefing covers and files each under its section. */
 export class BriefingService {

@@ -7,7 +7,7 @@
  * stories.
  */
 
-import type { ArticleSummary, Classifier } from '@/domain/shapes';
+import type { ArticleSummary, Classifier } from '@/domain/shared/shapes';
 
 /** The model that judges stories against a prompt. */
 export const PROMPT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';

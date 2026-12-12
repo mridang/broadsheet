@@ -15,7 +15,7 @@ import { ShareButton } from '@/app/(site)/_components/share-button';
 import { StoryChanges } from '@/app/(site)/_components/story-changes';
 import { hasChanges } from '@/domain/render/changes';
 import { TextLink, Icon, SectionHeader } from '@/domain/site/views/look';
-import { formatDay } from '@/domain/intl';
+import { formatDay } from '@/domain/shared/intl';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

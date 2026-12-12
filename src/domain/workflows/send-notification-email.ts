@@ -14,7 +14,7 @@ import type {
   NotifiableStory,
   NotificationsService,
 } from '@/domain/modules/notifications';
-import type { User } from '@/domain/shapes';
+import type { User } from '@/domain/shared/shapes';
 
 /** The binding and sender address an email needs. */
 export type MailEnvironment = Partial<
