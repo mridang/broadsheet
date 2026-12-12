@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { RiverRepository } from '@/domain/rivers';
+import { RiversRepository, RiversService } from '@/domain/modules/rivers';
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../../../../helpers/db/migrations';
 import {
@@ -36,7 +36,7 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const [top] = await new RiverRepository(db).replace(7, [
+  const [top] = await new RiversService(new RiversRepository(db)).replace(7, [
     { river_id: 'all', side: 'left', position: 0 },
     { river_id: 'saves', side: 'left', position: 1 },
   ]);
@@ -59,16 +59,18 @@ describe('DELETE /api/users/self/rivers/:id', () => {
   it('answers 204 and moves the river below it up', async () => {
     const res = await remove(mine);
     expect(res.status).toBe(204);
-    expect(await new RiverRepository(db).list(7)).toMatchObject([
-      { river_id: 'saves', position: 0 },
-    ]);
+    expect(
+      await new RiversService(new RiversRepository(db)).list(7),
+    ).toMatchObject([{ river_id: 'saves', position: 0 }]);
   });
 
   it('answers 404 for another person’s river, keeping it', async () => {
     auth = await cookieFor(8);
     const res = await remove(mine);
     expect(res.status).toBe(404);
-    expect(await new RiverRepository(db).list(7)).toHaveLength(2);
+    expect(
+      await new RiversService(new RiversRepository(db)).list(7),
+    ).toHaveLength(2);
   });
 
   it('answers 404 for an id that cannot name a river', async () => {

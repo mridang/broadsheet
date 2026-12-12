@@ -42,7 +42,7 @@ function build(env: CloudflareEnv, db: Database): Services {
     origins: appOrigins,
     fetcher: async (input, init) => fetch(input, init),
   });
-  return { auth, ...dataServices(db) };
+  return { auth, ...dataServices(db, env) };
 }
 
 /**

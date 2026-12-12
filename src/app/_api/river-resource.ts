@@ -9,8 +9,13 @@
 import { rfc3339 } from '@/domain/api/feed-resource';
 import { isMember } from '@/domain/members';
 import { isObject } from '@/domain/json';
-import { MAX_RIVERS, parseRiverId, RIVER_SIDES } from '@/domain/rivers';
-import type { River, RiverInput, RiverSide } from '@/domain/rivers';
+import { MAX_RIVERS, RIVER_SIDES } from '@/domain/modules/rivers';
+import type {
+  River,
+  RiverInput,
+  RiverSide,
+  RiversService,
+} from '@/domain/modules/rivers';
 
 /** A river as the API shows it. */
 export interface RiverResource {
@@ -57,7 +62,11 @@ const isPlace = (value: unknown): value is number =>
  * `edition:{id}`), `side` left or right, `position` a whole number below
  * {@link MAX_RIVERS}. Other members are refused.
  */
-function checkRiver(body: unknown, at: string): CheckedRiver {
+function checkRiver(
+  rivers: RiversService,
+  body: unknown,
+  at: string,
+): CheckedRiver {
   if (!isObject(body)) {
     return { errors: [`${at || 'river'}: must be an object.`] };
   }
@@ -65,7 +74,9 @@ function checkRiver(body: unknown, at: string): CheckedRiver {
   const { river_id: riverId, side, position } = value;
   const place = isPlace(position) ? position : undefined;
   const id =
-    typeof riverId === 'string' && parseRiverId(riverId) ? riverId : undefined;
+    typeof riverId === 'string' && rivers.parseRiverId(riverId)
+      ? riverId
+      : undefined;
   const chosenSide = isMember(RIVER_SIDES, side) ? side : undefined;
   const errors = [
     ...Object.keys(value)
@@ -96,8 +107,9 @@ function checkRiver(body: unknown, at: string): CheckedRiver {
 /** Check the body that pins one river. */
 export function parseRiverInput(
   body: Readonly<Record<string, unknown>>,
+  rivers: RiversService,
 ): RiverCheck<RiverInput> {
-  const { river, errors } = checkRiver(body, '');
+  const { river, errors } = checkRiver(rivers, body, '');
   return river ? { ok: true, value: river } : { ok: false, errors };
 }
 
@@ -107,6 +119,7 @@ export function parseRiverInput(
  */
 export function parseRiverList(
   body: Readonly<Record<string, unknown>>,
+  rivers: RiversService,
 ): RiverCheck<RiverInput[]> {
   const { items } = body;
   const keyErrors = Object.keys(body)
@@ -122,7 +135,7 @@ export function parseRiverList(
     };
   }
   const checked = items.map((item, index) =>
-    checkRiver(item, `items[${index}].`),
+    checkRiver(rivers, item, `items[${index}].`),
   );
   const list = checked.map((c) => c.river);
   const places = new Set(list.map((r) => r && `${r.side}:${r.position}`));

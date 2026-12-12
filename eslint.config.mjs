@@ -175,6 +175,11 @@ export default [
     'prompts',
     'push',
     'webhooks',
+    'sections',
+    'briefing',
+    'composer',
+    'schedules',
+    'rivers',
   ].map((name) => ({
     files: [`src/domain/modules/${name}/**/*.ts`],
     rules: {

@@ -7,7 +7,7 @@
  */
 
 import { countOf } from '@/domain/intl';
-import type { Category } from '@/domain/briefing';
+import type { Category } from '@/domain/modules/sections';
 
 const SECTION_HEADING_PATTERN = /^custom_(\d+)$/u;
 const PARAGRAPHS_PATTERN = /\n\s*\n/u;

@@ -4,7 +4,7 @@ import {
 } from '@/app/(site)/_components/river-controls';
 import type { RiverOption } from '@/app/(site)/_components/river-controls';
 import type { ArticleSummary } from '@/domain/shapes';
-import type { River } from '@/domain/rivers';
+import type { River } from '@/domain/modules/rivers';
 
 /** A pinned river with its name and newest stories. */
 export interface FilledRiver {

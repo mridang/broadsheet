@@ -50,7 +50,49 @@ jest.unstable_mockModule('@/domain/services', () => ({
         ],
       },
     },
+    schedules: {
+      dueSlots: (prefs: { briefing_enabled: boolean }) =>
+        prefs.briefing_enabled
+          ? [
+              { slot: 'morning', date: '2026-11-01' },
+              { slot: 'evening', date: '2026-11-01' },
+            ]
+          : [],
+    },
+    writeScheduledBriefing: {
+      run: async (user: number, slot: string, date: string) => {
+        calls.push(`brief:${user}:${slot}:${date}`);
+        if (failingBriefings.has(user)) {
+          throw new Error('model down');
+        }
+        if (thinBriefings.has(user)) {
+          return { replaced: false };
+        }
+        return {
+          briefing: { id: 40, title: 'Morning', status: 'complete' },
+          replaced: false,
+        };
+      },
+    },
     subscriptions: { readerIds: async () => [7, 8] },
+    publishIssue: {
+      run: async (user: number, date: string) => {
+        calls.push(`issue:${user}:${date}`);
+        if (failingIssues.has(user)) {
+          throw new Error('model down');
+        }
+        return 3;
+      },
+    },
+    publishEditionIssue: {
+      run: async (edition: { id: number }, date: string) => {
+        calls.push(`edition:${edition.id}:${date}`);
+        if (failingIssues.has(edition.id)) {
+          throw new Error('model down');
+        }
+        return 2;
+      },
+    },
     notifications: {
       notifiedUserIds: async () => [7],
       ruleUserIds: async () => [7, 9],
@@ -104,64 +146,6 @@ jest.unstable_mockModule('@/domain/scraping/index', () => ({
     calls.push(`backfillRecent:${days}`);
   },
   todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/issues is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/issues', () => ({
-  publishIssue: async (
-    _db: unknown,
-    _env: unknown,
-    user: number,
-    date: string,
-  ) => {
-    calls.push(`issue:${user}:${date}`);
-    if (failingIssues.has(user)) {
-      throw new Error('model down');
-    }
-    return 3;
-  },
-  publishEditionIssue: async (
-    _db: unknown,
-    _env: unknown,
-    edition: { id: number },
-    date: string,
-  ) => {
-    calls.push(`edition:${edition.id}:${date}`);
-    if (failingIssues.has(edition.id)) {
-      throw new Error('model down');
-    }
-    return 2;
-  },
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/briefings is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/briefings', () => ({
-  dueSlots: (prefs: { briefing_enabled: boolean }) =>
-    prefs.briefing_enabled
-      ? [
-          { slot: 'morning', date: '2026-11-01' },
-          { slot: 'evening', date: '2026-11-01' },
-        ]
-      : [],
-  writeScheduledBriefing: async (
-    _db: unknown,
-    _env: unknown,
-    user: number,
-    slot: string,
-    date: string,
-  ) => {
-    calls.push(`brief:${user}:${slot}:${date}`);
-    if (failingBriefings.has(user)) {
-      throw new Error('model down');
-    }
-    if (thinBriefings.has(user)) {
-      return { replaced: false };
-    }
-    return {
-      briefing: { id: 40, title: 'Morning', status: 'complete' },
-      replaced: false,
-    };
-  },
 }));
 
 // eslint-disable-next-line tslop/no-module-mocking -- @/domain/notify is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import

@@ -5,18 +5,17 @@
  * sends, and checking a change a client asks for.
  */
 
-import {
-  BRIEFING_MODELS,
-  CATEGORIES,
-  MAX_PROMPTS,
-  MAX_PROMPT_LENGTH,
-} from '@/domain/briefing';
-import { clockMinutes, isTimeZone } from '@/domain/briefings';
+import { MAX_PROMPTS, MAX_PROMPT_LENGTH } from '@/domain/modules/briefing';
+import { BRIEFING_MODELS } from '@/domain/modules/composer';
+import { CATEGORIES } from '@/domain/modules/sections';
+import { SchedulesService } from '@/domain/modules/schedules';
 import { isMember } from '@/domain/members';
 import { isObject } from '@/domain/json';
 import { INTELLIGENCE } from '@/domain/render/tiers';
-import type { Category } from '@/domain/briefing';
+import type { Category } from '@/domain/modules/sections';
 import type { Preferences } from '@/domain/shapes';
+
+const schedules = new SchedulesService();
 
 const BRIEFING_CHANGES_PATTERN = /^(all|section:[1-9]\d{0,14})$/u;
 const SOURCE_SECTION_PATTERN = /^section:([1-9]\d*)$/u;
@@ -218,7 +217,8 @@ function briefingChanges(brief: Readonly<Record<string, unknown>>): Part {
   const time = (): Part => {
     const t = brief['time'];
     const ok =
-      typeof t === 'string' && (TIMES.has(t) || clockMinutes(t) !== undefined);
+      typeof t === 'string' &&
+      (TIMES.has(t) || schedules.clockMinutes(t) !== undefined);
     return ok
       ? { changes: { briefing_time: t }, errors: [] }
       : bad(
@@ -376,7 +376,7 @@ export function parsePreferenceChanges(
   };
   const timezone = (): Part => {
     const zone = body['timezone'];
-    return typeof zone === 'string' && isTimeZone(zone)
+    return typeof zone === 'string' && schedules.isTimeZone(zone)
       ? { changes: { timezone: zone }, errors: [] }
       : bad('timezone: must be an IANA time zone.');
   };
