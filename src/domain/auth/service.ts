@@ -16,7 +16,7 @@ import { UserRepository } from './repository';
 import { session, user } from './schema';
 import type { Auth, AuthConfig } from './better-auth';
 import type { Signed } from './session';
-import type { User } from './repository';
+import type { NewUserSeeds, User } from './repository';
 import type { Database } from '@/domain/db/client';
 import type { Origin } from '@/lib/core';
 import type { NextResponse } from 'next/server';
@@ -27,6 +27,7 @@ export interface AuthDependencies {
   readonly config: Readonly<AuthConfig>;
   readonly origins: Origin;
   readonly fetcher: typeof fetch;
+  readonly seeds: NewUserSeeds;
 }
 
 /** Signs people in, reads their sessions and ends them. */
@@ -44,7 +45,7 @@ export class AuthService {
    */
   public constructor(deps: AuthDependencies) {
     this.#db = deps.db;
-    this.users = new UserRepository(deps.db);
+    this.users = new UserRepository(deps.db, deps.seeds);
     this.#better = new BetterAuth(
       deps.db,
       deps.config,

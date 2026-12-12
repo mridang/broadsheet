@@ -115,4 +115,35 @@ export class SubscriptionsService {
   ): ReturnType<SubscriptionsRepository['mergeSource']> {
     return this.store.mergeSource(...args);
   }
+
+  /**
+   * An address as it is compared to find a feed already followed: the scheme,
+   * a leading `www.`, the fragment and a trailing slash do not tell feeds apart.
+   * An empty string means there is nothing to compare, so it matches nothing.
+   *
+   * @param address - the address to reduce for comparison, if any
+   * @returns the comparable form, or an empty string for none or a non-address
+   */
+  comparable(address?: string | null): string {
+    if (!address) {
+      return '';
+    }
+    try {
+      const url = new URL(address.trim());
+      const path = trimTrailingSlashes(url.pathname);
+      return `${url.hostname.replace(COMPARABLE_PATTERN, '')}${url.port}${path}${url.search}`.toLowerCase();
+    } catch {
+      return '';
+    }
+  }
+}
+
+const COMPARABLE_PATTERN = /^www\./u;
+
+/** Drops the trailing slashes; same as `.replace(/\/+$/, '')`, in linear time. */
+function trimTrailingSlashes(text: string): string {
+  const parts = text.split('/');
+  return parts
+    .slice(0, parts.findLastIndex((part) => part !== '') + 1)
+    .join('/');
 }

@@ -30,14 +30,13 @@ import { dataServices, services } from '@/domain/services';
 import { discoverFeed, refreshSource } from '@/domain/scraping/index';
 import { getDatabase } from '@/domain/db/client';
 import { buildOpml, OPML_TYPE, parseOpml } from '@/domain/api/opml';
-import { importFeeds, MAX_IMPORT_FEEDS } from '@/domain/feed-import';
-import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
+import { IMPORT_CHUNK, MAX_IMPORT_FEEDS } from '@/domain/modules/imports';
 
 import type { Data } from '@/domain/services';
 import type { Parsed } from '@/lib/endpoint';
 import type { Slice } from '@/lib/api';
 import type { OpmlEntry, OpmlFeed } from '@/domain/api/opml';
-import type { ImportSummary } from '@/domain/feed-import';
+import type { ImportSummary } from '@/domain/modules/imports';
 import type { ClassifierCounts } from '@/domain/modules/classifier';
 import type {
   Feed,
@@ -559,7 +558,7 @@ export function createFeedImports(
       const db = getDatabase();
       const env = runtime.env();
       if (input.kind === 'opml' && input.feeds.length > IMPORT_CHUNK) {
-        const runs = new FeedImportRuns(db);
+        const runs = services().imports;
         const run = await runs.start(caller, input.feeds.length);
         try {
           await env.FEED_IMPORTS.create({
@@ -578,7 +577,7 @@ export function createFeedImports(
           },
         });
       }
-      const summary = await importFeeds(dataServices(db), caller, input.feeds);
+      const summary = await services().importFeeds.run(caller, input.feeds);
       // eslint-disable-next-line functional/no-loop-statements -- each feed starts its own background refresh in turn; nothing is collected
       for (const feed of summary.feeds.slice(0, FIRST_FETCHES)) {
         runtime.runInBackground(
@@ -613,7 +612,7 @@ export function createFeedImportItem(
   return new Api<number>({ auth: personal(resolver), origin }).on('GET', {
     handle: async ({ request, caller }) => {
       const id = new URL(request.url).pathname.split('/').at(-1) ?? '';
-      return new FeedImportRuns(getDatabase()).get(caller, id);
+      return services().imports.get(caller, id);
     },
     missing: 'import',
     headers: { 'Cache-Control': 'no-store' },

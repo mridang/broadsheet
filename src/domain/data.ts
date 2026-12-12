@@ -44,6 +44,8 @@ import { PromptsService } from '@/domain/modules/prompts';
 import { PushRepository, PushService } from '@/domain/modules/push';
 import { WebhooksRepository, WebhooksService } from '@/domain/modules/webhooks';
 import { MIN_TITLE_LENGTH, TitlesService } from '@/domain/modules/titles';
+import { ImportsRepository, ImportsService } from '@/domain/modules/imports';
+import { CadenceService } from '@/domain/modules/cadence';
 import { DAILY_LIMITS, UsageService } from '@/domain/modules/usage';
 import { AnswersService } from '@/domain/modules/answers';
 import { ArchiveService } from '@/domain/modules/archive';
@@ -69,15 +71,21 @@ import {
   DeliverWebhooks,
   EditionIssueFor,
   EditionPick,
+  EnsurePublicUser,
   FeedsReadModel,
+  FetchSources,
   FrontPageRivers,
   GatherExtraSections,
+  ImportFeeds,
   IssueArticles,
   IssueFor,
+  LayOutIssues,
+  ListDueBriefings,
   ListRiverChoices,
   ListRiverStories,
   NoteActivity,
   NotifyNewStories,
+  NotifyReaders,
   OutboundReadModel,
   OwnsRiverTarget,
   PromptMatches,
@@ -87,14 +95,20 @@ import {
   ReadBriefingSources,
   ReadTokenStories,
   ReadingReadModel,
+  RunDailyScrape,
+  SeedDefaults,
   SendBriefingReady,
   SendIssueReady,
   SendNotificationEmail,
   ServeFeed,
+  StartBriefings,
   StoredEditionIssue,
   StoredIssue,
+  WarmFeeds,
+  WriteDueBriefings,
   WriteScheduledBriefing,
 } from '@/domain/workflows';
+import type { FeedRefresh } from '@/domain/workflows';
 import type { PromptUsage } from '@/domain/modules/prompts';
 import type { Database } from '@/domain/db/client';
 
@@ -169,6 +183,14 @@ export interface Data {
   readonly deliverStory: DeliverStory;
   readonly promptMatches: PromptMatches;
   readonly notifyNewStories: NotifyNewStories;
+  readonly imports: ImportsService;
+  readonly cadence: CadenceService;
+  readonly importFeeds: ImportFeeds;
+  readonly seedDefaults: SeedDefaults;
+  readonly ensurePublicUser: EnsurePublicUser;
+  readonly startBriefings: StartBriefings;
+  readonly writeDueBriefings: WriteDueBriefings;
+  readonly scrapeDaily: RunDailyScrape;
   /** Reads that join the tables of more than one module (see `AGENTS.md`). */
   readonly models: {
     readonly feeds: FeedsReadModel;
@@ -430,6 +452,90 @@ function deliveryServices(parts: Parts) {
   };
 }
 
+/** What the lifecycle workflows are built from. */
+interface Lifecycle {
+  readonly models: Data['models'];
+  readonly db: Database;
+  readonly scrape: FeedRefresh;
+  readonly subscriptions: SubscriptionsService;
+  readonly preferences: PreferencesService;
+  readonly editions: EditionsService;
+  readonly schedules: SchedulesService;
+  readonly sources: SourcesService;
+  readonly notifications: NotificationsService;
+  readonly identity: IdentityService;
+  readonly clusterArticles: ClusterArticles;
+  readonly notifyNewStories: NotifyNewStories;
+  readonly publishIssue: PublishIssue;
+  readonly publishEditionIssue: PublishEditionIssue;
+  readonly sendIssueReady: SendIssueReady;
+  readonly sendBriefingReady: SendBriefingReady;
+  readonly writeScheduledBriefing: WriteScheduledBriefing;
+}
+
+/**
+ * Build the workflows that start with a person, an import, a scrape or a
+ * schedule.
+ *
+ * @param parts - the services and workflows they run
+ * @returns the workflows
+ */
+function lifecycleServices(parts: Lifecycle) {
+  const {
+    models,
+    subscriptions,
+    editions,
+    scrape,
+    db,
+    identity,
+    preferences,
+    schedules,
+    writeScheduledBriefing,
+    sendBriefingReady,
+    sources,
+    clusterArticles,
+    notifications,
+    notifyNewStories,
+    publishIssue,
+    sendIssueReady,
+    publishEditionIssue,
+  } = parts;
+  const importFeeds = new ImportFeeds(subscriptions, models.feeds);
+  const warm = new WarmFeeds(scrape);
+  return {
+    imports: new ImportsService(new ImportsRepository(db), {
+      importer: importFeeds,
+    }),
+    cadence: new CadenceService(),
+    importFeeds,
+    seedDefaults: new SeedDefaults(models.feeds, warm),
+    ensurePublicUser: new EnsurePublicUser(identity, models.feeds, warm),
+    startBriefings: new StartBriefings(
+      new ListDueBriefings(subscriptions, preferences, schedules, editions),
+    ),
+    writeDueBriefings: new WriteDueBriefings(
+      editions,
+      writeScheduledBriefing,
+      sendBriefingReady,
+    ),
+    scrapeDaily: new RunDailyScrape(
+      new FetchSources(models.feeds, sources),
+      clusterArticles,
+      new NotifyReaders(notifications, notifyNewStories),
+      new LayOutIssues(
+        subscriptions,
+        editions,
+        publishIssue,
+        sendIssueReady,
+        publishEditionIssue,
+      ),
+    ),
+  };
+}
+
+/** A scrape that fetches nothing, for callers that never seed a person's feeds. */
+const NO_SCRAPE: FeedRefresh = { refresh: async () => ({ ok: false, n: 0 }) };
+
 /**
  * Build the data services over a database. The only place that builds them.
  *
@@ -439,6 +545,7 @@ function deliveryServices(parts: Parts) {
 export function dataServices(
   db: Database,
   env: { readonly AI?: Pick<Ai, 'run'> } = {},
+  scrape: FeedRefresh = NO_SCRAPE,
 ): Data {
   const filters = new FiltersService(new FiltersRepository(db));
   const articles = new ArticlesService(new ArticlesRepository(db));
@@ -504,6 +611,12 @@ export function dataServices(
   const rules = new RulesService();
   const push = new PushService(new PushRepository(db));
   const webhooks = new WebhooksService(new WebhooksRepository(db));
+  const sources = new SourcesService(new SourcesRepository(db));
+  const clusterArticles = new ClusterArticles(
+    clustering,
+    models.feeds,
+    articles,
+  );
   const workflows = workflowServices({
     models,
     filters,
@@ -534,10 +647,29 @@ export function dataServices(
     rules,
     promptUsage,
   });
+  const lifecycle = lifecycleServices({
+    models,
+    db,
+    scrape,
+    subscriptions,
+    preferences,
+    editions,
+    schedules,
+    sources,
+    notifications,
+    identity,
+    clusterArticles,
+    notifyNewStories: delivery.notifyNewStories,
+    publishIssue: workflows.publishIssue,
+    publishEditionIssue: workflows.publishEditionIssue,
+    sendIssueReady: delivery.sendIssueReady,
+    sendBriefingReady: delivery.sendBriefingReady,
+    writeScheduledBriefing: workflows.writeScheduledBriefing,
+  });
   return {
     identity,
     preferences,
-    sources: new SourcesService(new SourcesRepository(db)),
+    sources,
     tokens,
     subscriptions,
     articles,
@@ -563,7 +695,7 @@ export function dataServices(
     push,
     webhooks,
     noteActivity: new NoteActivity(notifications),
-    clusterArticles: new ClusterArticles(clustering, models.feeds, articles),
+    clusterArticles,
     countFeedVerdicts: new CountFeedVerdicts(
       models.reading,
       filters,
@@ -576,6 +708,7 @@ export function dataServices(
     rivers,
     ...workflows,
     ...delivery,
+    ...lifecycle,
     models,
   };
 }

@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 
-import { ensurePublicUser } from '@/domain/account';
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
 import { isIssueDate } from '@/domain/shapes';
@@ -40,7 +39,7 @@ export default async function Edition({
   }
   const user = await getCurrentUser();
   const repo = services();
-  const ownerId = user ? user.id : await ensurePublicUser();
+  const ownerId = user ? user.id : await services().ensurePublicUser.run();
   const editions = await repo.models.feeds.listEditions(ownerId);
   if (
     !editions.includes(date) &&

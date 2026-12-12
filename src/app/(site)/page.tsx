@@ -1,4 +1,3 @@
-import { ensurePublicUser } from '@/domain/account';
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
 import { todayEdition } from '@/domain/scraping/index';
@@ -43,7 +42,7 @@ export default async function Home({
   const user = await getCurrentUser();
   const repo = services();
   // Logged-out visitors read the hidden public user's Hacker News edition.
-  const ownerId = user ? user.id : await ensurePublicUser();
+  const ownerId = user ? user.id : await services().ensurePublicUser.run();
 
   // Muted feeds stay followed but drop out of the paper.
   const allFeeds = await repo.models.feeds.listFeeds(ownerId);

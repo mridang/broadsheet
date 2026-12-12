@@ -1,4 +1,3 @@
-import { ensurePublicUser } from '@/domain/account';
 import { parseArticleQuery } from '@/domain/api/article-resource';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { services } from '@/domain/services';
@@ -41,7 +40,7 @@ export default async function SearchPage({
   const input = parseArticleQuery(params);
   const query = input.ok ? input.query : { q: '', limit: 20 };
   const user = await getCurrentUser();
-  const ownerId = user ? user.id : await ensurePublicUser();
+  const ownerId = user ? user.id : await services().ensurePublicUser.run();
   const rows = query.q
     ? await services().models.feeds.searchArticles(ownerId, query)
     : [];
