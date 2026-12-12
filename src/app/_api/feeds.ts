@@ -27,7 +27,6 @@ import { jsonObjectOf } from '@/lib/endpoint';
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { bodies } from '@/utils/body';
 import { dataServices, services } from '@/domain/services';
-import { feedClassifierCounts } from '@/domain/classifier-counts';
 import { discoverFeed, refreshSource } from '@/domain/scraping/index';
 import { getDatabase } from '@/domain/db/client';
 import { buildOpml, OPML_TYPE, parseOpml } from '@/domain/api/opml';
@@ -39,7 +38,7 @@ import type { Parsed } from '@/lib/endpoint';
 import type { Slice } from '@/lib/api';
 import type { OpmlEntry, OpmlFeed } from '@/domain/api/opml';
 import type { ImportSummary } from '@/domain/feed-import';
-import type { ClassifierCounts } from '@/domain/classifier-counts';
+import type { ClassifierCounts } from '@/domain/modules/classifier';
 import type {
   Feed,
   FeedChanges,
@@ -418,7 +417,7 @@ async function countedStatistics(
   }
   return {
     ...stats,
-    classifier_counts: await feedClassifierCounts(repo, uid, feed),
+    classifier_counts: await repo.countFeedVerdicts.count(uid, feed),
   };
 }
 

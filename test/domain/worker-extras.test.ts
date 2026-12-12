@@ -36,6 +36,12 @@ jest.unstable_mockModule('@/domain/db/client', () => ({
 // eslint-disable-next-line tslop/no-module-mocking -- @/domain/services is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
 jest.unstable_mockModule('@/domain/services', () => ({
   dataServices: () => ({
+    clusterArticles: {
+      run: async (edition: string) => {
+        calls.push(`cluster:${edition}`);
+        return { articles: 10, clusters: 1 };
+      },
+    },
     models: {
       feeds: {
         dueSources: async () => [
@@ -98,14 +104,6 @@ jest.unstable_mockModule('@/domain/scraping/index', () => ({
     calls.push(`backfillRecent:${days}`);
   },
   todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/clustering is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/clustering', () => ({
-  clusterEdition: async (_db: unknown, _env: unknown, edition: string) => {
-    calls.push(`cluster:${edition}`);
-    return { articles: 10, clusters: 1 };
-  },
 }));
 
 // eslint-disable-next-line tslop/no-module-mocking -- @/domain/issues is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import

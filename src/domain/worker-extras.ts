@@ -11,7 +11,6 @@
 import { WorkflowEntrypoint } from 'cloudflare:workers';
 
 import { dueSlots, writeScheduledBriefing } from '@/domain/briefings';
-import { clusterEdition } from '@/domain/clustering';
 import { purgeAuthData } from '@/domain/auth/purge';
 import { createDatabase } from '@/domain/db/client';
 import { FeedImportRuns, IMPORT_CHUNK } from '@/domain/feed-import-runs';
@@ -139,7 +138,7 @@ export class DailyScrape extends WorkflowEntrypoint<
       return { sources: sources.length, ok, articles };
     }
     const clustered = await step.do('cluster edition', AI_STEP, async () =>
-      clusterEdition(db, this.env, edition),
+      dataServices(db).clusterArticles.run(edition, this.env),
     );
     const notified = await step.do('list notified readers', async () => {
       const notifications = dataServices(db).notifications;

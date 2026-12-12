@@ -15,9 +15,8 @@
 import { BRAND_NAME, BRAND_SHORT_NAME, BRAND_URL } from '@/app/_brand';
 import { getDatabase } from '@/domain/db/client';
 import { storyEmail } from '@/domain/api/emails';
-import { OutboundRepository } from '@/domain/outbound';
 import { verdict } from '@/domain/render/tiers';
-import { askPrompt, PROMPT_BATCH } from '@/domain/prompts';
+import { PROMPT_BATCH } from '@/domain/modules/prompts';
 import { RulesService } from '@/domain/modules/rules';
 import { budget } from '@/domain/api/usage';
 import { dataServices } from '@/domain/services';
@@ -39,7 +38,8 @@ import type { PushPayload, PushTransport } from '@/lib/push';
 import type { SafeFetcher } from '@/domain/outbound/safe-fetch';
 import type { User } from '@/domain/shapes';
 import type { Verdict } from '@/domain/render/tiers';
-import type { WebhookEvent } from '@/domain/outbound';
+import type { WebhookEvent } from '@/domain/modules/webhooks';
+import type { PushService } from '@/domain/modules/push';
 import type {
   FollowedStory,
   NotifiableStory,
@@ -123,7 +123,7 @@ function vapidOf(env: PushEnvironment) {
  */
 async function pushToBrowsers(
   env: PushEnvironment,
-  repo: OutboundRepository,
+  push: PushService,
   userId: number,
   payload: PushPayload,
   fetcher?: SafeFetcher,
@@ -148,13 +148,13 @@ async function pushToBrowsers(
     ),
     transport,
   });
-  const targets = await repo.pushSubscriptions(userId);
+  const targets = await push.list(userId);
   return targets.reduce<Promise<PushOutcome>>(async (previous, target) => {
     const current = await previous;
     try {
       const result = await sender.send(target, payload);
       if (result.gone) {
-        await repo.removePushEndpoint(target.endpoint);
+        await push.removeEndpoint(target.endpoint);
         return { ...current, removed: current.removed + 1 };
       }
       return result.status >= 200 && result.status < 300
@@ -200,7 +200,7 @@ export async function sendIssueReady(
 ): Promise<PushOutcome> {
   return pushToBrowsers(
     env,
-    new OutboundRepository(db),
+    dataServices(db).push,
     userId,
     issueReadyNotice(edition),
     fetcher,
@@ -221,7 +221,7 @@ export async function sendBriefingReady(
 ): Promise<PushOutcome> {
   return pushToBrowsers(
     env,
-    new OutboundRepository(db),
+    dataServices(db).push,
     userId,
     briefingReadyNotice(id, title),
     fetcher,
@@ -240,7 +240,7 @@ export async function deliverWebhooks(
   fetcher?: SafeFetcher,
   now: () => Date = () => new Date(),
 ): Promise<number> {
-  const hooks = await new OutboundRepository(db).webhooksFor(userId, event);
+  const hooks = await dataServices(db).webhooks.forEvent(userId, event);
   return hooks.reduce<Promise<number>>(async (previous, hook) => {
     const delivered = await previous;
     const at = now();
@@ -328,7 +328,7 @@ interface Delivery {
   readonly userId: number;
   readonly user: Pick<User, 'id' | 'email'> | undefined;
   readonly notifications: NotificationsService;
-  readonly outbound: OutboundRepository;
+  readonly push: PushService;
   readonly fetcher: SafeFetcher | undefined;
 }
 
@@ -351,7 +351,7 @@ async function deliverStory(
   const pushedTo = channels.includes('web')
     ? await pushToBrowsers(
         d.env,
-        d.outbound,
+        d.push,
         d.userId,
         {
           title: feed.feed_title,
@@ -436,7 +436,7 @@ export async function notifyNewStories(
   if (!stillActive(await notifications.lastSeen(userId), edition)) {
     return totals;
   }
-  const repo = dataServices(db);
+  const repo = dataServices(db, env);
   const [training, user] = await Promise.all([
     repo.filters.listClassifiers(userId),
     repo.identity.getUser(userId),
@@ -447,7 +447,7 @@ export async function notifyNewStories(
     userId,
     user,
     notifications,
-    outbound: new OutboundRepository(db),
+    push: repo.push,
     fetcher,
   };
   const afterFeeds = await settings.reduce<Promise<StoryNotifications>>(
@@ -515,8 +515,7 @@ export async function promptMatches(
   rule: NotificationRule,
   followed: readonly FollowedStory[],
 ): Promise<FollowedStory[]> {
-  const ai = env.AI;
-  if (!ai) {
+  if (!env.AI) {
     return [];
   }
   const candidates = followed
@@ -533,7 +532,7 @@ export async function promptMatches(
       }
       const left = state.left - 1;
       try {
-        const hit = await askPrompt(ai, rule.value, story);
+        const hit = await repo.prompts.askPrompt(rule.value, story);
         const next = {
           matched: hit ? [...state.matched, story] : state.matched,
           left,

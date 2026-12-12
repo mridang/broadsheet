@@ -11,7 +11,6 @@
 import { BRAND_NAME } from '@/app/_brand';
 import { AtomService } from '@/domain/modules/atom';
 import { rfc3339 } from '@/domain/api/feed-resource';
-import { OutboundRepository } from '@/domain/outbound';
 import { verdict } from '@/domain/render/tiers';
 import { dataServices } from '@/domain/services';
 import { compareText } from '@/domain/intl';
@@ -100,7 +99,7 @@ async function contentOf(
   now: string,
 ): Promise<{ title: string; site?: string; entries: AtomEntry[] } | undefined> {
   const repo = dataServices(db);
-  const outbound = new OutboundRepository(db);
+  const outbound = repo.models.outbound;
   if (token.scope === 'saves') {
     const listed = await repo.models.reading.listSaves(
       token.user_id,

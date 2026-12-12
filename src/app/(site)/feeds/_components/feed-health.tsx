@@ -2,7 +2,7 @@ import { RetryFeedButton } from '@/app/(site)/feeds/_components/retry-feed-butto
 import { countOf, formatTimestamp, storedDate } from '@/domain/intl';
 import type { ReactElement } from 'react';
 
-import type { ClassifierCounts } from '@/domain/classifier-counts';
+import type { ClassifierCounts } from '@/domain/modules/classifier';
 import type { FeedStatistics } from '@/domain/shapes';
 
 /** Failures in a row from which a feed counts as broken. */

@@ -38,7 +38,21 @@ import { RulesService } from '@/domain/modules/rules';
 import { PlayerRepository, PlayerService } from '@/domain/modules/player';
 import { SharesRepository, SharesService } from '@/domain/modules/shares';
 import { WebsubRepository, WebsubService } from '@/domain/modules/websub';
-import { FeedsReadModel, ReadingReadModel } from '@/domain/workflows';
+import { ClassifierService } from '@/domain/modules/classifier';
+import { ClusteringService } from '@/domain/modules/clustering';
+import { PromptsService } from '@/domain/modules/prompts';
+import { PushRepository, PushService } from '@/domain/modules/push';
+import { WebhooksRepository, WebhooksService } from '@/domain/modules/webhooks';
+import { MIN_TITLE_LENGTH, TitlesService } from '@/domain/modules/titles';
+import { DAILY_LIMITS, usageDay } from '@/domain/assistant';
+import {
+  ClusterArticles,
+  CountFeedVerdicts,
+  FeedsReadModel,
+  NoteActivity,
+  OutboundReadModel,
+  ReadingReadModel,
+} from '@/domain/workflows';
 import type { Database } from '@/domain/db/client';
 
 /** The data services of the app: one per module, and the reads that join modules. */
@@ -62,10 +76,19 @@ export interface Data {
   readonly player: PlayerService;
   readonly shares: SharesService;
   readonly websub: WebsubService;
+  readonly classifier: ClassifierService;
+  readonly clustering: ClusteringService;
+  readonly prompts: PromptsService;
+  readonly push: PushService;
+  readonly webhooks: WebhooksService;
+  readonly noteActivity: NoteActivity;
+  readonly clusterArticles: ClusterArticles;
+  readonly countFeedVerdicts: CountFeedVerdicts;
   /** Reads that join the tables of more than one module (see `AGENTS.md`). */
   readonly models: {
     readonly feeds: FeedsReadModel;
     readonly reading: ReadingReadModel;
+    readonly outbound: OutboundReadModel;
   };
 }
 
@@ -75,19 +98,38 @@ export interface Data {
  * @param db - the database
  * @returns the data services
  */
-export function dataServices(db: Database): Data {
+export function dataServices(
+  db: Database,
+  env: { readonly AI?: Pick<Ai, 'run'> } = {},
+): Data {
+  const filters = new FiltersService(new FiltersRepository(db));
+  const articles = new ArticlesService(new ArticlesRepository(db));
+  const assistant = new AssistantService(new AssistantRepository(db));
+  const notifications = new NotificationsService(
+    new NotificationsRepository(db),
+  );
+  const classifier = new ClassifierService();
+  const clustering = new ClusteringService({
+    titles: new TitlesService(),
+    minTitleLength: MIN_TITLE_LENGTH,
+  });
+  const models = {
+    feeds: new FeedsReadModel(db),
+    reading: new ReadingReadModel(db),
+    outbound: new OutboundReadModel(db),
+  };
   return {
     identity: new IdentityService(new IdentityRepository(db)),
     preferences: new PreferencesService(new PreferencesRepository(db)),
     sources: new SourcesService(new SourcesRepository(db)),
     tokens: new TokensService(new TokensRepository(db)),
     subscriptions: new SubscriptionsService(new SubscriptionsRepository(db)),
-    articles: new ArticlesService(new ArticlesRepository(db)),
+    articles,
     reading: new ReadingService(new ReadingRepository(db)),
-    filters: new FiltersService(new FiltersRepository(db)),
+    filters,
     editions: new EditionsService(new EditionsRepository(db)),
-    assistant: new AssistantService(new AssistantRepository(db)),
-    notifications: new NotificationsService(new NotificationsRepository(db)),
+    assistant,
+    notifications,
     topics: new TopicsService(),
     discover: new DiscoverService(),
     podcasts: new PodcastsService(),
@@ -99,9 +141,40 @@ export function dataServices(db: Database): Data {
       siteUrl: SITE_URL,
       fetcher: async (url, init) => fetch(url, init),
     }),
-    models: {
-      feeds: new FeedsReadModel(db),
-      reading: new ReadingReadModel(db),
-    },
+    classifier,
+    clustering,
+    prompts: new PromptsService({
+      ai: () => {
+        if (!env.AI) {
+          throw new Error('Workers AI is not bound.');
+        }
+        return env.AI;
+      },
+      usage: {
+        remaining: async (userId) =>
+          Math.max(
+            0,
+            DAILY_LIMITS.classifier -
+              (await assistant.usageSince(
+                userId,
+                'classifier',
+                usageDay(new Date()).since,
+              )),
+          ),
+        record: async (userId) => assistant.recordUsage(userId, 'classifier'),
+      },
+      feeds: models.feeds,
+      scores: filters,
+    }),
+    push: new PushService(new PushRepository(db)),
+    webhooks: new WebhooksService(new WebhooksRepository(db)),
+    noteActivity: new NoteActivity(notifications),
+    clusterArticles: new ClusterArticles(clustering, models.feeds, articles),
+    countFeedVerdicts: new CountFeedVerdicts(
+      models.reading,
+      filters,
+      classifier,
+    ),
+    models,
   };
 }

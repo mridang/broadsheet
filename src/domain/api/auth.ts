@@ -8,10 +8,9 @@
  */
 
 import { problems } from '@/lib/api/problems';
-import { appOrigins } from '@/lib/cloudflare';
+import { appOrigins, runtime } from '@/lib/cloudflare';
 import { SameOriginPolicy } from '@/domain/auth/guards/same-origin';
 import { services } from '@/domain/services';
-import { noteActivityLater } from '@/domain/activity';
 import type { User } from '@/domain/shapes';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -118,7 +117,9 @@ export async function liveUid(
   resolver: CurrentUserResolver = lazyCookieResolver(),
 ): Promise<number> {
   const uid = orThrow(await requireLiveUid(request, resolver));
-  noteActivityLater(uid);
+  runtime.runInBackground(
+    Promise.resolve().then(async () => services().noteActivity.run(uid)),
+  );
   return uid;
 }
 
