@@ -7,7 +7,7 @@ import {
   shareResource,
 } from '@/app/_api/share-resource';
 import { fixtureArticle } from '../../domain/fixtures';
-import type { SharedStory } from '@/domain/shares';
+import type { SharedStory } from '@/domain/modules/shares';
 
 const share: SharedStory = {
   id: 3,

@@ -3,8 +3,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/domain/session';
 import { getDatabase } from '@/domain/db/client';
 import { parseFeedId } from '@/domain/api/feed-resource';
-import { dataServices } from '@/domain/services';
-import { ShareRepository } from '@/domain/shares';
+import { dataServices, services } from '@/domain/services';
 import { ago, hostOf } from '@/domain/render/tiers';
 import { storedDate } from '@/domain/intl';
 import { ShareButton } from '@/app/(site)/_components/share-button';
@@ -47,7 +46,7 @@ export default async function SharedPage({
   const before = parseFeedId(query.before ?? '');
   const db = getDatabase();
   const [rows, mine] = await Promise.all([
-    new ShareRepository(db).list({
+    services().shares.list({
       limit: PAGE,
       ...(sharer === undefined ? {} : { userIds: [sharer] }),
       ...(before === undefined ? {} : { before }),

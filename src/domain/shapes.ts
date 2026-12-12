@@ -395,6 +395,9 @@ export interface EditionChanges {
   readonly tag?: string | null;
 }
 
+/** The most seconds one read counts for. */
+export const MAX_READ_SECONDS = 20 * 60;
+
 /**
  * What trending ranks articles by, as NewsBlur's lists do: `reads` the well
  * read (distinct readers), `read_time` the seconds spent, `long_reads` the

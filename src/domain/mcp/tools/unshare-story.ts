@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { id } from '@/domain/mcp/tools/support';
-import { ShareRepository } from '@/domain/shares';
+import { dataServices } from '@/domain/services';
 import { toolEffects } from '@/lib/mcp';
 import type { ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -36,7 +36,7 @@ export class UnshareStoryTool extends JsonTool<'unshare_story', typeof SCHEMA> {
   ): Promise<object> {
     const uid = user.id;
     const db = services.openDatabase();
-    if (!(await new ShareRepository(db).unshare(uid, article_id))) {
+    if (!(await dataServices(db).shares.unshare(uid, article_id))) {
       throw new ToolFailureError('That story is not shared.');
     }
     return { removed: true };

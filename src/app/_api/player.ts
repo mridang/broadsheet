@@ -8,8 +8,7 @@
 import { Api, ApiError } from '@/lib/api';
 import { lazyCookieResolver, liveUid } from '@/domain/api/auth';
 import { parsePlayerInput, playerResource } from '@/app/_api/player-resource';
-import { getDatabase } from '@/domain/db/client';
-import { PlayerRepository } from '@/domain/player';
+import { services } from '@/domain/services';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /**
@@ -30,8 +29,7 @@ export function createPlayerItem(
     auth: { authenticate: async (request) => liveUid(request, resolver) },
   })
     .on('GET', {
-      handle: async ({ caller }) =>
-        new PlayerRepository(getDatabase()).get(caller),
+      handle: async ({ caller }) => services().player.get(caller),
       view: playerResource,
     })
     .on('PUT', {
@@ -41,14 +39,14 @@ export function createPlayerItem(
         invalid: 'The player is not valid.',
       },
       handle: async ({ input, caller }) => {
-        await new PlayerRepository(getDatabase()).put(caller, input);
+        await services().player.put(caller, input);
         return input;
       },
       view: playerResource,
     })
     .on('DELETE', {
       handle: async ({ caller }) => {
-        if (!(await new PlayerRepository(getDatabase()).clear(caller))) {
+        if (!(await services().player.clear(caller))) {
           throw ApiError.notFound('player');
         }
       },

@@ -11,7 +11,7 @@ import {
   rfc3339,
 } from '@/domain/api/feed-resource';
 import { isMember } from '@/domain/members';
-import { regexProblem } from '@/domain/rules';
+import { services } from '@/domain/services';
 import type { Classifier, ClassifierInput } from '@/domain/shapes';
 
 /**
@@ -118,7 +118,7 @@ export function parseClassifierInput(
   const regexFine = !badRegex && !badRegexKind;
   const problem =
     regexFine && regex && typeof value === 'string'
-      ? regexProblem(text)
+      ? services().rules.regexProblem(text)
       : undefined;
   const scope = (key: 'feed_id' | 'section_id'): number | undefined => {
     const raw = body[key];

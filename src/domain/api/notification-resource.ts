@@ -8,7 +8,7 @@
 
 import { parseFeedId, rfc3339 } from '@/domain/api/feed-resource';
 import { isMember } from '@/domain/members';
-import { MAX_RULE_LENGTH, regexProblem } from '@/domain/rules';
+import { MAX_RULE_LENGTH } from '@/domain/modules/rules';
 import {
   NOTIFICATION_CHANNELS,
   NOTIFICATION_FILTERS,
@@ -16,6 +16,7 @@ import {
   RULE_KINDS,
   RULE_SCOPES,
 } from '@/domain/modules/notifications';
+import { services } from '@/domain/services';
 import type {
   NotificationRule,
   NotificationRuleInput,
@@ -164,7 +165,9 @@ export function parseNotificationRuleInput(
       ? value
       : undefined;
   const problem =
-    phrase !== undefined && isRegex === true ? regexProblem(phrase) : undefined;
+    phrase !== undefined && isRegex === true
+      ? services().rules.regexProblem(phrase)
+      : undefined;
   const chosenKind = isMember(RULE_KINDS, kind) ? kind : undefined;
   const chosenScope = isMember(RULE_SCOPES, scope) ? scope : undefined;
   const regexFlag = typeof isRegex === 'boolean' ? isRegex : undefined;

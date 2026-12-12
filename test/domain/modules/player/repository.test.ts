@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
-import { EMPTY_PLAYER, PlayerRepository } from '@/domain/player';
-import { APP_MIGRATIONS } from '../helpers/db/migrations';
-import { sqliteD1 } from '../helpers/db/sqlite-d1';
+import { EMPTY_PLAYER, PlayerRepository } from '@/domain/modules/player';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 
 let raw: ReturnType<typeof sqliteD1>['raw'];
 let repo: PlayerRepository;

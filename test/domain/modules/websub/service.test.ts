@@ -1,22 +1,10 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 
+import { dataServices } from '@/domain/data';
 import { createDatabase } from '@/domain/db/client';
-import { dataServices } from '@/domain/services';
-import {
-  callbackUrl,
-  needsSubscription,
-  subscribeToHub,
-  verifyIntent,
-} from '@/domain/websub';
-import { APP_MIGRATIONS } from '../helpers/db/migrations';
-import { sqliteD1 } from '../helpers/db/sqlite-d1';
+import { WebsubRepository, WebsubService } from '@/domain/modules/websub';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import type { Database } from '@/domain/db/client';
 
 const LINKS = { hub: 'https://hub.test/', self: 'https://a.test/f' };
@@ -24,6 +12,9 @@ const NOW = Date.parse('2026-11-01T00:00:00Z');
 
 let db: Database;
 let sourceId: number;
+let websub: WebsubService;
+let asked: Array<{ url: string; init: RequestInit }>;
+let status: number;
 
 const source = async () =>
   (await dataServices(db).sources.sourceById(sourceId))!;
@@ -34,13 +25,18 @@ beforeEach(async () => {
     1,
     'https://a.test/f',
   ))!.source_id;
+  asked = [];
+  status = 202;
+  websub = new WebsubService(new WebsubRepository(db), {
+    siteUrl: 'https://broadsheet.test',
+    fetcher: async (url, init) => {
+      asked.push({ url, init });
+      return new Response(null, { status });
+    },
+  });
 });
 
-afterEach(() => {
-  jest.restoreAllMocks();
-});
-
-describe('needsSubscription', () => {
+describe('WebsubService.needsSubscription', () => {
   const subscribed = {
     websub_hub: LINKS.hub,
     websub_topic: LINKS.self,
@@ -48,11 +44,11 @@ describe('needsSubscription', () => {
   };
 
   it('leaves a feed with no hub alone', () => {
-    expect(needsSubscription(subscribed, {}, NOW)).toBe(false);
+    expect(websub.needsSubscription(subscribed, {}, NOW)).toBe(false);
   });
 
   it('leaves a verified lease with days to run', () => {
-    expect(needsSubscription(subscribed, LINKS, NOW)).toBe(false);
+    expect(websub.needsSubscription(subscribed, LINKS, NOW)).toBe(false);
   });
 
   it.each([
@@ -67,31 +63,30 @@ describe('needsSubscription', () => {
     ],
     ['at another hub', { ...subscribed, websub_hub: 'https://old.test/' }],
   ])('subscribes a source %s', (_, state) => {
-    expect(needsSubscription(state, LINKS, NOW)).toBe(true);
+    expect(websub.needsSubscription(state, LINKS, NOW)).toBe(true);
   });
 });
 
-describe('callbackUrl', () => {
+describe('WebsubService.callbackUrl', () => {
   it('is the webhook of the source, outside /api', () => {
-    expect(new URL(callbackUrl(42)).pathname).toBe('/webhooks/sources/42');
+    expect(new URL(websub.callbackUrl(42)).pathname).toBe(
+      '/webhooks/sources/42',
+    );
   });
 });
 
-describe('subscribeToHub', () => {
+describe('WebsubService.subscribeToHub', () => {
   it('asks the hub for the topic with the callback and a secret it keeps', async () => {
-    const fetch = jest
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 202 }));
-    expect(await subscribeToHub(db, sourceId, LINKS)).toBe(true);
-    const [url, init] = fetch.mock.calls[0]!;
-    const body = init?.body;
+    expect(await websub.subscribeToHub(sourceId, LINKS)).toBe(true);
+    const { url, init } = asked[0]!;
+    const body = init.body;
     const form = body instanceof URLSearchParams ? body : new URLSearchParams();
     const stored = await source();
     expect(url).toBe(LINKS.hub);
     expect(Object.fromEntries(form)).toMatchObject({
       'hub.mode': 'subscribe',
       'hub.topic': LINKS.self,
-      'hub.callback': callbackUrl(sourceId),
+      'hub.callback': websub.callbackUrl(sourceId),
       'hub.secret': stored.websub_secret,
     });
     expect(stored).toMatchObject({
@@ -102,22 +97,17 @@ describe('subscribeToHub', () => {
   });
 
   it('says when the hub refuses', async () => {
-    jest
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 400 }));
-    expect(await subscribeToHub(db, sourceId, LINKS)).toBe(false);
+    status = 400;
+    expect(await websub.subscribeToHub(sourceId, LINKS)).toBe(false);
   });
 });
 
-describe('verifyIntent', () => {
+describe('WebsubService.verifyIntent', () => {
   const ask = async (params: Record<string, string>) =>
-    verifyIntent(db, sourceId, new URLSearchParams(params), NOW);
+    websub.verifyIntent(sourceId, new URLSearchParams(params), NOW);
 
   beforeEach(async () => {
-    jest
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 202 }));
-    await subscribeToHub(db, sourceId, LINKS);
+    await websub.subscribeToHub(sourceId, LINKS);
   });
 
   it('echoes the challenge of a subscription it asked for and keeps the lease', async () => {
@@ -171,8 +161,7 @@ describe('verifyIntent', () => {
 
   it('refuses a source that does not exist', async () => {
     expect(
-      await verifyIntent(
-        db,
+      await websub.verifyIntent(
         999,
         new URLSearchParams({ 'hub.mode': 'subscribe', 'hub.challenge': 'x' }),
       ),

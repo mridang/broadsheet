@@ -9,7 +9,7 @@
  * the lead and features are, and disliked ones leave the paper. A story many
  * sources covered (its cluster's size) weighs more.
  */
-import { regexProblem } from '@/domain/rules';
+import { RulesService } from '@/domain/modules/rules';
 import { foldText, relativeTime, truncate } from '@/domain/intl';
 import type { articles } from '@/domain/db/schema';
 
@@ -201,7 +201,7 @@ function inScope(story: Classifiable, c: Training): boolean {
  */
 function regexMatches(story: Classifiable, c: Training): boolean {
   const text = regexSubject(story, c.kind);
-  if (!text || regexProblem(c.value)) {
+  if (!text || new RulesService().regexProblem(c.value)) {
     return false;
   }
   // eslint-disable-next-line require-unicode-regexp -- user-supplied patterns are validated by regexProblem without the u flag, which rejects escapes that were valid before
