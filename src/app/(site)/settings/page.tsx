@@ -58,7 +58,7 @@ export default async function SettingsPage() {
     await Promise.all([
       outbound.pushSubscriptions(user.id),
       outbound.listWebhooks(user.id),
-      outbound.listFeedTokens(user.id),
+      dataServices(db).tokens.list(user.id),
       repo.subscriptions.listSections(user.id),
       repo.models.feeds.listFeeds(user.id),
       new NotificationRepository(db).feedNotifications(user.id),

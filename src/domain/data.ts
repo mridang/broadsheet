@@ -12,6 +12,7 @@ import {
   PreferencesRepository,
   PreferencesService,
 } from '@/domain/modules/preferences';
+import { TokensRepository, TokensService } from '@/domain/modules/tokens';
 import { SourcesRepository, SourcesService } from '@/domain/modules/sources';
 import {
   SubscriptionsRepository,
@@ -33,6 +34,7 @@ export interface Data {
   readonly identity: IdentityService;
   readonly preferences: PreferencesService;
   readonly sources: SourcesService;
+  readonly tokens: TokensService;
   readonly subscriptions: SubscriptionsService;
   readonly articles: ArticlesService;
   readonly reading: ReadingService;
@@ -57,6 +59,7 @@ export function dataServices(db: Database): Data {
     identity: new IdentityService(new IdentityRepository(db)),
     preferences: new PreferencesService(new PreferencesRepository(db)),
     sources: new SourcesService(new SourcesRepository(db)),
+    tokens: new TokensService(new TokensRepository(db)),
     subscriptions: new SubscriptionsService(new SubscriptionsRepository(db)),
     articles: new ArticlesService(new ArticlesRepository(db)),
     reading: new ReadingService(new ReadingRepository(db)),

@@ -11,7 +11,6 @@ import { and, desc, eq, inArray, or } from 'drizzle-orm';
 
 import {
   articles,
-  feedTokens,
   pushSubscriptions,
   sections,
   subscriptionSections,
@@ -56,46 +55,6 @@ export interface Webhook {
   readonly created_at: string | null;
 }
 
-/** What a feed token shows. */
-export const FEED_SCOPES = [
-  'saves',
-  'section',
-  'edition',
-  'search',
-  'highlights',
-] as const;
-
-/** One kind of feed. */
-export type FeedScope = (typeof FEED_SCOPES)[number];
-
-/**
- * Which stories a section or edition feed keeps: all of them, the ones not
- * disliked (NewsBlur's unread), or only the liked ones (its focus).
- */
-export const FEED_FILTERS = ['all', 'unread', 'focus'] as const;
-
-/** One story filter. */
-export type FeedFilter = (typeof FEED_FILTERS)[number];
-
-/** A token a feed reader fetches `/feed.xml` with (its hash only). */
-export type FeedToken = Omit<
-  typeof feedTokens.$inferSelect,
-  'scope' | 'filter'
-> & {
-  readonly scope: FeedScope;
-  readonly filter: FeedFilter;
-};
-
-/** What a new feed token shows. */
-export interface FeedTokenInput {
-  readonly scope: FeedScope;
-  readonly tag?: string;
-  readonly section_id?: number;
-  /** The saved search a `search` feed follows. */
-  readonly search_id?: number;
-  readonly filter?: FeedFilter;
-}
-
 /** The events stored for a hook, keeping only the ones we know. */
 function eventsOf(stored: string): WebhookEvent[] {
   try {
@@ -113,15 +72,6 @@ function eventsOf(stored: string): WebhookEvent[] {
 /** A stored hook row as a {@link Webhook}. */
 function webhookOf(row: typeof webhooks.$inferSelect): Webhook {
   return { ...row, events: eventsOf(row.events) };
-}
-
-/** A stored token row as a {@link FeedToken}. */
-function tokenOf(row: typeof feedTokens.$inferSelect): FeedToken {
-  return {
-    ...row,
-    scope: isMember(FEED_SCOPES, row.scope) ? row.scope : 'saves',
-    filter: isMember(FEED_FILTERS, row.filter) ? row.filter : 'all',
-  };
 }
 
 /** The most stories one feed or one edition lists. */
@@ -226,56 +176,6 @@ export class OutboundRepository {
   async webhooksFor(userId: number, event: WebhookEvent): Promise<Webhook[]> {
     const hooks = await this.listWebhooks(userId);
     return hooks.filter((h) => h.events.includes(event));
-  }
-
-  /** Keep a feed token by its hash. */
-  async addFeedToken(
-    userId: number,
-    tokenHash: string,
-    input: FeedTokenInput,
-  ): Promise<FeedToken> {
-    const [row] = await this.#db
-      .insert(feedTokens)
-      .values({
-        user_id: userId,
-        token_hash: tokenHash,
-        scope: input.scope,
-        tag: input.tag ?? null,
-        section_id: input.section_id ?? null,
-        search_id: input.search_id ?? null,
-        filter: input.filter ?? 'all',
-      })
-      .returning();
-    return tokenOf(row!);
-  }
-
-  /** Revoke one of the person's feed tokens. True when they had it. */
-  async removeFeedToken(userId: number, id: number): Promise<boolean> {
-    const removed = await this.#db
-      .delete(feedTokens)
-      .where(and(eq(feedTokens.id, id), eq(feedTokens.user_id, userId)))
-      .returning({ id: feedTokens.id });
-    return removed.length > 0;
-  }
-
-  /** The person's feed tokens, newest first. */
-  async listFeedTokens(userId: number): Promise<FeedToken[]> {
-    const rows = await this.#db
-      .select()
-      .from(feedTokens)
-      .where(eq(feedTokens.user_id, userId))
-      .orderBy(desc(feedTokens.id));
-    return rows.map((row) => tokenOf(row));
-  }
-
-  /** The token with this hash, or undefined. */
-  async feedTokenByHash(tokenHash: string): Promise<FeedToken | undefined> {
-    const [row] = await this.#db
-      .select()
-      .from(feedTokens)
-      .where(eq(feedTokens.token_hash, tokenHash))
-      .limit(1);
-    return row ? tokenOf(row) : undefined;
   }
 
   /**

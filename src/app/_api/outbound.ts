@@ -219,7 +219,7 @@ export function createTokensCollection(
         ]);
       }
       const token = randomToken();
-      const row = await new OutboundRepository(db).addFeedToken(
+      const row = await dataServices(db).tokens.add(
         caller,
         await sha256Hex(token),
         input,
@@ -242,7 +242,8 @@ export const createTokenItem = (
 ) =>
   removal(
     'token',
-    async (repo, uid, id) => repo.removeFeedToken(uid, id),
+    async (_repo, uid, id) =>
+      dataServices(getDatabase()).tokens.remove(uid, id),
     resolver,
   );
 
