@@ -1,20 +1,15 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
+import { createFeedRefreshes } from '@/app/_api/feeds';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
 } from '../../../../helpers/db/sqlite-d1';
+import { recordingScraper } from '../../../../helpers/feed-scraper';
 import {
   SESSION_SECRET,
   tokenFor,
@@ -28,23 +23,16 @@ const addFeed = async (d: Database, u: number, url: string, t?: string) =>
 
 /** What each refresh does, by feed address. */
 const outcome = new Map<string, 'ok' | 'empty' | 'throws'>();
-const refreshSource = jest.fn(
-  async (_db: unknown, _env: unknown, source: { url: string }) => {
+const scraper = recordingScraper({
+  refresh: async (_db, source) => {
     const how = outcome.get(source.url) ?? 'ok';
     if (how === 'throws') {
       throw new Error('boom');
     }
     return { ok: how === 'ok', n: 0 };
   },
-);
-// eslint-disable-next-line tslop/no-module-mocking -- the route imports the scraper directly, so the test replaces that module; injecting it would change the route's public API
-jest.unstable_mockModule('@/domain/scraping/index', () => ({
-  refreshSource,
-  discoverFeed: async (url: string) => url,
-  todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-const { POST } = await import('@/app/api/feeds/refreshes/route');
+});
+const { POST } = createFeedRefreshes(undefined, scraper).handlers();
 
 let restore: () => void;
 /** The Cookie header the browser sends; empty for a signed-out caller. */
@@ -63,7 +51,7 @@ async function cookieFor(uid: number): Promise<Record<string, string>> {
 
 beforeEach(async () => {
   outcome.clear();
-  refreshSource.mockClear();
+  scraper.clear();
   const made = sqliteD1(...APP_MIGRATIONS);
   restore = installCloudflareContext(made.d1, { SESSION_SECRET });
   made.raw
@@ -94,8 +82,8 @@ describe('POST /api/feeds/refreshes', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ feeds: 2, refreshed: 2, failed: 0 });
     expect(
-      refreshSource.mock.calls
-        .map((c) => c[2].url)
+      scraper.refreshed
+        .map((source) => source.url)
         .toSorted((a, b) => collator.compare(a, b)),
     ).toEqual(['https://a.test/1', 'https://a.test/2']);
   });
@@ -113,6 +101,6 @@ describe('POST /api/feeds/refreshes', () => {
     const res = await refresh();
     expect(res.status).toBe(401);
     expect(res.headers.get('content-type')).toBe('application/problem+json');
-    expect(refreshSource).not.toHaveBeenCalled();
+    expect(scraper.refreshed).toHaveLength(0);
   });
 });

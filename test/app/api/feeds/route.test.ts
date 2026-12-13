@@ -1,15 +1,10 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { z } from 'zod';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
+import { createFeedsCollection } from '@/app/_api/feeds';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { recordingScraper } from '../../../helpers/feed-scraper';
 import {
   installCloudflareContext,
   settleBackground,
@@ -21,19 +16,10 @@ import type { DatabaseSync } from 'node:sqlite';
 // Identity is resolved from the signed session cookie on the request; the
 // resolver has its own tests (test/domain/api/auth). Here we sign a real
 // cookie for the caller so the feed endpoints run as that person.
-const refreshSource = jest.fn<(...args: unknown[]) => Promise<object>>(
-  async () => ({ ok: true, n: 0 }),
-);
 /** What feed discovery finds for an address; the address itself by default. */
 let discovered: (url: string) => string | undefined = (url) => url;
-// eslint-disable-next-line tslop/no-module-mocking -- the route imports the scraper directly, so the test replaces that module; injecting it would change the route's public API
-jest.unstable_mockModule('@/domain/scraping/index', () => ({
-  refreshSource,
-  discoverFeed: async (url: string) => discovered(url),
-  todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-const { GET, POST } = await import('@/app/api/feeds/route');
+const scraper = recordingScraper({ discover: (url) => discovered(url) });
+const { GET, POST } = createFeedsCollection(undefined, scraper).handlers();
 
 let raw: DatabaseSync;
 let restore: () => void;
@@ -52,7 +38,7 @@ async function cookieFor(uid: number): Promise<Record<string, string>> {
 }
 
 beforeEach(async () => {
-  refreshSource.mockClear();
+  scraper.clear();
   discovered = (url) => url;
   const made = sqliteD1(...APP_MIGRATIONS);
   raw = made.raw;
@@ -112,12 +98,12 @@ describe('POST /api/feeds', () => {
     const res = await follow('https://a.test/feed.xml');
     await settleBackground();
     expect(res.status).toBe(201);
-    expect(refreshSource).toHaveBeenCalledTimes(1);
+    expect(scraper.refreshed).toHaveLength(1);
   });
 
   it('answers 200 with the same feed when they already follow it, adding nothing', async () => {
     const first = await body(await follow('https://a.test/feed.xml'));
-    refreshSource.mockClear();
+    scraper.clear();
     const again = await follow('https://a.test/feed.xml');
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual(first);
@@ -125,7 +111,7 @@ describe('POST /api/feeds', () => {
       `https://app.test/api/feeds/${first.id}`,
     );
     expect(stored(7)).toHaveLength(1);
-    expect(refreshSource).not.toHaveBeenCalled();
+    expect(scraper.refreshed).toHaveLength(0);
   });
 
   it('follows the feed a page declares instead of the page', async () => {

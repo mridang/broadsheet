@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import {
-  BriefingRun,
-  FeedImportRun,
+  briefingRun,
+  feedImportRun,
   calls,
   faults,
   resetDouble,
@@ -11,6 +11,7 @@ import {
   step,
   tick,
 } from '../helpers/worker-extras';
+import { standIn } from '../helpers/workflow-double';
 import { fixtureContext, fixtureEnv } from './fixtures';
 import type { DueBriefing } from '@/domain/workflows/list-due-briefings';
 
@@ -220,14 +221,13 @@ describe('FeedImportRun', () => {
       url: `https://f.test/${index}`,
     }));
   const importRun = async (n: number) =>
-    FeedImportRun.prototype.run.call(
-      { env: { DB: {} } },
-      {
+    feedImportRun.run(
+      standIn({
         payload: { id: 'imp', user: 7, feeds: feeds(n) },
         timestamp: new Date('2026-11-01T06:00:00Z'),
         instanceId: 'imp',
         workflowName: 'feed-import',
-      },
+      }),
       step,
     );
 
@@ -275,14 +275,13 @@ describe('FeedImportRun', () => {
 
 describe('BriefingRun', () => {
   const brief = async (due: DueBriefing[]) =>
-    BriefingRun.prototype.run.call(
-      { env: { DB: {} } },
-      {
+    briefingRun.run(
+      standIn({
         payload: { due, at: '2026-11-01T08:30:00Z' },
         timestamp: new Date('2026-11-01T08:30:00Z'),
         instanceId: 'brief',
         workflowName: 'briefings',
-      },
+      }),
       step,
     );
 

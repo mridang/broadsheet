@@ -6,8 +6,8 @@
  * the signed-in person: the caller's id is resolved from the request through a
  * {@link CurrentUserResolver} (`liveUid`), and a request from another site or
  * with no live session is refused before any handler runs. Each API is a
- * factory defaulting to the production {@link requestCookieResolver}, so a test
- * can inject a fake resolver.
+ * factory defaulting to the production {@link requestCookieResolver} and the
+ * production {@link FeedScraper}, so a test can inject fakes for either.
  */
 
 import {
@@ -45,6 +45,19 @@ import type {
 } from '@/domain/modules/subscriptions';
 import type { Section } from '@/domain/modules/headings';
 import type { CurrentUserResolver } from '@/domain/api/auth';
+
+/**
+ * The scraper calls the feed API makes: discovering the feed at an address, and
+ * fetching a feed's source. A factory takes a fake of it, so a test runs the
+ * handlers without the network.
+ */
+export interface FeedScraper {
+  readonly discoverFeed: typeof discoverFeed;
+  readonly refreshSource: typeof refreshSource;
+}
+
+/** The scraper the feed API runs in production. */
+export const feedScraper: FeedScraper = { discoverFeed, refreshSource };
 
 /** The public origin a request's absolute links are built on. */
 const origin = (request: Request) => appOrigins.of(request);
@@ -111,6 +124,7 @@ function personal(resolver: CurrentUserResolver) {
  */
 export function createFeedsCollection(
   resolver: CurrentUserResolver = lazyCookieResolver(),
+  scraper: FeedScraper = feedScraper,
 ) {
   return new Api<number>({ auth: personal(resolver), origin })
     .on('GET', {
@@ -150,7 +164,7 @@ export function createFeedsCollection(
         if (typed) {
           return { feed: typed, created: false };
         }
-        const found = await discoverFeed(url);
+        const found = await scraper.discoverFeed(url);
         if (!found) {
           throw ApiError.badRequest('The feed could not be added.', [
             'url: no feed was found at this address.',
@@ -165,9 +179,9 @@ export function createFeedsCollection(
           throw ApiError.badRequest('The feed could not be added.');
         }
         runtime.runInBackground(
-          refreshSource(db, runtime.env(), sourceOf(feed)).catch(
-            () => undefined,
-          ),
+          scraper
+            .refreshSource(db, runtime.env(), sourceOf(feed))
+            .catch(() => undefined),
         );
         return { feed, created: true };
       },
@@ -211,6 +225,7 @@ function checkChanges(
  */
 export function createFeedItem(
   resolver: CurrentUserResolver = lazyCookieResolver(),
+  scraper: FeedScraper = feedScraper,
 ) {
   return new Api<number>({ auth: personal(resolver), origin })
     .on('PATCH', {
@@ -243,7 +258,7 @@ export function createFeedItem(
         const address =
           requested.url === current.url
             ? requested.url
-            : await discoverFeed(requested.url);
+            : await scraper.discoverFeed(requested.url);
         if (!address) {
           throw ApiError.badRequest('The change is not valid.', [
             'url: no feed was found at this address.',
@@ -268,11 +283,9 @@ export function createFeedItem(
         const updated = await repo.models.feeds.updateFeed(caller, id, changes);
         if (updated) {
           runtime.runInBackground(
-            refreshSource(
-              getDatabase(),
-              runtime.env(),
-              sourceOf(updated),
-            ).catch(() => undefined),
+            scraper
+              .refreshSource(getDatabase(), runtime.env(), sourceOf(updated))
+              .catch(() => undefined),
           );
         }
         return updated;
@@ -339,6 +352,7 @@ function sourceOf(feed: Pick<Feed, 'source_id' | 'url'>) {
  */
 export function createFeedRefreshes(
   resolver: CurrentUserResolver = lazyCookieResolver(),
+  scraper: FeedScraper = feedScraper,
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     handle: async ({ caller }) => {
@@ -347,7 +361,8 @@ export function createFeedRefreshes(
       const feeds = await dataServices(db).models.feeds.listFeeds(caller);
       const outcomes = await Promise.all(
         feeds.map(async (feed) =>
-          refreshSource(db, env, sourceOf(feed))
+          scraper
+            .refreshSource(db, env, sourceOf(feed))
             .then((result) => result.ok)
             .catch(() => false),
         ),
@@ -551,6 +566,7 @@ const importPath = (id: string): string => `/api/feeds/imports/${id}`;
  */
 export function createFeedImports(
   resolver: CurrentUserResolver = lazyCookieResolver(),
+  scraper: FeedScraper = feedScraper,
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     handle: async ({ request, caller }): Promise<Response | ImportSummary> => {
@@ -581,7 +597,7 @@ export function createFeedImports(
       // eslint-disable-next-line functional/no-loop-statements -- each feed starts its own background refresh in turn; nothing is collected
       for (const feed of summary.feeds.slice(0, FIRST_FETCHES)) {
         runtime.runInBackground(
-          refreshSource(db, env, sourceOf(feed)).catch(() => undefined),
+          scraper.refreshSource(db, env, sourceOf(feed)).catch(() => undefined),
         );
       }
       return summary;
@@ -633,6 +649,7 @@ export const feedImports = createFeedImports();
  */
 export function createFeedRetries(
   resolver: CurrentUserResolver = lazyCookieResolver(),
+  scraper: FeedScraper = feedScraper,
 ) {
   return new Api<number>({ auth: personal(resolver), origin }).on('POST', {
     handle: async ({
@@ -649,7 +666,7 @@ export function createFeedRetries(
         return undefined;
       }
       await repo.sources.clearFailures(feed.source_id);
-      const outcome = await refreshSource(
+      const outcome = await scraper.refreshSource(
         getDatabase(),
         runtime.env(),
         sourceOf(feed),

@@ -1,21 +1,16 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
+import { createFeedItem } from '@/app/_api/feeds';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   settleBackground,
   sqliteD1,
 } from '../../../../helpers/db/sqlite-d1';
+import { recordingScraper } from '../../../../helpers/feed-scraper';
 import {
   SESSION_SECRET,
   tokenFor,
@@ -28,19 +23,10 @@ const addFeed = async (d: Database, u: number, url: string, t?: string) =>
 const listFeeds = async (d: Database, u: number) =>
   dataServices(d).models.feeds.listFeeds(u);
 
-const refreshSource = jest.fn<(...args: unknown[]) => Promise<object>>(
-  async () => ({ ok: true, n: 0 }),
-);
 /** What the page at an address declares as its feed; undefined for none. */
 let declared: (url: string) => string | undefined = (url) => url;
-// eslint-disable-next-line tslop/no-module-mocking -- the route imports the scraper directly, so the test replaces that module; injecting it would change the route's public API
-jest.unstable_mockModule('@/domain/scraping/index', () => ({
-  refreshSource,
-  discoverFeed: async (url: string) => declared(url),
-  todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-const { PATCH, DELETE } = await import('@/app/api/feeds/[id]/route');
+const scraper = recordingScraper({ discover: (url) => declared(url) });
+const { PATCH, DELETE } = createFeedItem(undefined, scraper).handlers();
 
 let restore: () => void;
 let db: Database;
@@ -298,7 +284,7 @@ describe('PATCH /api/feeds/:id with a new address', () => {
   });
 
   it('follows the new address in its place and fetches it', async () => {
-    refreshSource.mockClear();
+    scraper.clear();
     const res = await patch(
       mine,
       JSON.stringify({ url: 'https://new.test/f' }),
@@ -309,7 +295,7 @@ describe('PATCH /api/feeds/:id with a new address', () => {
       url: 'https://new.test/f',
     });
     await settleBackground();
-    expect(refreshSource).toHaveBeenCalledTimes(1);
+    expect(scraper.refreshed).toHaveLength(1);
     const feeds = await listFeeds(db, 7);
     expect(feeds.map((f) => f.url)).toEqual(['https://new.test/f']);
   });
@@ -327,7 +313,7 @@ describe('PATCH /api/feeds/:id with a new address', () => {
   });
 
   it('changes nothing else, and does not refetch, when the address is the same', async () => {
-    refreshSource.mockClear();
+    scraper.clear();
     const res = await patch(
       mine,
       JSON.stringify({ url: 'https://a.test/feed.xml', title: 'Kept' }),
@@ -335,7 +321,7 @@ describe('PATCH /api/feeds/:id with a new address', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ title: 'Kept' });
     await settleBackground();
-    expect(refreshSource).not.toHaveBeenCalled();
+    expect(scraper.refreshed).toHaveLength(0);
   });
 
   it('answers 400 for an address that is not http(s)', async () => {
