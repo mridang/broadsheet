@@ -77,8 +77,9 @@
     "cypress": "^16.2.0",
     "eslint": "^9.39.5",
     "eslint-plugin-drizzle": "^0.2.3",
-    "jest": "^30.0.3",
+    "jest": "^30.5.2",
     "jest-junit": "^17.0.0",
+    "jest-util": "^30.5.1",
     "knip": "^6.17.1",
     "package-directory": "^8.2.0",
     "prettier": "^3.9.10",
@@ -120,7 +121,7 @@
     },
     "terser": "5.51.4",
     "test-exclude": {
-      "glob": "^7.2.3"
+      "glob": "^14.0.4"
     },
     "unified-engine": {
       "glob": "^14.0.4"
