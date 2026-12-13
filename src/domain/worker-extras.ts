@@ -38,9 +38,49 @@ import type {
 import type { WorkflowEvent, WorkflowStep } from 'cloudflare:workers';
 import type { OpmlFeed } from '@/domain/api/opml';
 
+/** The collaborators this adapter reaches for, which a test replaces. */
+export interface WorkerDependencies {
+  readonly createDatabase: typeof createDatabase;
+  readonly dataServices: typeof dataServices;
+  readonly scrapeSource: typeof scrapeSource;
+  readonly refreshSource: typeof refreshSource;
+  readonly backfillRecent: typeof backfillRecent;
+  readonly purgeAuthData: typeof purgeAuthData;
+  readonly fetchFailed: string;
+  readonly importChunk: number;
+}
+
+/** The production collaborators, which the Worker runs with. */
+export const workerDependencies: WorkerDependencies = {
+  createDatabase,
+  dataServices,
+  scrapeSource,
+  refreshSource,
+  backfillRecent,
+  purgeAuthData,
+  fetchFailed: FETCH_FAILED,
+  importChunk: IMPORT_CHUNK,
+};
+
 /** What a daily run is asked to do: with `fetchOnly`, just the sources that are due. */
 interface ScrapeParams {
   readonly fetchOnly?: boolean;
+}
+
+/** A Workflow built with the collaborators it is given, the production ones by default. */
+abstract class InjectedWorkflow<Payload = unknown> extends WorkflowEntrypoint<
+  CloudflareEnv,
+  Payload
+> {
+  readonly deps: WorkerDependencies;
+  constructor(
+    ctx: ExecutionContext,
+    env: CloudflareEnv,
+    deps: WorkerDependencies = workerDependencies,
+  ) {
+    super(ctx, env);
+    this.deps = deps;
+  }
 }
 
 /**
@@ -48,26 +88,25 @@ interface ScrapeParams {
  * each source fetched as its own retried step. The edition is the day the run
  * was started, so a step replayed after midnight still writes the same day.
  */
-export class DailyScrape extends WorkflowEntrypoint<
-  CloudflareEnv,
-  ScrapeParams | undefined
-> {
+export class DailyScrape extends InjectedWorkflow<ScrapeParams | undefined> {
   override async run(
     event: Readonly<WorkflowEvent<ScrapeParams | undefined>>,
     step: WorkflowStep,
   ): Promise<SourceTotals> {
-    const db = createDatabase(this.env.DB);
+    const { deps, env } = this;
+    const db = deps.createDatabase(env.DB);
     const edition = event.timestamp.toISOString().slice(0, 10);
     const scraper: SourceScraper = {
-      fallbackError: FETCH_FAILED,
-      scrape: async (source, day) => scrapeSource(db, this.env, source, day),
+      fallbackError: deps.fetchFailed,
+      scrape: async (source, day) => deps.scrapeSource(db, env, source, day),
       backfill: async (days) => {
-        await backfillRecent(db, this.env, days);
+        await deps.backfillRecent(db, env, days);
       },
     };
-    return dataServices(db, this.env).scrapeDaily.run(
+    const services = deps.dataServices(db, env);
+    return services.scrapeDaily.run(
       step,
-      this.env,
+      env,
       scraper,
       edition,
       Boolean(event.payload?.fetchOnly),
@@ -79,15 +118,17 @@ export class DailyScrape extends WorkflowEntrypoint<
  * Writing the briefings that came due, as a Workflow: each as its own retried
  * step, handled by {@link WriteDueBriefings} in the workflows.
  */
-export class BriefingRun extends WorkflowEntrypoint<CloudflareEnv> {
+export class BriefingRun extends InjectedWorkflow {
   override async run(
     event: Readonly<WorkflowEvent<{ due: DueBriefing[]; at: string }>>,
     step: WorkflowStep,
   ): Promise<{ due: number; written: number }> {
-    const db = createDatabase(this.env.DB);
-    return dataServices(db, this.env).writeDueBriefings.run(
+    const { deps, env } = this;
+    const db = deps.createDatabase(env.DB);
+    const services = deps.dataServices(db, env);
+    return services.writeDueBriefings.run(
       step,
-      this.env,
+      env,
       event.payload.due,
       new Date(event.payload.at),
     );
@@ -107,38 +148,34 @@ export interface ImportParams {
  * import's progress is kept in the feed import table, which is what a person
  * polling the import reads.
  */
-export class FeedImportRun extends WorkflowEntrypoint<
-  CloudflareEnv,
-  ImportParams
-> {
+export class FeedImportRun extends InjectedWorkflow<ImportParams> {
   override async run(
     event: Readonly<WorkflowEvent<ImportParams>>,
     step: WorkflowStep,
   ): Promise<{ added: number }> {
     const { id, user, feeds } = event.payload;
-    const db = createDatabase(this.env.DB);
+    const { deps, env } = this;
+    const db = deps.createDatabase(env.DB);
     const refresh = {
       refresh: async (source: { readonly id: number; readonly url: string }) =>
-        refreshSource(db, this.env, source),
+        deps.refreshSource(db, env, source),
     };
     return new RunFeedImport(
-      dataServices(db, this.env).imports,
+      deps.dataServices(db, env).imports,
       refresh,
-      IMPORT_CHUNK,
+      deps.importChunk,
     ).run(step, id, user, feeds);
   }
 }
 
-/**
- * The handlers this app adds to the Worker, besides `fetch`. `scheduled` runs
- * every five minutes: it starts a {@link DailyScrape} run, starts the briefings
- * that came due, and deletes what no longer serves anyone.
- */
-const extraHandlers: Partial<ExportedHandler<CloudflareEnv>> = {
-  async scheduled(event, env) {
+/** The cron handler: starts a {@link DailyScrape} run, the due briefings and the purge. */
+export function scheduledWith(
+  deps: WorkerDependencies,
+): NonNullable<ExportedHandler<CloudflareEnv>['scheduled']> {
+  return async (event, env) => {
     const at = new Date(event.scheduledTime);
-    const db = createDatabase(env.DB);
-    const services = dataServices(db, env);
+    const db = deps.createDatabase(env.DB);
+    const services = deps.dataServices(db, env);
     try {
       const fetchOnly = !services.cadence.isDailyRun(event.scheduledTime);
       const run = await env.DAILY_SCRAPE.create({ params: { fetchOnly } });
@@ -149,10 +186,15 @@ const extraHandlers: Partial<ExportedHandler<CloudflareEnv>> = {
     await services.startBriefings.run(env, at);
     await new PurgeExpired(
       services.cadence,
-      { purge: async (now) => purgeAuthData(db, now) },
+      { purge: async (now) => deps.purgeAuthData(db, now) },
       services.imports,
     ).run(at);
-  },
+  };
+}
+
+/** The handlers this app adds to the Worker, besides `fetch`. */
+const extraHandlers: Partial<ExportedHandler<CloudflareEnv>> = {
+  scheduled: scheduledWith(workerDependencies),
 };
 
 export default extraHandlers;

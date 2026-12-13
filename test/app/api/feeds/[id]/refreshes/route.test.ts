@@ -1,44 +1,31 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDatabase } from '@/domain/db/client';
 import { dataServices } from '@/domain/services';
 import { SESSION_COOKIE } from '@/domain/auth/app';
+import { createFeedRetries } from '@/app/_api/feeds';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
 } from '../../../../../helpers/db/sqlite-d1';
+import { recordingScraper } from '../../../../../helpers/feed-scraper';
 import {
   SESSION_SECRET,
   tokenFor,
 } from '../../../../../domain/auth/auth-test-kit';
 import type { Data } from '@/domain/services';
-import type { Database } from '@/domain/db/client';
 
 /** What the next refresh does: the source it is for, and how it went. */
 let works = true;
-const refreshSource = jest.fn(
-  async (db: Database, _env: unknown, source: { id: number }) => {
+const scraper = recordingScraper({
+  refresh: async (db, source) => {
     const repo = dataServices(db);
     await repo.sources.recordFetch(source.id, works ? undefined : 'HTTP 404');
     return { ok: works, n: 0 };
   },
-);
-// eslint-disable-next-line tslop/no-module-mocking -- the route imports the scraper directly, so the test replaces that module; injecting it would change the route's public API
-jest.unstable_mockModule('@/domain/scraping/index', () => ({
-  refreshSource,
-  discoverFeed: async (url: string) => url,
-  todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-const { POST } = await import('@/app/api/feeds/[id]/refreshes/route');
+});
+const { POST } = createFeedRetries(undefined, scraper).handlers();
 
 let restore: () => void;
 let repo: Data;
@@ -52,7 +39,7 @@ let auth: CallerCookie;
 
 beforeEach(async () => {
   works = true;
-  refreshSource.mockClear();
+  scraper.clear();
   const made = sqliteD1(...APP_MIGRATIONS);
   restore = installCloudflareContext(made.d1, { SESSION_SECRET });
   made.raw
@@ -90,7 +77,7 @@ describe('POST /api/feeds/:id/refreshes', () => {
     const res = await retry(mine);
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ fail_count: 0 });
-    expect(refreshSource).toHaveBeenCalledTimes(1);
+    expect(scraper.refreshed).toHaveLength(1);
   });
 
   it('answers 502 as a problem when it fails again, with the reason', async () => {
@@ -116,7 +103,7 @@ describe('POST /api/feeds/:id/refreshes', () => {
       const res = await retry(id, headers);
       expect(res.status).toBe(404);
     }
-    expect(refreshSource).not.toHaveBeenCalled();
+    expect(scraper.refreshed).toHaveLength(0);
     const stats = await repo.models.feeds.feedStatistics(7, mine);
     expect(stats?.fail_count).toBe(4);
   });

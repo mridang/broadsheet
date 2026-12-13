@@ -1,4 +1,3 @@
-import { jest } from '@jest/globals';
 import { CadenceService } from '@/domain/modules/cadence';
 import { FetchSources } from '@/domain/workflows/fetch-sources';
 import { LayOutIssues } from '@/domain/workflows/lay-out-issues';
@@ -7,7 +6,15 @@ import { NotifyReaders } from '@/domain/workflows/notify-readers';
 import { RunDailyScrape } from '@/domain/workflows/run-daily-scrape';
 import { StartBriefings } from '@/domain/workflows/start-briefings';
 import { WriteDueBriefings } from '@/domain/workflows/write-due-briefings';
+import {
+  BriefingRun,
+  DailyScrape,
+  FeedImportRun,
+  scheduledWith,
+} from '@/domain/worker-extras';
 import { standIn, stepRunner } from './workflow-double';
+import type { WorkerDependencies } from '@/domain/worker-extras';
+import type { Database } from '@/domain/db/client';
 import type { Data } from '@/domain/data';
 
 export const calls: string[] = [];
@@ -52,13 +59,16 @@ const wired = (s: Data) => ({
   ),
 });
 
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/db/client is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/db/client', () => ({
-  createDatabase: () => 'db',
-}));
+let purgeFails = false;
 
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/services is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/services', () => ({
+/** Makes the purge of the auth data fail, or succeed again. */
+export function setPurgeFails(value: boolean): void {
+  purgeFails = value;
+}
+
+/** The collaborators of the adapter, as fakes that record each call in `calls`. */
+export const fakeDeps: WorkerDependencies = {
+  createDatabase: () => standIn<Database>('db'),
   dataServices: () =>
     wired(
       standIn<Data>({
@@ -185,17 +195,7 @@ jest.unstable_mockModule('@/domain/services', () => ({
         },
       }),
     ),
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/scraping/index is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/scraping/index', () => ({
-  FETCH_FAILED: 'The feed could not be fetched.',
-  scrapeSource: async (
-    _db: unknown,
-    _env: unknown,
-    source: { id: number },
-    edition: string,
-  ) => {
+  scrapeSource: async (_db, _env, source, edition) => {
     calls.push(`scrape:${source.id}:${edition}`);
     if (faults.failing.has(source.id)) {
       throw new Error('feed down');
@@ -205,47 +205,34 @@ jest.unstable_mockModule('@/domain/scraping/index', () => ({
     }
     return { articles: 5 };
   },
-  refreshSource: async (
-    _db: unknown,
-    _env: unknown,
-    source: { id: number },
-  ) => {
+  refreshSource: async (_db, _env, source) => {
     calls.push(`refresh:${source.id}`);
     if (faults.failing.has(source.id)) {
       throw new Error('feed down');
     }
     return { ok: true, n: 1 };
   },
-  backfillRecent: async (_db: unknown, _env: unknown, days: number) => {
+  backfillRecent: async (_db, _env, days) => {
     calls.push(`backfillRecent:${days}`);
+    return { filled: 0 };
   },
-  todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-let purgeFails = false;
-
-/** Makes the mocked purge of the auth data fail, or succeed again. */
-export function setPurgeFails(value: boolean): void {
-  purgeFails = value;
-}
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/modules/imports is imported directly by the code under test for its chunk size, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/modules/imports', () => ({
-  IMPORT_CHUNK: 2,
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/auth/purge is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/auth/purge', () => ({
-  purgeAuthData: async (_db: unknown, now: number) => {
+  purgeAuthData: async (_db, now) => {
     calls.push(`purgeAuth:${now}`);
     if (purgeFails) {
       throw new Error('database down');
     }
   },
-}));
+  fetchFailed: 'The feed could not be fetched.',
+  importChunk: 2,
+};
 
-const workerExtras = await import('@/domain/worker-extras');
-export const { BriefingRun, DailyScrape, FeedImportRun } = workerExtras;
+const ctx = standIn<ExecutionContext>({});
+const env = standIn<CloudflareEnv>({ DB: {} });
+/** The Workflow classes, built with the fakes as the Worker builds them with the production ones. */
+export const dailyScrape = new DailyScrape(ctx, env, fakeDeps);
+export const briefingRun = new BriefingRun(ctx, env, fakeDeps);
+export const feedImportRun = new FeedImportRun(ctx, env, fakeDeps);
+
 /** The cron trigger that fires at `time`, every five minutes. */
 export const tick = (time: string): ScheduledController => ({
   cron: '*/5 * * * *',
@@ -253,29 +240,23 @@ export const tick = (time: string): ScheduledController => ({
   noRetry: () => undefined,
 });
 
-/** The cron handler, which the Worker always has. */
-const { scheduled: cronHandler } = workerExtras.default;
-if (!cronHandler) {
-  throw new TypeError('the Worker has no scheduled handler');
-}
-
 /** A step runner like the Workflows one: names each step and runs it once. */
 export const step = stepRunner(calls);
 
 /** Run the Workflow as if started on 1 November 2026. */
 export const run = async (payload: { fetchOnly?: boolean } = {}) =>
-  DailyScrape.prototype.run.call(
-    { env: { DB: {} } },
-    {
+  dailyScrape.run(
+    standIn({
       payload,
       timestamp: new Date('2026-11-01T06:00:00Z'),
       instanceId: 'run',
       workflowName: 'daily-scrape',
-    },
+    }),
     step,
   );
 
-export const scheduled = cronHandler;
+/** The cron handler over the fakes. */
+export const scheduled = scheduledWith(fakeDeps);
 
 /** Clears every fake and failure, so each test starts as the first did. */
 export function resetDouble(): void {

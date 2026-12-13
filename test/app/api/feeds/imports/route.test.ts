@@ -8,6 +8,7 @@ import {
 } from '@jest/globals';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
+import { createFeedImports } from '@/app/_api/feeds';
 import { dataServices } from '@/domain/services';
 import { createDatabase } from '@/domain/db/client';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
@@ -16,6 +17,7 @@ import {
   settleBackground,
   sqliteD1,
 } from '../../../../helpers/db/sqlite-d1';
+import { recordingScraper } from '../../../../helpers/feed-scraper';
 import {
   SESSION_SECRET,
   tokenFor,
@@ -24,17 +26,8 @@ import type { Data } from '@/domain/services';
 
 const POST_API_FEEDS_IMPORTS_PATTERN = /^topic_ids:/u;
 
-const refreshSource = jest.fn<(...args: unknown[]) => Promise<object>>(
-  async () => ({ ok: true, n: 0 }),
-);
-// eslint-disable-next-line tslop/no-module-mocking -- the route imports the scraper directly, so the test replaces that module; injecting it would change the route's public API
-jest.unstable_mockModule('@/domain/scraping/index', () => ({
-  refreshSource,
-  discoverFeed: async (url: string) => url,
-  todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-const route = await import('@/app/api/feeds/imports/route');
+const scraper = recordingScraper();
+const route = createFeedImports(undefined, scraper).handlers();
 
 const create = jest.fn<(options: unknown) => Promise<{ id: string }>>(
   async () => ({ id: 'run' }),
@@ -51,7 +44,7 @@ let auth: CallerCookie;
 const origin = 'https://app.test';
 
 beforeEach(async () => {
-  refreshSource.mockClear();
+  scraper.clear();
   create.mockClear();
   made = sqliteD1(...APP_MIGRATIONS);
   restore = installCloudflareContext(made.d1, {
@@ -114,7 +107,7 @@ describe('POST /api/feeds/imports', () => {
       ['https://a.test/1', 1],
     ]);
     await settleBackground();
-    expect(refreshSource).toHaveBeenCalledTimes(1);
+    expect(scraper.refreshed).toHaveLength(1);
   });
 
   it('seeds feeds and sections from topic ids', async () => {
