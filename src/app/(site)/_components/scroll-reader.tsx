@@ -16,6 +16,35 @@ function scrolledPast(
   return card instanceof HTMLElement && gone ? card : undefined;
 }
 
+/** The ids of the stories marked read on this page, so each is marked once. */
+class MarkedStories {
+  private ids: ReadonlySet<number> = new Set();
+
+  /** Remembers the id; false when it was already remembered. */
+  add(id: number): boolean {
+    if (this.ids.has(id)) {
+      return false;
+    }
+    this.ids = new Set([...this.ids, id]);
+    return true;
+  }
+}
+
+/** Marks the story read, once, when the reader has scrolled past it. */
+function markScrolledPast(
+  entry: IntersectionObserverEntry,
+  marked: MarkedStories,
+): boolean {
+  const card = scrolledPast(entry);
+  const id = Number(card?.dataset['articleId']);
+  if (!card || !id || !marked.add(id)) {
+    return false;
+  }
+  card.classList.add('read');
+  markRead(id);
+  return true;
+}
+
 /**
  * NewsBlur's mark-read-on-scroll: a story is noted as read, and dimmed, once
  * the reader has scrolled past it (it left the top of the window). Renders
@@ -23,20 +52,9 @@ function scrolledPast(
  */
 export function ScrollReader(): null {
   useEffect(() => {
-    const seen = new Set<number>();
+    const marked = new MarkedStories();
     const observer = new IntersectionObserver((entries) => {
-      // eslint-disable-next-line functional/no-loop-statements -- marks each story scrolled past, with DOM side effects
-      for (const entry of entries) {
-        const card = scrolledPast(entry);
-        const id = Number(card?.dataset['articleId']);
-        if (!card || !id || seen.has(id)) {
-          continue;
-        }
-        // eslint-disable-next-line functional/immutable-data -- remembers which stories were marked
-        seen.add(id);
-        card.classList.add('read');
-        markRead(id);
-      }
+      Array.from(entries, (entry) => markScrolledPast(entry, marked));
     });
     // eslint-disable-next-line functional/no-loop-statements -- starts observing each story
     for (const card of document.querySelectorAll<HTMLElement>(STORY)) {

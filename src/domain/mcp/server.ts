@@ -60,8 +60,7 @@ export class McpServerFactory {
    */
   public create(user: Readonly<User>): McpServer {
     const server = new McpServer(SERVER_INFO, { instructions: INSTRUCTIONS });
-    // eslint-disable-next-line functional/no-loop-statements -- the server is built by registering each tool in turn
-    for (const tool of TOOLS) {
+    TOOLS.map((tool) =>
       server.registerTool(
         tool.name,
         {
@@ -91,10 +90,9 @@ export class McpServerFactory {
             ...(result.isError ? { isError: true } : {}),
           };
         },
-      );
-    }
-    // eslint-disable-next-line functional/no-loop-statements -- the server is built by registering each resource in turn
-    for (const resource of RESOURCES) {
+      ),
+    );
+    RESOURCES.map((resource) => {
       const read = async (
         params: Readonly<Record<string, string>>,
         uri: string,
@@ -116,12 +114,12 @@ export class McpServerFactory {
       };
       if (resource.uri) {
         const uri = resource.uri;
-        server.registerResource(resource.name, uri, options, async () =>
+        return server.registerResource(resource.name, uri, options, async () =>
           read({}, uri),
         );
       } else if (resource.uriTemplate && resource.match) {
         const match = resource.match;
-        server.registerResource(
+        return server.registerResource(
           resource.name,
           new ResourceTemplate(resource.uriTemplate, { list: unlisted() }),
           options,
@@ -129,10 +127,10 @@ export class McpServerFactory {
         );
       } else {
         // a resource with no template is not registered
+        return null;
       }
-    }
-    // eslint-disable-next-line functional/no-loop-statements -- the server is built by registering each prompt in turn
-    for (const prompt of PROMPTS) {
+    });
+    PROMPTS.map((prompt) =>
       server.registerPrompt(
         prompt.name,
         {
@@ -168,8 +166,8 @@ export class McpServerFactory {
             },
           ],
         }),
-      );
-    }
+      ),
+    );
     return server;
   }
 }

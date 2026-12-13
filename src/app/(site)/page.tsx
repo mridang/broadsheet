@@ -12,6 +12,7 @@ import { EditionBar } from '@/app/(site)/_components/edition-bar';
 import { EditionSwitcher } from '@/app/(site)/_components/edition-switcher';
 import { MostRead } from '@/app/(site)/_components/most-read';
 import { Rivers } from '@/app/(site)/_components/rivers';
+import { JsonLd } from '@/app/(site)/_components/json-ld';
 import { KeyboardShortcuts } from '@/app/(site)/_components/keyboard-shortcuts';
 import { TopicPicker } from '@/app/(site)/_components/topic-picker';
 import { TOPICS } from '@/domain/modules/topics';
@@ -107,13 +108,7 @@ export default async function Home({
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        // eslint-disable-next-line react/no-danger -- JSON-LD must be emitted as raw JSON; escaped child text would break it
-        dangerouslySetInnerHTML={{
-          __html: repo.brand.jsonLdText(repo.brand.landingJsonLd()),
-        }}
-      />
+      <JsonLd text={repo.brand.jsonLdText(repo.brand.landingJsonLd())} />
       <FrontPage
         title={paper?.name ?? (user ? 'Your paper' : 'Today’s paper')}
         description={

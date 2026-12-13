@@ -2,6 +2,23 @@ import { DatabaseSync } from 'node:sqlite';
 import { double } from '../double';
 import type { SQLInputValue, StatementSync } from 'node:sqlite';
 
+/**
+ * Whether a value can be bound to a statement: null, a string, a number, a
+ * bigint, or binary data. Anything else is refused before the statement runs.
+ *
+ * @param value - the value a caller passed to `bind`
+ * @returns true when node:sqlite accepts the value as a bound parameter
+ */
+function isSQLInputValue(value: unknown): value is SQLInputValue {
+  const primitives: readonly string[] = ['string', 'number', 'bigint'];
+  return (
+    value === null ||
+    primitives.includes(typeof value) ||
+    value instanceof ArrayBuffer ||
+    ArrayBuffer.isView(value)
+  );
+}
+
 /** What a prepared statement answers, shaped like D1's `D1Result`. */
 interface Result {
   readonly success: true;
@@ -19,8 +36,13 @@ class Statement {
 
   /** The same statement with values bound to its placeholders. */
   bind(...params: readonly unknown[]): Statement {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as SQLInputValue[], which the values it was built from or the checks around it establish
-    return new Statement(this.conn, this.sql, params as SQLInputValue[]);
+    const values = params.map((value) => {
+      if (!isSQLInputValue(value)) {
+        throw new TypeError('a bound value is not a SQL input value');
+      }
+      return value;
+    });
+    return new Statement(this.conn, this.sql, values);
   }
 
   private prepared(arrays: boolean): StatementSync {
@@ -123,19 +145,28 @@ export function installCloudflareContext(
 ): () => void {
   const key = Symbol.for('__cloudflare-context__');
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as Record<symbol, unknown>, which the values it was built from or the checks around it establish
-  const holder = globalThis as unknown as Record<symbol, unknown>;
-  const previous = holder[key];
-  holder[key] = {
-    env: { ...env, DB: d1 },
-    ctx: {
-      waitUntil: (work: Promise<unknown>) => {
-        background.push(work);
+  const previous: unknown = Object.getOwnPropertyDescriptor(
+    globalThis,
+    key,
+  )?.value;
+  Object.defineProperty(globalThis, key, {
+    configurable: true,
+    writable: true,
+    value: {
+      env: { ...env, DB: d1 },
+      ctx: {
+        waitUntil: (work: Promise<unknown>) => {
+          background.push(work);
+        },
       },
+      cf: {},
     },
-    cf: {},
-  };
+  });
   return () => {
-    holder[key] = previous;
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value: previous,
+    });
   };
 }

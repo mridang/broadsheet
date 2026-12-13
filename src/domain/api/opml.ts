@@ -5,6 +5,7 @@ const PARSE_OPML_PATTERN = /<!(DOCTYPE|ENTITY)/iu;
 const PARSE_OPML_PATTERN_2 = /<opml[\s>]/iu;
 const PARSE_OPML_PATTERN_3 = /^<\/outline\s*>/iu;
 const PARSE_OPML_PATTERN_4 = /^<outline[\s/>]/iu;
+const TAG_END_PATTERN = /^(?:[^>"']|"[^"]*"|'[^']*')*>/u;
 /**
  * @packageDocumentation
  *
@@ -80,24 +81,8 @@ function attributes(text: string): Map<string, string> {
 
 /** The index just past the `>` that ends the tag at `from`, or -1. */
 function tagEnd(text: string, from: number): number {
-  // eslint-disable-next-line functional/no-let -- the scan keeps the quote it is inside as it moves along the tag
-  let quote = '';
-  // eslint-disable-next-line functional/no-loop-statements, functional/no-let -- one pass over the characters, each step depends on the quote state before it
-  for (let index = from; index < text.length; index += 1) {
-    const c = text[index];
-    if (quote) {
-      if (c === quote) {
-        quote = '';
-      }
-    } else if (c === '"' || c === "'") {
-      quote = c;
-    } else if (c === '>') {
-      return index + 1;
-    } else {
-      // any other character is part of the tag and is skipped
-    }
-  }
-  return -1;
+  const found = TAG_END_PATTERN.exec(text.slice(from));
+  return found ? from + found[0].length : -1;
 }
 
 /** Where a comment, CDATA section or processing instruction at `at` ends. */
