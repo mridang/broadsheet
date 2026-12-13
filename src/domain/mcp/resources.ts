@@ -56,7 +56,7 @@ export const RESOURCES: readonly McpResource<ToolContext>[] = [
     read: async (_params, { user, services }) => {
       const db = services.openDatabase();
       const uid = user.id;
-      const sections = await dataServices(db).subscriptions.listSections(uid);
+      const sections = await dataServices(db).headings.listSections(uid);
       return {
         sections: sections.map((section) => sectionResource(section)),
       };

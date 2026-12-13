@@ -32,7 +32,7 @@ export default async function EditionsPage() {
   const repo = services();
   const [editions, sections] = await Promise.all([
     repo.editions.listCustomEditions(user.id),
-    repo.subscriptions.listSections(user.id),
+    repo.headings.listSections(user.id),
   ]);
   const options = sections.map((s) => ({ id: s.id, name: s.name }));
 

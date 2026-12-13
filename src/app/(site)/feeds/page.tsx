@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '@/domain/session';
 import { services } from '@/domain/services';
-import { SectionTree } from '@/domain/modules/subscriptions';
+import { SectionTree } from '@/domain/modules/headings';
 import { FeedRowFacts, FeedIcon, FeedSummary } from '@/domain/views/feeds';
 import { countOf } from '@/domain/shared/intl';
 import {
@@ -61,7 +61,7 @@ export default async function FeedsPage({
   const repo = services();
   const [feeds, sections, suggestions] = await Promise.all([
     repo.models.feeds.listFeeds(user.id),
-    repo.subscriptions.listSections(user.id),
+    repo.headings.listSections(user.id),
     repo.models.feeds.suggestSources(user.id),
   ]);
   const followed = new Set(feeds.map((f) => f.url));

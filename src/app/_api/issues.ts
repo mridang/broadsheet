@@ -23,7 +23,7 @@ import { runtime } from '@/lib/cloudflare';
 import type { Data } from '@/domain/services';
 import type { Slice } from '@/lib/api';
 import type { Issue } from '@/domain/workflows';
-import type { IssueListing } from '@/domain/modules/editions';
+import type { IssueListing } from '@/domain/modules/issues';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { IssueView } from '@/domain/api/issue-resource';
 import type { Parsed } from '@/lib/endpoint';
@@ -128,7 +128,7 @@ export function createIssuesCollection(
         if (!query.ok) {
           throw ApiError.badRequest('The list is not valid.', query.errors);
         }
-        const rows = await services().editions.listIssues(
+        const rows = await services().issues.listIssues(
           caller,
           query.query.limit + 1,
           query.query.before,
@@ -158,7 +158,7 @@ export function createIssuesCollection(
           return undefined;
         }
         const replaced =
-          (await repo.editions.getIssue(caller, date)) !== undefined;
+          (await repo.issues.getIssue(caller, date)) !== undefined;
         await publish(caller, date);
         const issue = await repo.storedIssue.run(caller, date);
         return issue

@@ -12,6 +12,7 @@
 
 import { rfc3339 } from '@/domain/api/feed-resource';
 import { verdict } from '@/domain/render/tiers';
+import type { HeadingsService } from '@/domain/modules/headings';
 import type { AtomEntry, AtomService } from '@/domain/modules/atom';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { FeedToken, TokensService } from '@/domain/modules/tokens';
@@ -125,7 +126,7 @@ async function contentOf(
   }
   const section =
     token.scope === 'section' && token.section_id !== null
-      ? await reader.subscriptions.getSection(token.user_id, token.section_id)
+      ? await reader.headings.getSection(token.user_id, token.section_id)
       : undefined;
   if (token.scope === 'section' && !section) {
     return undefined;
@@ -172,6 +173,7 @@ export class ReadTokenStories {
     readonly reading: ReadingReadModel,
     readonly outbound: OutboundReadModel,
     readonly atom: AtomService,
+    readonly headings: HeadingsService,
   ) {}
 
   /**

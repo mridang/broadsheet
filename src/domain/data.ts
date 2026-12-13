@@ -22,6 +22,13 @@ import { ArticlesRepository, ArticlesService } from '@/domain/modules/articles';
 import { ReadingRepository, ReadingService } from '@/domain/modules/reading';
 import { FiltersRepository, FiltersService } from '@/domain/modules/filters';
 import { EditionsRepository, EditionsService } from '@/domain/modules/editions';
+import { IssuesRepository, IssuesService } from '@/domain/modules/issues';
+import { NotesRepository, NotesService } from '@/domain/modules/notes';
+import { HeadingsRepository, HeadingsService } from '@/domain/modules/headings';
+import {
+  RecommendationsRepository,
+  RecommendationsService,
+} from '@/domain/modules/recommendations';
 import {
   AssistantRepository,
   AssistantService,
@@ -135,6 +142,10 @@ export interface Data {
   readonly reading: ReadingService;
   readonly filters: FiltersService;
   readonly editions: EditionsService;
+  readonly notes: NotesService;
+  readonly headings: HeadingsService;
+  readonly recommendations: RecommendationsService;
+  readonly issues: IssuesService;
   readonly assistant: AssistantService;
   readonly notifications: NotificationsService;
   readonly topics: TopicsService;
@@ -221,6 +232,9 @@ interface Base {
   readonly subscriptions: SubscriptionsService;
   readonly preferences: PreferencesService;
   readonly editions: EditionsService;
+  readonly notes: NotesService;
+  readonly headings: HeadingsService;
+  readonly issues: IssuesService;
   readonly reading: ReadingService;
   readonly sections: SectionsService;
   readonly briefing: BriefingService;
@@ -244,6 +258,9 @@ function workflowServices(base: Base) {
     subscriptions,
     preferences,
     editions,
+    notes,
+    issues,
+    headings,
     sections,
     briefing,
     composer,
@@ -258,6 +275,7 @@ function workflowServices(base: Base) {
   const readBriefingSources = new ReadBriefingSources(
     subscriptions,
     models.feeds,
+    headings,
   );
   const gatherExtraSections = new GatherExtraSections(
     sections,
@@ -272,6 +290,7 @@ function workflowServices(base: Base) {
     subscriptions,
     preferences,
     articles,
+    headings,
   );
   const briefingFor = new BriefingFor(
     articles,
@@ -282,7 +301,7 @@ function workflowServices(base: Base) {
     issueArticles,
   );
   const editionPick = new EditionPick(articles, readingService);
-  const storedIssue = new StoredIssue(editions, sections);
+  const storedIssue = new StoredIssue(issues, sections);
   const storedEditionIssue = new StoredEditionIssue(editions, sections);
   const issueFor = new IssueFor(storedIssue, composeLayout);
   const editionIssueFor = new EditionIssueFor(
@@ -295,12 +314,14 @@ function workflowServices(base: Base) {
     subscriptions,
     filters,
     editions,
+    headings,
   );
   const listRiverChoices = new ListRiverChoices(
     models.feeds,
     subscriptions,
     filters,
     editions,
+    headings,
   );
   const listRiverStories = new ListRiverStories(
     rivers,
@@ -336,7 +357,7 @@ function workflowServices(base: Base) {
       prompts,
       composeLayout,
       preferences,
-      editions,
+      issues,
       briefingFor,
     ),
     publishEditionIssue: new PublishEditionIssue(
@@ -355,7 +376,7 @@ function workflowServices(base: Base) {
       readBriefingSources,
       models.feeds,
       articles,
-      editions,
+      notes,
       buildCandidates,
       gatherExtraSections,
     ),
@@ -365,6 +386,7 @@ function workflowServices(base: Base) {
 /** What the delivery and answer workflows are built from. */
 interface Parts {
   readonly models: Data['models'];
+  readonly headings: HeadingsService;
   readonly assistant: AssistantService;
   readonly reading: ReadingService;
   readonly tokens: TokensService;
@@ -390,6 +412,7 @@ interface Parts {
 function deliveryServices(parts: Parts) {
   const {
     models,
+    headings,
     assistant,
     tokens,
     filters,
@@ -430,6 +453,7 @@ function deliveryServices(parts: Parts) {
     models.reading,
     models.outbound,
     atom,
+    headings,
   );
   return {
     answers: new AnswersService(),
@@ -476,6 +500,8 @@ interface Lifecycle {
   readonly subscriptions: SubscriptionsService;
   readonly preferences: PreferencesService;
   readonly editions: EditionsService;
+  readonly notes: NotesService;
+  readonly headings: HeadingsService;
   readonly schedules: SchedulesService;
   readonly sources: SourcesService;
   readonly notifications: NotificationsService;
@@ -501,6 +527,8 @@ function lifecycleServices(parts: Lifecycle) {
     models,
     subscriptions,
     editions,
+    notes,
+    headings,
     scrape,
     db,
     identity,
@@ -516,7 +544,7 @@ function lifecycleServices(parts: Lifecycle) {
     sendIssueReady,
     publishEditionIssue,
   } = parts;
-  const importFeeds = new ImportFeeds(subscriptions, models.feeds);
+  const importFeeds = new ImportFeeds(subscriptions, models.feeds, headings);
   const warm = new WarmFeeds(scrape);
   return {
     imports: new ImportsService(new ImportsRepository(db), {
@@ -527,10 +555,10 @@ function lifecycleServices(parts: Lifecycle) {
     seedDefaults: new SeedDefaults(models.feeds, warm),
     ensurePublicUser: new EnsurePublicUser(identity, models.feeds, warm),
     startBriefings: new StartBriefings(
-      new ListDueBriefings(subscriptions, preferences, schedules, editions),
+      new ListDueBriefings(subscriptions, preferences, schedules, notes),
     ),
     writeDueBriefings: new WriteDueBriefings(
-      editions,
+      notes,
       writeScheduledBriefing,
       sendBriefingReady,
     ),
@@ -558,6 +586,18 @@ const NO_SCRAPE: FeedRefresh = { refresh: async () => ({ ok: false, n: 0 }) };
  * @param db - the database
  * @returns the data services
  */
+/** The services of the modules this step split out, each over the same database. */
+function ownedServices(db: Database) {
+  return {
+    notes: new NotesService(new NotesRepository(db)),
+    issues: new IssuesService(new IssuesRepository(db)),
+    headings: new HeadingsService(new HeadingsRepository(db)),
+    recommendations: new RecommendationsService(
+      new RecommendationsRepository(db),
+    ),
+  };
+}
+
 export function dataServices(
   db: Database,
   env: { readonly AI?: Pick<Ai, 'run'> } = {},
@@ -606,6 +646,7 @@ export function dataServices(
     new SubscriptionsRepository(db),
   );
   const editions = new EditionsService(new EditionsRepository(db));
+  const { notes, issues, headings, recommendations } = ownedServices(db);
   const readingService = new ReadingService(new ReadingRepository(db));
   const usage = new UsageService(new UsageRepository(db));
   const answerCache = new AnswersRepository(db);
@@ -652,6 +693,9 @@ export function dataServices(
     subscriptions,
     preferences,
     editions,
+    notes,
+    issues,
+    headings,
     reading: readingService,
     sections,
     briefing,
@@ -662,6 +706,7 @@ export function dataServices(
   });
   const delivery = deliveryServices({
     models,
+    headings,
     assistant,
     reading: readingService,
     tokens,
@@ -683,6 +728,8 @@ export function dataServices(
     subscriptions,
     preferences,
     editions,
+    notes,
+    headings,
     schedules,
     sources,
     notifications,
@@ -705,6 +752,10 @@ export function dataServices(
     reading: readingService,
     filters,
     editions,
+    notes,
+    issues,
+    headings,
+    recommendations,
     assistant,
     notifications,
     topics: new TopicsService(),

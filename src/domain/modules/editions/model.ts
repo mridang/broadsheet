@@ -1,41 +1,14 @@
 /**
  * @packageDocumentation
  *
- * What an edition is: a person's paper for one day, the briefing a slot writes,
- * and the custom editions a person keeps beside their default one with its own
- * rules. It also holds the calendar arithmetic that names an issue by its date.
- * The module owns these shapes, so callers import them from the barrel.
+ * What a custom edition is: a named paper a person keeps beside their default one,
+ * with the rules that pick its stories, and the paper it prints for one day. It
+ * also holds the calendar arithmetic that names an issue by its date. The module
+ * owns these shapes, so callers import them from the barrel.
  */
 
 import { idsOf } from '@/domain/shared/json';
-import type {
-  briefings,
-  issues,
-  editionIssues,
-  editions,
-} from '@/domain/db/schema';
-
-/** A briefing as it is stored, with its id and the time it was written. */
-export type StoredBriefing = typeof briefings.$inferSelect;
-
-/** A briefing about to be stored: everything but the id and the write time, which the table sets. */
-export type NewBriefing = Omit<
-  typeof briefings.$inferInsert,
-  'id' | 'created_at'
->;
-
-/** One day in a person's list of stored issues. */
-export interface IssueListing {
-  /** The day the issue is for, as YYYY-MM-DD. */
-  readonly date: string;
-  /** The briefing the issue printed, or none when the day had none. */
-  readonly briefing: string | null;
-  /** When the issue was laid out. */
-  readonly created_at: string | null;
-}
-
-/** A person's stored paper for one day. `layout` is the JSON the paper is drawn from. */
-export type StoredIssue = typeof issues.$inferSelect;
+import type { editionIssues, editions } from '@/domain/db/schema';
 
 /** A custom edition's stored paper for one day. `layout` is the JSON the paper is drawn from. */
 export type StoredEditionIssue = typeof editionIssues.$inferSelect;

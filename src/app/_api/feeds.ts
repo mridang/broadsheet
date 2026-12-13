@@ -42,8 +42,8 @@ import type {
   Feed,
   FeedChanges,
   FeedStatistics,
-  Section,
 } from '@/domain/modules/subscriptions';
+import type { Section } from '@/domain/modules/headings';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** The public origin a request's absolute links are built on. */
@@ -123,7 +123,7 @@ export function createFeedsCollection(
         const repo = services();
         const [feeds, sections] = await Promise.all([
           repo.models.feeds.listFeeds(caller),
-          repo.subscriptions.listSections(caller),
+          repo.headings.listSections(caller),
         ]);
         if (wantsOpml(request)) {
           return opmlResponse({ feeds, sections });
@@ -306,7 +306,7 @@ async function checkSections(
   uid: number,
   changes: FeedChanges,
 ): Promise<void> {
-  const sections = await repo.subscriptions.listSections(uid);
+  const sections = await repo.headings.listSections(uid);
   const mine = new Set(sections.map((s) => s.id));
   if (typeof changes.section_id === 'number' && !mine.has(changes.section_id)) {
     throw ApiError.badRequest('The change is not valid.', [

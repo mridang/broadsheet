@@ -46,7 +46,7 @@ export class FollowFeedTool extends JsonTool<'follow_feed', typeof SCHEMA> {
     const repo = dataServices(db);
     if (
       section_id !== undefined &&
-      !(await repo.subscriptions.getSection(uid, section_id))
+      !(await repo.headings.getSection(uid, section_id))
     ) {
       throw new ToolFailureError('There is no such section.');
     }

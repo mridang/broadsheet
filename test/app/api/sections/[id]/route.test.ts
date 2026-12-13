@@ -42,14 +42,14 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const section = await dataServices(db).subscriptions.addSection(7, 'Tech');
+  const section = await dataServices(db).headings.addSection(7, 'Tech');
   mine = section.id;
   auth = await cookieFor(7);
 });
 
 afterEach(() => restore());
 
-const sections = async () => dataServices(db).subscriptions.listSections(7);
+const sections = async () => dataServices(db).headings.listSections(7);
 
 const patch = async (id: string | number, body: string, headers = {}) =>
   PATCH(
@@ -81,10 +81,7 @@ describe('PATCH /api/sections/:id', () => {
   });
 
   it('moves the section under another of the caller’s sections', async () => {
-    const parent = await dataServices(db).subscriptions.addSection(
-      7,
-      'Science',
-    );
+    const parent = await dataServices(db).headings.addSection(7, 'Science');
     const res = await patch(
       mine,
       JSON.stringify({ parent_id: String(parent.id) }),
@@ -93,7 +90,7 @@ describe('PATCH /api/sections/:id', () => {
   });
 
   it('answers 400 naming parent_id for a section inside this one', async () => {
-    const child = await dataServices(db).subscriptions.addSection(
+    const child = await dataServices(db).headings.addSection(
       7,
       'AI',
       undefined,
@@ -109,7 +106,7 @@ describe('PATCH /api/sections/:id', () => {
   });
 
   it('answers 400 for another person’s section as the parent', async () => {
-    const theirs = await dataServices(db).subscriptions.addSection(8, 'Theirs');
+    const theirs = await dataServices(db).headings.addSection(8, 'Theirs');
     const res = await patch(
       mine,
       JSON.stringify({ parent_id: String(theirs.id) }),

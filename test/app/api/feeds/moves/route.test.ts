@@ -63,7 +63,7 @@ const errors = async (res: Response) => {
 
 describe('POST /api/feeds/moves', () => {
   it('files the caller’s feeds under the section, skipping others’, and counts them', async () => {
-    const section = await repo.subscriptions.addSection(7, 'Tech');
+    const section = await repo.headings.addSection(7, 'Tech');
     const res = await post(
       JSON.stringify({
         feed_ids: [String(mine), String(theirs)],
@@ -79,7 +79,7 @@ describe('POST /api/feeds/moves', () => {
   });
 
   it('takes feeds out of every section with a null section', async () => {
-    const section = await repo.subscriptions.addSection(7, 'Tech');
+    const section = await repo.headings.addSection(7, 'Tech');
     await repo.models.feeds.updateFeed(7, mine, { section_id: section.id });
     await post(JSON.stringify({ feed_ids: [String(mine)], section_id: null }));
     const moved = await repo.models.feeds.getFeed(7, mine);
@@ -87,7 +87,7 @@ describe('POST /api/feeds/moves', () => {
   });
 
   it('answers 400 naming section_id for another person’s section', async () => {
-    const section = await repo.subscriptions.addSection(8, 'Theirs');
+    const section = await repo.headings.addSection(8, 'Theirs');
     const res = await post(
       JSON.stringify({
         feed_ids: [String(mine)],
@@ -126,7 +126,7 @@ describe('POST /api/feeds/moves', () => {
 
   it('answers 401 when nobody is signed in, moving nothing', async () => {
     auth = {};
-    const section = await repo.subscriptions.addSection(7, 'Tech');
+    const section = await repo.headings.addSection(7, 'Tech');
     const res = await post(
       JSON.stringify({
         feed_ids: [String(mine)],

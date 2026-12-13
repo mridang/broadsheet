@@ -68,10 +68,10 @@ describe('WriteScheduledBriefing', () => {
         wait: async () => undefined,
       }),
       repo.preferences,
-      new ReadBriefingSources(repo.subscriptions, feeds),
+      new ReadBriefingSources(repo.subscriptions, feeds, repo.headings),
       feeds,
       repo.articles,
-      repo.editions,
+      repo.notes,
       new BuildCandidates(repo.filters, reading, repo.articles),
       new GatherExtraSections(sections, feeds, reading),
     );
@@ -119,7 +119,7 @@ describe('WriteScheduledBriefing', () => {
       now,
     );
     expect(again.replaced).toBe(true);
-    const briefings = await repo.editions.listBriefings(uid, 10);
+    const briefings = await repo.notes.listBriefings(uid, 10);
     expect(briefings.map((b) => b.summary)).toEqual(['Two.']);
   });
 
@@ -166,7 +166,7 @@ describe('WriteScheduledBriefing', () => {
   });
 
   it('reads only the chosen section’s feeds', async () => {
-    const section = await repo.subscriptions.addSection(uid, 'Tech');
+    const section = await repo.headings.addSection(uid, 'Tech');
     await repo.preferences.update(uid, {
       briefing_sources: `section:${section.id}`,
     });

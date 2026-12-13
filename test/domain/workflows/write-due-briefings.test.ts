@@ -4,7 +4,7 @@ import { WriteDueBriefings } from '@/domain/workflows/write-due-briefings';
 import { captureLogs } from '../../helpers/logs';
 import { stepRunner, standIn } from '../../helpers/workflow-double';
 import type { DueBriefing } from '@/domain/workflows/list-due-briefings';
-import type { EditionsService } from '@/domain/modules/editions';
+import type { NotesService } from '@/domain/modules/notes';
 import type { SendBriefingReady } from '@/domain/workflows/send-briefing-ready';
 import type { WriteScheduledBriefing } from '@/domain/workflows/write-scheduled-briefing';
 
@@ -26,7 +26,7 @@ const calls: string[] = [];
 /** The workflow, over writers that answer from the sets above. */
 const writing = () =>
   new WriteDueBriefings(
-    standIn<EditionsService>({
+    standIn<NotesService>({
       findBriefing: async (user: number, slot: string, date: string) =>
         written.has(`${user}:${slot}:${date}`) ? { id: 1 } : undefined,
     }),

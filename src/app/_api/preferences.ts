@@ -57,7 +57,7 @@ export function createPreferencesItem(
             : sourceSection(changes.briefing_sources);
         if (
           section !== undefined &&
-          !(await repo.subscriptions.getSection(caller, section))
+          !(await repo.headings.getSection(caller, section))
         ) {
           throw ApiError.badRequest('The change is not valid.', [
             'briefing.sources: no such section.',

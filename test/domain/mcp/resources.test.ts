@@ -44,7 +44,7 @@ describe('RESOURCES', () => {
   });
 
   it('lists sections', async () => {
-    await dataServices(db).subscriptions.addSection(1, 'Tech');
+    await dataServices(db).headings.addSection(1, 'Tech');
     expect(await read('broadsheet://sections')).toMatchObject({
       sections: [{ name: 'Tech' }],
     });

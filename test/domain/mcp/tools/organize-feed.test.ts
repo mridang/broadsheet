@@ -77,7 +77,7 @@ async function seed(): Promise<{ feedId: number; articleId: number }> {
 describe('organize_feed', () => {
   it('renames, mutes and files a feed', async () => {
     const { feedId } = await seed();
-    const section = await dataServices(db).subscriptions.addSection(1, 'Tech');
+    const section = await dataServices(db).headings.addSection(1, 'Tech');
     expect(
       await run('organize_feed', {
         feed_id: feedId,
@@ -92,7 +92,7 @@ describe('organize_feed', () => {
 
   it('takes a feed out of its section', async () => {
     const { feedId } = await seed();
-    const section = await dataServices(db).subscriptions.addSection(1, 'Tech');
+    const section = await dataServices(db).headings.addSection(1, 'Tech');
     await run('organize_feed', { feed_id: feedId, section_id: section.id });
     const { feed } = z.looseObject({ feed: z.looseObject({}) }).parse(
       await run('organize_feed', {
@@ -115,10 +115,7 @@ describe('organize_feed', () => {
 
   it("refuses another person's section", async () => {
     const { feedId } = await seed();
-    const section = await dataServices(db).subscriptions.addSection(
-      2,
-      'Theirs',
-    );
+    const section = await dataServices(db).headings.addSection(2, 'Theirs');
     await expect(
       run('organize_feed', { feed_id: feedId, section_id: section.id }),
     ).rejects.toThrow('There is no such section.');

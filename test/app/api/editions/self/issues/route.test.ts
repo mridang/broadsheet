@@ -89,8 +89,8 @@ const publish = async (body: unknown, headers: Record<string, string> = {}) =>
 describe('GET /api/editions/self/issues', () => {
   it('lists the stored issues newest first, a page at a time', async () => {
     const repo = dataServices(db);
-    await repo.editions.saveIssue(7, '2026-10-31', '{"groups":[]}', 'Old.');
-    await repo.editions.saveIssue(7, DAY, '{"groups":[]}', 'New.');
+    await repo.issues.saveIssue(7, '2026-10-31', '{"groups":[]}', 'Old.');
+    await repo.issues.saveIssue(7, DAY, '{"groups":[]}', 'New.');
     const listed = await list('?limit=1');
     const first = await listed.json<{
       items: unknown[];

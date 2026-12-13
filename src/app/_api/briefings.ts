@@ -18,7 +18,7 @@ import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import type { Data } from '@/domain/services';
 import type { Article } from '@/domain/modules/articles';
-import type { StoredBriefing } from '@/domain/modules/editions';
+import type { StoredBriefing } from '@/domain/modules/notes';
 import type { Written } from '@/domain/modules/schedules';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 import type { BriefingQuery } from '@/app/_api/briefing-resource';
@@ -81,7 +81,7 @@ async function pageOf(
   userId: number,
   query: BriefingQuery,
 ): Promise<{ items: StoredBriefing[]; last?: StoredBriefing }> {
-  const rows = await repo.editions.listBriefings(
+  const rows = await repo.notes.listBriefings(
     userId,
     query.limit + 1,
     query.before,
@@ -180,7 +180,7 @@ export function createBriefingItem(
         return undefined;
       }
       const repo = services();
-      const briefing = await repo.editions.getBriefing(uid, id);
+      const briefing = await repo.notes.getBriefing(uid, id);
       if (!briefing) {
         return undefined;
       }

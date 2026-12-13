@@ -10,7 +10,7 @@ import { articleResource } from '@/domain/api/article-resource';
 import { JsonTool } from '@/domain/mcp/tools/json-tool';
 import { rank } from '@/domain/render/tiers';
 import { dataServices } from '@/domain/services';
-import { SectionTree } from '@/domain/modules/subscriptions';
+import { SectionTree } from '@/domain/modules/headings';
 import { todayEdition } from '@/domain/scraping/index';
 import { READS } from '@/lib/mcp';
 import type { ToolAnnotations } from '@/lib/mcp';
@@ -48,7 +48,7 @@ export class ReadPaperTool extends JsonTool<'read_paper', typeof SCHEMA> {
     const repo = dataServices(db);
     const [feeds, sections, editions, training, reads] = await Promise.all([
       repo.models.feeds.listFeeds(uid),
-      repo.subscriptions.listSections(uid),
+      repo.headings.listSections(uid),
       repo.models.feeds.listEditions(uid),
       repo.filters.listClassifiers(uid),
       repo.models.reading.readState(uid),

@@ -74,7 +74,7 @@ export class OrganizeFeedTool extends JsonTool<'organize_feed', typeof SCHEMA> {
     const repo = dataServices(db);
     if (
       typeof changes.section_id === 'number' &&
-      !(await repo.subscriptions.getSection(uid, changes.section_id))
+      !(await repo.headings.getSection(uid, changes.section_id))
     ) {
       throw new ToolFailureError('There is no such section.');
     }

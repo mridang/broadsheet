@@ -8,7 +8,7 @@
  */
 
 import { parseLayout } from '@/domain/render/layout';
-import type { EditionsService } from '@/domain/modules/editions';
+import type { IssuesService } from '@/domain/modules/issues';
 import type { BriefedStory, SectionsService } from '@/domain/modules/sections';
 import type { Layout } from '@/domain/render/layout';
 
@@ -26,11 +26,11 @@ export interface Issue {
 /** Reads a person's stored issues. */
 export class StoredIssue {
   /**
-   * @param editions - the editions service, which reads the stored issue row
+   * @param issues - the issues service, which reads the stored issue row
    * @param sections - the sections service, which reads the stored story list
    */
   constructor(
-    readonly editions: EditionsService,
+    readonly issues: IssuesService,
     readonly sections: SectionsService,
   ) {}
 
@@ -42,7 +42,7 @@ export class StoredIssue {
    * @returns the issue, or undefined when none was stored
    */
   async run(userId: number, date: string): Promise<Issue | undefined> {
-    const row = await this.editions.getIssue(userId, date);
+    const row = await this.issues.getIssue(userId, date);
     const layout = row ? parseLayout(row.layout) : undefined;
     return row && layout
       ? {

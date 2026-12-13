@@ -15,7 +15,7 @@ import { articleResource } from '@/domain/api/article-resource';
 import { ToolFailureError } from '@/domain/mcp/tool-failure';
 import { IssueDates } from '@/domain/modules/editions';
 import type { Data } from '@/domain/services';
-import type { Section } from '@/domain/modules/subscriptions';
+import type { Section } from '@/domain/modules/headings';
 import type { SharedStory } from '@/domain/modules/shares';
 
 const issueDates = new IssueDates();
@@ -132,7 +132,7 @@ export async function feedScope(
   }
   const [feeds, sections] = await Promise.all([
     repo.models.feeds.listFeeds(uid),
-    repo.subscriptions.listSections(uid),
+    repo.headings.listSections(uid),
   ]);
   const mine = new Set(feeds.map((f) => f.id));
   const named = [

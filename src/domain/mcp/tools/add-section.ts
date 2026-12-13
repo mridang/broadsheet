@@ -61,15 +61,11 @@ export class AddSectionTool extends JsonTool<'add_section', typeof SCHEMA> {
     const repo = dataServices(db);
     if (
       typeof changes.parent_id === 'number' &&
-      !(await repo.subscriptions.canNestUnder(
-        uid,
-        undefined,
-        changes.parent_id,
-      ))
+      !(await repo.headings.canNestUnder(uid, undefined, changes.parent_id))
     ) {
       throw new ToolFailureError('There is no such parent section.');
     }
-    const section = await repo.subscriptions.addSection(
+    const section = await repo.headings.addSection(
       uid,
       changes.name!,
       changes.position,

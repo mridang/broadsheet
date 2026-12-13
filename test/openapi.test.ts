@@ -11,6 +11,7 @@ import {
 } from '@jest/globals';
 
 import { z } from 'zod';
+import { HeadingsRepository, HeadingsService } from '@/domain/modules/headings';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { createDatabase } from '@/domain/db/client';
@@ -1224,7 +1225,7 @@ async function world(): Promise<World> {
   ]);
   const articles = await repo.articles.sourceArticles(feed.source_id, DAY);
   const article = articles[0]!;
-  const briefing = await repo.editions.saveBriefing({
+  const briefing = await repo.notes.saveBriefing({
     user_id: ME,
     slot: 'morning',
     local_date: DAY,
@@ -1240,7 +1241,7 @@ async function world(): Promise<World> {
     tokens: null,
     seconds: null,
   });
-  await repo.editions.saveIssue(
+  await repo.issues.saveIssue(
     ME,
     EARLIER,
     JSON.stringify({ groups: [{ name: null, desks: [] }] }),
@@ -1290,6 +1291,7 @@ async function world(): Promise<World> {
     importer: new ImportFeeds(
       new SubscriptionsService(new SubscriptionsRepository(importDb)),
       new FeedsReadModel(importDb),
+      new HeadingsService(new HeadingsRepository(importDb)),
     ),
   }).start(ME, 3);
   return {

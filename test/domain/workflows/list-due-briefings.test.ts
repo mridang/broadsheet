@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from '@jest/globals';
 
 import { ListDueBriefings } from '@/domain/workflows/list-due-briefings';
 import { standIn } from '../../helpers/workflow-double';
-import type { EditionsService } from '@/domain/modules/editions';
+import type { NotesService } from '@/domain/modules/notes';
 import type { PreferencesService } from '@/domain/modules/preferences';
 import type { SchedulesService } from '@/domain/modules/schedules';
 import type { SubscriptionsService } from '@/domain/modules/subscriptions';
@@ -26,7 +26,7 @@ const listing = (): ListDueBriefings =>
             ]
           : [],
     }),
-    standIn<EditionsService>({
+    standIn<NotesService>({
       findBriefing: async (user: number, slot: string, date: string) =>
         written.has(`${user}:${slot}:${date}`) ? { id: 1 } : undefined,
     }),

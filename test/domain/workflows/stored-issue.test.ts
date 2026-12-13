@@ -25,7 +25,7 @@ describe('StoredIssue', () => {
   });
 
   it('is undefined when the stored layout does not read', async () => {
-    await repo.editions.saveIssue(uid, DAY, '{', null);
+    await repo.issues.saveIssue(uid, DAY, '{', null);
     expect(
       await paperServices(db, '').storedIssue.run(uid, DAY),
     ).toBeUndefined();

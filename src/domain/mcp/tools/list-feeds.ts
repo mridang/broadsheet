@@ -43,7 +43,7 @@ export class ListFeedsTool extends JsonTool<'list_feeds', typeof SCHEMA> {
     const repo = dataServices(db);
     const [feeds, sections, unread, monthly] = await Promise.all([
       repo.models.feeds.listFeeds(uid),
-      repo.subscriptions.listSections(uid),
+      repo.headings.listSections(uid),
       include_counts ? repo.models.reading.unreadCounts(uid) : undefined,
       include_counts ? repo.models.feeds.storiesPerMonth(uid) : undefined,
     ]);

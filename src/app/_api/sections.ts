@@ -16,7 +16,7 @@ import {
   sectionResource,
 } from '@/domain/api/section-resource';
 import { services } from '@/domain/services';
-import type { Section, SectionChanges } from '@/domain/modules/subscriptions';
+import type { Section, SectionChanges } from '@/domain/modules/headings';
 import type { CurrentUserResolver } from '@/domain/api/auth';
 
 /** Read and check a section body; a bad one is refused as its 400. */
@@ -89,18 +89,18 @@ export function createSectionsCollection(
       if (
         parent !== null &&
         parent !== undefined &&
-        !(await repo.subscriptions.canNestUnder(caller.uid, undefined, parent))
+        !(await repo.headings.canNestUnder(caller.uid, undefined, parent))
       ) {
         throw noSuchParent();
       }
-      const section = await repo.subscriptions.addSection(
+      const section = await repo.headings.addSection(
         caller.uid,
         name!,
         position,
         parent ?? null,
       );
       return Object.keys(settings).length > 0
-        ? ((await repo.subscriptions.updateSection(
+        ? ((await repo.headings.updateSection(
             caller.uid,
             section.id,
             settings,
@@ -148,21 +148,17 @@ export function createSectionItem(
         const repo = services();
         if (
           id === undefined ||
-          !(await repo.subscriptions.getSection(caller.uid, id))
+          !(await repo.headings.getSection(caller.uid, id))
         ) {
           return undefined;
         }
         if (
           typeof changes.parent_id === 'number' &&
-          !(await repo.subscriptions.canNestUnder(
-            caller.uid,
-            id,
-            changes.parent_id,
-          ))
+          !(await repo.headings.canNestUnder(caller.uid, id, changes.parent_id))
         ) {
           throw noSuchParent();
         }
-        return repo.subscriptions.updateSection(caller.uid, id, changes);
+        return repo.headings.updateSection(caller.uid, id, changes);
       },
     })
     .on('DELETE', {

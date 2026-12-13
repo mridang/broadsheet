@@ -94,7 +94,7 @@ describe('ComposeLayout', () => {
   });
 
   it('files a feed under its section', async () => {
-    const section = await repo.subscriptions.addSection(uid, 'Tech');
+    const section = await repo.headings.addSection(uid, 'Tech');
     const [feed] = await repo.models.feeds.listFeeds(uid);
     await repo.models.feeds.updateFeed(uid, feed!.id, {
       section_id: section.id,
@@ -104,13 +104,8 @@ describe('ComposeLayout', () => {
   });
 
   it('heads a nested section with the sections it is in', async () => {
-    const tech = await repo.subscriptions.addSection(uid, 'Tech');
-    const ai = await repo.subscriptions.addSection(
-      uid,
-      'AI',
-      undefined,
-      tech.id,
-    );
+    const tech = await repo.headings.addSection(uid, 'Tech');
+    const ai = await repo.headings.addSection(uid, 'AI', undefined, tech.id);
     const [feed] = await repo.models.feeds.listFeeds(uid);
     await repo.models.feeds.updateFeed(uid, feed!.id, { section_id: ai.id });
     const layout = await paper.composeLayout.run(uid, DAY);
@@ -118,8 +113,8 @@ describe('ComposeLayout', () => {
   });
 
   it('leaves out, for the reader, stories older than a section marks read after', async () => {
-    const section = await repo.subscriptions.addSection(uid, 'Tech');
-    await repo.subscriptions.updateSection(uid, section.id, {
+    const section = await repo.headings.addSection(uid, 'Tech');
+    await repo.headings.updateSection(uid, section.id, {
       auto_mark_read_days: 1,
     });
     const [feed] = await repo.models.feeds.listFeeds(uid);
@@ -136,8 +131,8 @@ describe('ComposeLayout', () => {
   });
 
   it('lets a feed set to never mark read override its section', async () => {
-    const section = await repo.subscriptions.addSection(uid, 'Tech');
-    await repo.subscriptions.updateSection(uid, section.id, {
+    const section = await repo.headings.addSection(uid, 'Tech');
+    await repo.headings.updateSection(uid, section.id, {
       auto_mark_read_days: 1,
     });
     const [feed] = await repo.models.feeds.listFeeds(uid);
@@ -152,8 +147,8 @@ describe('ComposeLayout', () => {
   });
 
   it('prints a feed filed in two sections once, under its print section', async () => {
-    const tech = await repo.subscriptions.addSection(uid, 'Tech');
-    const news = await repo.subscriptions.addSection(uid, 'News');
+    const tech = await repo.headings.addSection(uid, 'Tech');
+    const news = await repo.headings.addSection(uid, 'News');
     const [feed] = await repo.models.feeds.listFeeds(uid);
     await repo.models.feeds.updateFeed(uid, feed!.id, {
       section_ids: [news.id, tech.id],
@@ -269,7 +264,7 @@ describe('ComposeLayout with a custom edition’s pick', () => {
   });
 
   it('prints nothing from feeds outside its sections', async () => {
-    const section = await repo.subscriptions.addSection(uid, 'Tech');
+    const section = await repo.headings.addSection(uid, 'Tech');
     const layout = await paper.composeLayout.run(
       uid,
       DAY,
@@ -280,13 +275,8 @@ describe('ComposeLayout with a custom edition’s pick', () => {
   });
 
   it('prints the feeds of the sections nested in its sections', async () => {
-    const tech = await repo.subscriptions.addSection(uid, 'Tech');
-    const ai = await repo.subscriptions.addSection(
-      uid,
-      'AI',
-      undefined,
-      tech.id,
-    );
+    const tech = await repo.headings.addSection(uid, 'Tech');
+    const ai = await repo.headings.addSection(uid, 'AI', undefined, tech.id);
     const [feed] = await repo.models.feeds.listFeeds(uid);
     await repo.models.feeds.updateFeed(uid, feed!.id, { section_id: ai.id });
     const layout = await paper.composeLayout.run(
@@ -299,8 +289,8 @@ describe('ComposeLayout with a custom edition’s pick', () => {
   });
 
   it('prints a feed filed in its section among others', async () => {
-    const tech = await repo.subscriptions.addSection(uid, 'Tech');
-    const news = await repo.subscriptions.addSection(uid, 'News');
+    const tech = await repo.headings.addSection(uid, 'Tech');
+    const news = await repo.headings.addSection(uid, 'News');
     const [feed] = await repo.models.feeds.listFeeds(uid);
     await repo.models.feeds.updateFeed(uid, feed!.id, {
       section_ids: [news.id, tech.id],

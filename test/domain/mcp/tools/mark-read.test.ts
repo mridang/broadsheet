@@ -110,7 +110,7 @@ describe('mark_read more ways', () => {
   it('marks every story of a section', async () => {
     const { feedId } = await seed();
     const repo = dataServices(db);
-    const section = await repo.subscriptions.addSection(1, 'Tech');
+    const section = await repo.headings.addSection(1, 'Tech');
     await repo.models.feeds.updateFeed(1, feedId, { section_id: section.id });
     expect(await run('mark_read', { section_id: section.id })).toMatchObject({
       marked: 2,

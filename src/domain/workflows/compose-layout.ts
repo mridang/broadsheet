@@ -14,7 +14,9 @@
 
 import { compareText } from '@/domain/shared/intl';
 import { layOut } from '@/domain/render/layout';
-import { FeedFiling, SectionTree } from '@/domain/modules/subscriptions';
+import { FeedFiling } from '@/domain/modules/subscriptions';
+import { SectionTree } from '@/domain/modules/headings';
+import type { HeadingsService } from '@/domain/modules/headings';
 import type { ArticlesService } from '@/domain/modules/articles';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { PreferencesService } from '@/domain/modules/preferences';
@@ -52,6 +54,7 @@ export class ComposeLayout {
     readonly subscriptions: SubscriptionsService,
     readonly preferences: PreferencesService,
     readonly articles: ArticlesService,
+    readonly headings: HeadingsService,
   ) {}
 
   /**
@@ -74,7 +77,7 @@ export class ComposeLayout {
         this.feeds.listFeeds(ownerId),
         readerId === undefined ? undefined : this.reading.readState(readerId),
         readerId === undefined ? [] : this.filters.listClassifiers(readerId),
-        this.subscriptions.listSections(ownerId),
+        this.headings.listSections(ownerId),
         this.preferences.get(readerId ?? ownerId),
         readerId === undefined
           ? new Map<number, Set<number>>()

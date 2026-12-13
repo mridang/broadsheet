@@ -50,9 +50,9 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   const repo = dataServices(createDatabase(made.d1));
-  const savedMine = await repo.editions.saveBriefing(briefing(7));
+  const savedMine = await repo.notes.saveBriefing(briefing(7));
   mine = savedMine.id;
-  const savedTheirs = await repo.editions.saveBriefing(briefing(8));
+  const savedTheirs = await repo.notes.saveBriefing(briefing(8));
   theirs = savedTheirs.id;
   auth = {
     cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,

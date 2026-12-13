@@ -105,15 +105,15 @@ describe('POST /api/feeds/recommendations', () => {
 
 describe('GET /api/feeds/recommendations', () => {
   it('lists approved recommendations only by default', async () => {
-    const a = await repo.subscriptions.addRecommendation(8, {
+    const a = await repo.recommendations.addRecommendation(8, {
       url: 'https://a',
       description: 'd',
     });
-    await repo.subscriptions.addRecommendation(8, {
+    await repo.recommendations.addRecommendation(8, {
       url: 'https://b',
       description: 'd',
     });
-    await repo.subscriptions.decideRecommendation(a.id, 'approved');
+    await repo.recommendations.decideRecommendation(a.id, 'approved');
     const res = await list();
     expect(res.status).toBe(200);
     const { items } = await res.json<{ items: { url: string }[] }>();
@@ -121,7 +121,7 @@ describe('GET /api/feeds/recommendations', () => {
   });
 
   it('lets a curator list pending ones', async () => {
-    await repo.subscriptions.addRecommendation(8, {
+    await repo.recommendations.addRecommendation(8, {
       url: 'https://b',
       description: 'd',
     });

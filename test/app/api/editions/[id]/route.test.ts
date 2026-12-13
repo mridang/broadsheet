@@ -74,10 +74,7 @@ describe('PATCH /api/editions/:id', () => {
   });
 
   it('answers 400 for a section that is not the caller’s', async () => {
-    const section = await dataServices(db).subscriptions.addSection(
-      8,
-      'Theirs',
-    );
+    const section = await dataServices(db).headings.addSection(8, 'Theirs');
     const theirs = section.id;
     const res = await patch(
       mine,

@@ -14,7 +14,7 @@ import { LOOKBACK_HOURS } from '@/domain/modules/schedules';
 import type { BriefingService, Candidate } from '@/domain/modules/briefing';
 import type { ArticlesService } from '@/domain/modules/articles';
 import type { ComposerService } from '@/domain/modules/composer';
-import type { EditionsService } from '@/domain/modules/editions';
+import type { NotesService } from '@/domain/modules/notes';
 import type { PreferencesService } from '@/domain/modules/preferences';
 import type {
   SchedulesService,
@@ -52,7 +52,7 @@ export class WriteScheduledBriefing {
   /**
    * The services and workflows a briefing is written from, in this order:
    * schedules, sections, briefing, composer, preferences, sources, feeds,
-   * articles, editions, candidates, extras.
+   * articles, notes, candidates, extras.
    */
   constructor(
     readonly schedules: SchedulesService,
@@ -63,7 +63,7 @@ export class WriteScheduledBriefing {
     readonly sources: ReadBriefingSources,
     readonly feeds: FeedsReadModel,
     readonly articles: ArticlesService,
-    readonly editions: EditionsService,
+    readonly notes: NotesService,
     readonly candidates: BuildCandidates,
     readonly extras: GatherExtraSections,
   ) {}
@@ -94,7 +94,7 @@ export class WriteScheduledBriefing {
     const covered = await coveredUrls(
       this.articles,
       this.sections,
-      await this.editions.briefedSince(userId, since, {
+      await this.notes.briefedSince(userId, since, {
         slot,
         date: localDate,
       }),
@@ -145,13 +145,13 @@ export class WriteScheduledBriefing {
         skipped: 'Too few stories.',
       };
     }
-    const previous = await this.editions.findBriefing(userId, slot, localDate);
+    const previous = await this.notes.findBriefing(userId, slot, localDate);
     const composed = await this.composer.composeBriefing(
       picks,
       prefs,
       localDate,
     );
-    const briefing = await this.editions.saveBriefing({
+    const briefing = await this.notes.saveBriefing({
       user_id: userId,
       slot,
       local_date: localDate,

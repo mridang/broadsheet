@@ -16,7 +16,7 @@ import {
   subscriptions,
 } from '@/domain/db/schema';
 import { notMuted } from '@/domain/shared/muted';
-import { SectionTree } from '@/domain/modules/subscriptions';
+import { SectionTree } from '@/domain/modules/headings';
 import { summaryColumns } from '@/domain/modules/articles';
 import type { ArticleSummary } from '@/domain/modules/articles';
 import type { Database } from '@/domain/db/client';

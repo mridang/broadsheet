@@ -7,6 +7,7 @@
  */
 
 import type { EditionsService } from '@/domain/modules/editions';
+import type { HeadingsService } from '@/domain/modules/headings';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { RiverChoice } from '@/domain/modules/rivers';
 import type { SubscriptionsService } from '@/domain/modules/subscriptions';
@@ -25,6 +26,7 @@ export class ListRiverChoices {
     readonly subscriptions: SubscriptionsService,
     readonly filters: FiltersService,
     readonly editions: EditionsService,
+    readonly headings: HeadingsService,
   ) {}
 
   /**
@@ -36,7 +38,7 @@ export class ListRiverChoices {
   async run(userId: number): Promise<RiverChoice[]> {
     const [feeds, sections, searches, editions] = await Promise.all([
       this.feeds.listFeeds(userId),
-      this.subscriptions.listSections(userId),
+      this.headings.listSections(userId),
       this.filters.listSearches(userId),
       this.editions.listCustomEditions(userId),
     ]);

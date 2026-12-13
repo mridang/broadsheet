@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
+import { HeadingsRepository, HeadingsService } from '@/domain/modules/headings';
 
 import { createDatabase } from '@/domain/db/client';
 import { SourcesRepository, SourcesService } from '@/domain/modules/sources';
@@ -12,6 +13,7 @@ import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import insecure from '../../fixtures/insecure-urls.json';
 
 let subscriptions: SubscriptionsService;
+let headings: HeadingsService;
 let feeds: FeedsReadModel;
 let sources: SourcesService;
 let importer: ImportFeeds;
@@ -19,14 +21,15 @@ let importer: ImportFeeds;
 beforeEach(() => {
   const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
   subscriptions = new SubscriptionsService(new SubscriptionsRepository(db));
+  headings = new HeadingsService(new HeadingsRepository(db));
   feeds = new FeedsReadModel(db);
   sources = new SourcesService(new SourcesRepository(db));
-  importer = new ImportFeeds(subscriptions, feeds);
+  importer = new ImportFeeds(subscriptions, feeds, headings);
 });
 
 describe('ImportFeeds', () => {
   it('follows new feeds, filing them under sections it creates or reuses', async () => {
-    await subscriptions.addSection(1, 'tech');
+    await headings.addSection(1, 'tech');
     const summary = await importer.run(1, [
       { url: 'https://a.test/1', title: 'One', sections: ['Tech'] },
       { url: 'https://a.test/2', sections: ['News'] },
@@ -38,7 +41,7 @@ describe('ImportFeeds', () => {
       sections_added: 1,
       rejected: [],
     });
-    const sectionsAfter = await subscriptions.listSections(1);
+    const sectionsAfter = await headings.listSections(1);
     expect(sectionsAfter.map((s) => s.name)).toEqual(['tech', 'News']);
     const feedsAfter = await feeds.listFeeds(1);
     expect(feedsAfter.map((f) => f.section_id)).toEqual([1, 2, 2]);
@@ -56,7 +59,7 @@ describe('ImportFeeds', () => {
       'ftp://a.test/2',
       'nonsense',
     ]);
-    expect(await subscriptions.listSections(1)).toEqual([]);
+    expect(await headings.listSections(1)).toEqual([]);
   });
 });
 
@@ -67,7 +70,7 @@ describe('ImportFeeds nesting, matching and names', () => {
       { url: 'https://a.test/2', sections: ['a', 'B'] },
       { url: 'https://a.test/3', sections: ['A'] },
     ]);
-    const sections = await subscriptions.listSections(1);
+    const sections = await headings.listSections(1);
     expect(sections.map((s) => [s.name, s.parent_id])).toEqual([
       ['A', null],
       ['B', sections[0]!.id],
@@ -139,7 +142,7 @@ describe('ImportFeeds filing', () => {
       { url: 'https://a.test/1', sections: ['News'] },
     ]);
     expect(summary).toMatchObject({ added: 1, skipped: 0, sections_added: 2 });
-    const [tech, news] = await subscriptions.listSections(1);
+    const [tech, news] = await headings.listSections(1);
     const [listed] = await feeds.listFeeds(1);
     expect(listed?.section_ids).toEqual([tech!.id, news!.id]);
     expect(summary.feeds[0]?.section_ids).toEqual([tech!.id, news!.id]);

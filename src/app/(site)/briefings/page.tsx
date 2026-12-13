@@ -40,11 +40,7 @@ export default async function BriefingsPage({
   }
   const query = await searchParams;
   const before = beforeOf(query.before);
-  const rows = await services().editions.listBriefings(
-    user.id,
-    PAGE + 1,
-    before,
-  );
+  const rows = await services().notes.listBriefings(user.id, PAGE + 1, before);
   const items = rows.slice(0, PAGE);
   const next = rows.length > PAGE ? items.at(-1)?.id : undefined;
 

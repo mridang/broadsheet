@@ -71,7 +71,7 @@ describe('follow_feed', () => {
 
 describe('follow_feed into a section', () => {
   it('files the new feed', async () => {
-    const section = await dataServices(db).subscriptions.addSection(1, 'Tech');
+    const section = await dataServices(db).headings.addSection(1, 'Tech');
     expect(
       await run('follow_feed', {
         url: 'https://n.test/rss',
@@ -81,10 +81,7 @@ describe('follow_feed into a section', () => {
   });
 
   it("refuses another person's section", async () => {
-    const section = await dataServices(db).subscriptions.addSection(
-      2,
-      'Theirs',
-    );
+    const section = await dataServices(db).headings.addSection(2, 'Theirs');
     await expect(
       run('follow_feed', { url: 'https://n.test/rss', section_id: section.id }),
     ).rejects.toThrow('There is no such section.');
