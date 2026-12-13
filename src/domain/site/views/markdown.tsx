@@ -133,12 +133,9 @@ export function blocks(markdown: string): Block[] {
 /** An answer written in Markdown, rendered safely. */
 export function Markdown({
   text,
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
   className,
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
 }: Readonly<{ text: string; className?: string }>): ReactElement {
   return (
-    // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
     <div className={className}>
       {blocks(text).map((block, index) => {
         if (!('items' in block)) {

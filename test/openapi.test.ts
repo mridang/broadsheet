@@ -46,7 +46,6 @@ const DESCRIBES_EVERY_OPERATION_FULLY_PATTERN_2 = /\{([a-z_]+)\}/gu;
 const CHECK_MEMBERS_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/u;
 
 // The sign-out routes read the session through Next's request cookies.
-// eslint-disable-next-line tslop/no-module-mocking -- the module reads the runtime (cookies or the Cloudflare context), which a test cannot supply, so the test replaces it before importing the code under test
 jest.unstable_mockModule('next/headers', () => ({ cookies: fakeCookies }));
 
 /*

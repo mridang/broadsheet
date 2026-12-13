@@ -47,7 +47,6 @@ describe('pictureSrc', () => {
     '/relative.jpg',
     '//cdn.example.org/a.jpg',
     'http://127.0.0.1/a.jpg',
-    // eslint-disable-next-line no-script-url -- a script URL is the input being refused
     'javascript:alert(1)',
     'not a url',
   ])('shows no picture for %p', async (src) => {

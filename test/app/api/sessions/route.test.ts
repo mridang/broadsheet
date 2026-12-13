@@ -22,7 +22,6 @@ import {
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import type { DatabaseSync } from 'node:sqlite';
 
-// eslint-disable-next-line tslop/no-module-mocking -- the route reads the request cookies through next/headers, so the test replaces it; injecting them would change the route's public API
 jest.unstable_mockModule('next/headers', () => ({
   cookies: fakeCookies,
   headers: async () => {

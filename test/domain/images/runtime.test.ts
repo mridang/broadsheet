@@ -5,7 +5,6 @@ const context = {
   current: null as { env: object; ctx: object } | null,
 };
 
-// eslint-disable-next-line tslop/no-module-mocking -- the module reads the runtime (cookies or the Cloudflare context), which a test cannot supply, so the test replaces it before importing the code under test
 jest.unstable_mockModule('@opennextjs/cloudflare', () => ({
   getCloudflareContext: () => {
     if (context.current === null) {

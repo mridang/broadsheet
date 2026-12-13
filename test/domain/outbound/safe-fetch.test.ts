@@ -22,7 +22,6 @@ describe('isPublicWebUrl', () => {
   it.each([
     'file:///etc/passwd',
     insecure.ftpImage,
-    // eslint-disable-next-line no-script-url -- the address is the input the fetcher must refuse
     'javascript:alert(1)',
     'data:text/html,<p>x</p>',
     'https://localhost/x.jpg',
