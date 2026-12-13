@@ -45,6 +45,21 @@ describe('storyChanges', () => {
     ]);
   });
 
+  it('keeps both texts intact at the word limit', () => {
+    const before = Array.from({ length: MAX_WORDS }, (_, i) => `w${i % 97}`);
+    const after = Array.from({ length: MAX_WORDS }, (_, i) =>
+      i % 7 === 0 ? `x${i}` : `w${i % 97}`,
+    );
+    const runs = storyChanges(before.join(' '), after.join(' '));
+    const side = (ops: readonly string[]) =>
+      runs
+        .filter((run) => ops.includes(run.op))
+        .flatMap((run) => run.text.split(' '))
+        .join(' ');
+    expect(side(['same', 'del'])).toBe(before.join(' '));
+    expect(side(['same', 'ins'])).toBe(after.join(' '));
+  });
+
   it('shows the whole text replaced past the word limit', () => {
     const long = 'w '.repeat(MAX_WORDS + 1);
     expect(storyChanges(long, 'short').map((c) => c.op)).toEqual([

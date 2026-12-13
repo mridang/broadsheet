@@ -121,7 +121,6 @@ describe('refuse', () => {
   });
 });
 
-// eslint-disable-next-line sonarjs/max-lines-per-function -- logic rewrite that would be large
 describe('serveImage', () => {
   it('fetches the picture, keeps a copy at the edge in the background, and sends it', async () => {
     const { cache, stored } = fakeCache();
@@ -278,7 +277,9 @@ describe('serveImage', () => {
     );
     expect(second.status).toBe(304);
   });
+});
 
+describe('serveImage', () => {
   describe('who may ask', () => {
     it('lets the access rules refuse a caller first, before anything else', async () => {
       const refusal = new Response('no', { status: 401 });

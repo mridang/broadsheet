@@ -569,7 +569,6 @@ describe('searchTerms', () => {
   });
 });
 
-// eslint-disable-next-line sonarjs/max-lines-per-function -- the describe groups one search scenario family; splitting it is a large rewrite
 describe('searchArticles and getArticle', () => {
   it('search by author and tag, as NewsBlur does', async () => {
     const repo = dataServices(db);
@@ -700,7 +699,9 @@ describe('searchArticles and getArticle', () => {
       await repo.models.feeds.searchArticles(1, { limit: 10 }),
     ).toHaveLength(2);
   });
+});
 
+describe('searchArticles and getArticle', () => {
   it('list oldest first when asked, paging forwards', async () => {
     const repo = dataServices(db);
     const { source_id } = (await addFeed(db, 1, 'https://a.test/f'))!;
@@ -3521,7 +3522,6 @@ describe('feed recommendations', () => {
   });
 });
 
-// eslint-disable-next-line sonarjs/max-lines-per-function -- the describe groups the query-plan scenarios; splitting it is a large rewrite
 describe('the plans of the statistics, trending and write queries', () => {
   it('drops the stale stories of an edition by probing reads and saves per story', async () => {
     const recorded = recordedDatabase();
@@ -3634,7 +3634,9 @@ describe('the plans of the statistics, trending and write queries', () => {
     expect(plan).toContain('LIST SUBQUERY');
     expect(plan).not.toContain('CORRELATED');
   });
+});
 
+describe('the plans of the statistics, trending and write queries', () => {
   it('counts a story read under another source as read, and each address once', async () => {
     const repo = dataServices(db);
     const a = (await addFeed(db, 1, 'https://a.test/f'))!;

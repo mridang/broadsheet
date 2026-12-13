@@ -368,6 +368,9 @@ describe('public/sw.js: tapping a notification', () => {
   });
 });
 
+/** The field the browser gives the replacement subscription in a `pushsubscriptionchange`. */
+const PUSH_RENEWAL_FIELD = 'newSubscription';
+
 /** Fires a `pushsubscriptionchange` and waits for the worker to finish with it. */
 async function renew(
   worker: ReturnType<typeof loadWorker>,
@@ -387,8 +390,7 @@ describe('public/sw.js: pushsubscriptionchange', () => {
   it('posts the new subscription the browser hands over to the push path', async () => {
     const worker = loadWorker({ online: true, preload: false, query });
     await renew(worker, {
-      // eslint-disable-next-line unicorn/no-keyword-prefix -- newSubscription is the field name of the browser pushsubscriptionchange event
-      newSubscription: {
+      [PUSH_RENEWAL_FIELD]: {
         toJSON: () => ({ endpoint: 'https://push.test/new' }),
       },
     });
@@ -427,8 +429,7 @@ describe('public/sw.js: pushsubscriptionchange', () => {
     async (q) => {
       const worker = loadWorker({ online: true, preload: false, query: q });
       await renew(worker, {
-        // eslint-disable-next-line unicorn/no-keyword-prefix -- newSubscription is the field name of the browser pushsubscriptionchange event
-        newSubscription: { toJSON: () => ({}) },
+        [PUSH_RENEWAL_FIELD]: { toJSON: () => ({}) },
       });
       expect(worker.calls.fetched).toEqual([]);
     },

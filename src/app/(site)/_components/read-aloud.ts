@@ -32,6 +32,68 @@ export type SpeechHost = Readonly<{
   SpeechSynthesisUtterance?: new (text: string) => SpeechSynthesisUtterance;
 }>;
 
+/** The one utterance being read, with the reader's callback for its end. */
+type Active = Readonly<{
+  utterance: SpeechSynthesisUtterance;
+  onEnd: (completed: boolean) => void;
+}>;
+
+/**
+ * A reader over the browser's speech synthesis. What is being read now is kept
+ * in `active`: the browser ends a cancelled utterance a moment later, so a
+ * stale end is ignored rather than stopping the next one.
+ */
+class SpeechReader implements ReadAloud {
+  private active: Active | null = null;
+
+  constructor(
+    private readonly synth: Pick<SpeechSynthesis, 'speak' | 'cancel'>,
+    private readonly utteranceClass: new (
+      text: string,
+    ) => SpeechSynthesisUtterance,
+  ) {}
+
+  play(
+    text: string,
+    onEnd: (completed: boolean) => void,
+    { rate = 1, from = 0, onProgress }: PlayOptions = {},
+  ): void {
+    this.finish();
+    this.synth.cancel();
+    const start = from > 0 && from < text.length ? from : 0;
+    const utterance = Object.assign(
+      new this.utteranceClass(text.slice(start)),
+      { rate },
+    );
+    if (onProgress) {
+      utterance.addEventListener('boundary', (event) =>
+        onProgress(start + event.charIndex),
+      );
+    }
+    utterance.addEventListener('end', () => this.finish(utterance, true));
+    utterance.addEventListener('error', () => this.finish(utterance));
+    this.active = { utterance, onEnd };
+    this.synth.speak(utterance);
+  }
+
+  stop(): void {
+    this.finish();
+    this.synth.cancel();
+  }
+
+  private finish(
+    utterance?: SpeechSynthesisUtterance,
+    completed = false,
+  ): void {
+    if (!this.active || (utterance && this.active.utterance !== utterance)) {
+      return;
+    }
+    const { onEnd } = this.active;
+    this.active = null;
+    onEnd(completed);
+  }
+}
+
 /** A reader using the browser's speech synthesis, or `null` where it has none. */
 export function webSpeech(host: SpeechHost): ReadAloud | null {
   const synth = host.speechSynthesis;
@@ -39,44 +101,7 @@ export function webSpeech(host: SpeechHost): ReadAloud | null {
   if (!synth || !Utterance) {
     return null;
   }
-  // What is being read now. The browser ends a cancelled utterance a moment
-  // later, so a stale end is ignored rather than stopping the next one.
-  // eslint-disable-next-line functional/no-let -- the one utterance being read, replaced as stories change
-  let active: {
-    utterance: SpeechSynthesisUtterance;
-    onEnd: (completed: boolean) => void;
-  } | null = null;
-  const finish = (utterance?: SpeechSynthesisUtterance, completed = false) => {
-    if (!active || (utterance && active.utterance !== utterance)) {
-      return;
-    }
-    const { onEnd } = active;
-    active = null;
-    onEnd(completed);
-  };
-  return {
-    play(text, onEnd, { rate = 1, from = 0, onProgress } = {}) {
-      finish();
-      synth.cancel();
-      const start = from > 0 && from < text.length ? from : 0;
-      const utterance = new Utterance(text.slice(start));
-      // eslint-disable-next-line functional/immutable-data -- an utterance is configured after it is made
-      utterance.rate = rate;
-      if (onProgress) {
-        utterance.addEventListener('boundary', (event) =>
-          onProgress(start + event.charIndex),
-        );
-      }
-      utterance.addEventListener('end', () => finish(utterance, true));
-      utterance.addEventListener('error', () => finish(utterance));
-      active = { utterance, onEnd };
-      synth.speak(utterance);
-    },
-    stop() {
-      finish();
-      synth.cancel();
-    },
-  };
+  return new SpeechReader(synth, Utterance);
 }
 
 /** What is read for a story: its headline, then its excerpt. */

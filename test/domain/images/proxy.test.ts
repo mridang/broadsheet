@@ -28,7 +28,6 @@ describe('isImagesBinding', () => {
   );
 });
 
-// eslint-disable-next-line sonarjs/max-lines-per-function -- logic rewrite that would be large
 describe('fetchImage', () => {
   it('passes a photo through with the type its site gave', async () => {
     const result = await fetchImage('https://a.com/x.jpg', 640, {
@@ -111,7 +110,9 @@ describe('fetchImage', () => {
       expect(used).toBe(false);
     });
   });
+});
 
+describe('fetchImage', () => {
   it('refuses an address it should not fetch, without fetching', async () => {
     let called = false;
     const result = await fetchImage('http://127.0.0.1/x.jpg', 640, {

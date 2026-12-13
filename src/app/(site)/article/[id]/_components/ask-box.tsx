@@ -123,9 +123,9 @@ export function AskBox({ id }: Readonly<{ id: number }>): ReactElement {
         <VoiceButton
           disabled={busy}
           onText={(text) => {
-            if (field.current) {
-              // eslint-disable-next-line functional/immutable-data -- the uncontrolled question box is filled from the dictation
-              field.current.value = text;
+            const box = field.current;
+            if (box) {
+              box.setRangeText(text, 0, box.value.length, 'end');
             }
           }}
         />

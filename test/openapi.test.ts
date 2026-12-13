@@ -397,7 +397,7 @@ function references(node: unknown, found: string[] = []): string[] {
 }
 
 /** A schema with `$ref` and `allOf` resolved into one object schema. */
-function flat(schema: unknown): Json {
+function flat(schema: unknown) {
   const s = deref(schema);
   if (!Array.isArray(s['allOf'])) {
     return s;
@@ -414,7 +414,6 @@ function flat(schema: unknown): Json {
       merged['additionalProperties'] = false;
     }
   }
-  // eslint-disable-next-line tslop/no-known-value-widening -- the function is recursive, so its return type must be written out
   return { ...merged, type: 'object', properties, required };
 }
 
@@ -1344,18 +1343,22 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+/** The value a member is given to be wrong with; `bad` is undefined when nothing can be wrong. */
+interface WrongValue {
+  readonly bad: string | number | undefined;
+}
+
 /** A value of the wrong type for a member, or one outside its enum. */
-// eslint-disable-next-line sonarjs/function-return-type -- the point is to produce a value of the wrong type, so the types differ by design
-function wrongValue(schema: unknown): string | number | undefined {
+function wrongValue(schema: unknown) {
   const s = deref(schema);
   if (Array.isArray(s['enum'])) {
-    return '__not_a_member__';
+    return { bad: '__not_a_member__' } satisfies WrongValue;
   }
   const type = typeNamesOf(s['type']).find((t) => t !== 'null');
   if (type === 'string') {
-    return 12_345;
+    return { bad: 12_345 } satisfies WrongValue;
   }
-  return type ? 'text' : undefined;
+  return { bad: type ? 'text' : undefined } satisfies WrongValue;
 }
 
 /** Text that is no id, date, number or choice, for a path or query. */
@@ -1541,7 +1544,7 @@ describe('every operation agrees with openapi.json', () => {
       }
     }
     for (const p of parameters.filter((x) => x.in === 'query')) {
-      const bad = wrongValue(p.schema);
+      const { bad } = wrongValue(p.schema);
       // Everything in a query is text, so only a number, a flag or a choice can be wrong.
       if (typeof bad === 'string') {
         const query = new URLSearchParams(valid.query ?? '');
@@ -1580,7 +1583,7 @@ describe('every operation agrees with openapi.json', () => {
         await refused(`no ${required}`, { ...valid, body: rest }, 400);
       }
       for (const [name, member] of Object.entries(properties)) {
-        const bad = wrongValue(member);
+        const { bad } = wrongValue(member);
         if (bad !== undefined && valid.body && name in objectOf(valid.body)) {
           await refused(
             `${name} of the wrong type`,

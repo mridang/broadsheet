@@ -120,6 +120,28 @@ export interface ImportProgress extends ImportResult {
 const POLL_MS = 1500;
 
 /**
+ * Polls the import until it is no longer running, each look passed to
+ * `onProgress`. Each poll waits for the one before it, so the recursion depth
+ * follows the time the import takes, not the size of the file.
+ */
+async function followImport(
+  location: string,
+  progress: ImportProgress,
+  onProgress: (progress: ImportProgress) => void,
+  wait: (ms: number) => Promise<void>,
+): Promise<ImportProgress> {
+  if (progress.status !== 'running') {
+    return progress;
+  }
+  await wait(POLL_MS);
+  const look = await fetch(location, { cache: 'no-store' });
+  await ensureOk(look);
+  const next = await look.json<ImportProgress>();
+  onProgress(next);
+  return followImport(location, next, onProgress, wait);
+}
+
+/**
  * Follow the feeds of an OPML file (`POST /api/feeds/imports`). A large file
  * is followed in the background: its progress is fetched until it is done,
  * each look passed to `onProgress`. An import that stopped part way is an
@@ -143,17 +165,9 @@ export async function importOpml(
     return res.json<ImportResult>();
   }
   const location = res.headers.get('location') ?? '';
-  // eslint-disable-next-line functional/no-let -- the latest look at the import, replaced on every poll
-  let progress = await res.json<ImportProgress>();
-  onProgress(progress);
-  // eslint-disable-next-line functional/no-loop-statements -- each poll waits for the one before it
-  while (progress.status === 'running') {
-    await wait(POLL_MS);
-    const look = await fetch(location, { cache: 'no-store' });
-    await ensureOk(look);
-    progress = await look.json<ImportProgress>();
-    onProgress(progress);
-  }
+  const first = await res.json<ImportProgress>();
+  onProgress(first);
+  const progress = await followImport(location, first, onProgress, wait);
   if (progress.status === 'failed') {
     throw new ProblemError(
       `The import stopped after ${progress.processed} of ${countOf(progress.total, 'feed')}.`,

@@ -37,23 +37,18 @@ export function plainText(html: string): string {
 
 /** Removes every `<...>` run; same result as `replaceAll(/<[^>]*>/g, '')`, in linear time. */
 function stripTags(html: string): string {
-  // eslint-disable-next-line functional/no-let -- the diff is a dynamic-programming table filled and walked by index, over up to 3000 words a side
-  let out = '';
-  // eslint-disable-next-line functional/no-let -- the diff is a dynamic-programming table filled and walked by index, over up to 3000 words a side
-  let from = 0;
-  // eslint-disable-next-line functional/no-let -- the diff is a dynamic-programming table filled and walked by index, over up to 3000 words a side
-  let open = html.indexOf('<');
-  // eslint-disable-next-line functional/no-loop-statements -- the diff is a dynamic-programming table filled and walked by index, over up to 3000 words a side
-  while (open !== -1) {
-    const close = html.indexOf('>', open + 1);
-    if (close === -1) {
-      break;
-    }
-    out += html.slice(from, open);
-    from = close + 1;
-    open = html.indexOf('<', from);
-  }
-  return out + html.slice(from);
+  const [head = '', ...rest] = html.split('<');
+  const walked = rest.reduce<{ kept: string; pending: string | null }>(
+    (state, part) => {
+      const close = part.indexOf('>');
+      const joined = `${state.pending ?? ''}<${part}`;
+      return close === -1
+        ? { kept: state.kept, pending: joined }
+        : { kept: state.kept + part.slice(close + 1), pending: null };
+    },
+    { kept: head, pending: null },
+  );
+  return walked.kept + (walked.pending ?? '');
 }
 
 /** Whether the story's text changed since it was first seen. */

@@ -19,20 +19,27 @@ import { cn } from '@/lib/ui';
 import type { ReadAloud } from '@/app/(site)/_components/read-aloud';
 import type { ReactElement } from 'react';
 
-/** One reader for the page, so starting one story stops the last. */
-// eslint-disable-next-line functional/no-let -- page-wide reader, made on first use
-let shared: ReadAloud | null | undefined;
+/** A value made on first use and kept for the life of the page. */
+class Once<T> {
+  private made: Readonly<{ value: T }> | undefined;
 
-/** Whether the person's player was asked for yet. */
-// eslint-disable-next-line functional/no-let -- page-wide load, started on first use
-let loading: Promise<void> | undefined;
+  constructor(private readonly make: () => T) {}
+
+  get(): T {
+    this.made ??= { value: this.make() };
+    return this.made.value;
+  }
+}
+
+/** One reader for the page, so starting one story stops the last. */
+const sharedReader = new Once<ReadAloud | null>(() => webSpeech(globalThis));
+
+/** The person's player, asked for once per page. */
+const playerLoad = new Once(async () => loadPlayer());
 
 /** The page's reader, made on first use. */
 function browserReader(): ReadAloud | null {
-  if (shared === undefined) {
-    shared = webSpeech(globalThis);
-  }
-  return shared;
+  return sharedReader.get();
 }
 
 /** Speech support never changes while the page is open. */
@@ -75,7 +82,7 @@ export function ListenButton({
 
   useEffect(() => {
     if (reader) {
-      loading ??= loadPlayer();
+      void playerLoad.get();
     }
   }, [reader]);
 

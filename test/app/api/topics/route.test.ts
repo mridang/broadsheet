@@ -1,11 +1,4 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
@@ -14,16 +7,6 @@ import {
   sqliteD1,
 } from '../../../helpers/db/sqlite-d1';
 import { SESSION_SECRET, tokenFor } from '../../../domain/auth/auth-test-kit';
-
-const refreshSource = jest.fn<(...args: unknown[]) => Promise<object>>(
-  async () => ({ ok: true, n: 0 }),
-);
-// eslint-disable-next-line tslop/no-module-mocking -- the route imports the scraper directly, so the test replaces that module; injecting it would change the route's public API
-jest.unstable_mockModule('@/domain/scraping/index', () => ({
-  refreshSource,
-  discoverFeed: async (url: string) => url,
-  todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
 
 const route = await import('@/app/api/topics/route');
 
@@ -36,7 +19,6 @@ let auth: CallerCookie;
 const origin = 'https://app.test';
 
 beforeEach(async () => {
-  refreshSource.mockClear();
   const made = sqliteD1(...APP_MIGRATIONS);
   restore = installCloudflareContext(made.d1, { SESSION_SECRET });
   made.raw

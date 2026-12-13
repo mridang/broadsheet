@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 import { transcribeAudio } from '@/app/(site)/article/[id]/_components/answer-requests';
 import { useApiAction } from '@/domain/views/http';
@@ -11,6 +11,19 @@ import type { ReactElement } from 'react';
 /** Whether a browser can record never changes, so nothing is subscribed. */
 function noChanges(): () => void {
   return () => undefined;
+}
+
+/** The audio a recorder has produced so far, in the order it came. */
+class Chunks {
+  private parts: readonly Blob[] = [];
+
+  add(part: Blob): void {
+    this.parts = [...this.parts, part];
+  }
+
+  blob(type: string): Blob {
+    return new Blob([...this.parts], { type });
+  }
 }
 
 /**
@@ -27,7 +40,7 @@ export function VoiceButton({
 }>): ReactElement | null {
   const { busy, error, run } = useApiAction();
   const [recording, setRecording] = useState(false);
-  const recorder = useRef<MediaRecorder | null>(null);
+  const [recorder, setRecorder] = useState<MediaRecorder | null>(null);
   // False on the server and while hydrating, so both render the same.
   const supported = useSyncExternalStore(
     noChanges,
@@ -39,31 +52,29 @@ export function VoiceButton({
   }
   const start = async (): Promise<void> => {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const chunks: Blob[] = [];
+    const chunks = new Chunks();
     const rec = new MediaRecorder(stream);
     rec.addEventListener('dataavailable', (event) => {
-      // eslint-disable-next-line functional/immutable-data -- collects the recording's chunks as they arrive
-      chunks.push(event.data);
+      chunks.add(event.data);
     });
     rec.addEventListener('stop', () => {
       // eslint-disable-next-line functional/no-loop-statements -- stops each of the stream's tracks
       for (const track of stream.getTracks()) {
         track.stop();
       }
-      const audio = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+      const audio = chunks.blob(rec.mimeType || 'audio/webm');
       void run(
         async () => onText(await transcribeAudio(audio)),
         'Could not hear that.',
       );
     });
     rec.start();
-    // eslint-disable-next-line functional/immutable-data -- the ref holds the recorder in use
-    recorder.current = rec;
+    setRecorder(rec);
     setRecording(true);
   };
   const toggle = (): void => {
     if (recording) {
-      recorder.current?.stop();
+      recorder?.stop();
       setRecording(false);
     } else {
       void start().catch(() => setRecording(false));

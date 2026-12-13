@@ -35,6 +35,14 @@ export class DurableObject<Env = unknown> {
   ) {}
 }
 
+/** The Workflow base class: it keeps the context and settings the runtime hands it. */
+export class WorkflowEntrypoint<Env = unknown> {
+  constructor(
+    protected ctx: ExecutionContext,
+    protected env: Env,
+  ) {}
+}
+
 /** The active span, while there is one. */
 const span = {
   setAttribute(key: string, value: unknown): void {

@@ -1,313 +1,21 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { CadenceService } from '@/domain/modules/cadence';
-import { FetchSources } from '@/domain/workflows/fetch-sources';
-import { LayOutIssues } from '@/domain/workflows/lay-out-issues';
-import { ListDueBriefings } from '@/domain/workflows/list-due-briefings';
-import { NotifyReaders } from '@/domain/workflows/notify-readers';
-import { RunDailyScrape } from '@/domain/workflows/run-daily-scrape';
-import { StartBriefings } from '@/domain/workflows/start-briefings';
-import { WriteDueBriefings } from '@/domain/workflows/write-due-briefings';
-import { standIn } from '../helpers/workflow-double';
-import { fixtureContext, fixtureEnv } from './fixtures';
-import type { Data } from '@/domain/data';
-import type { DueBriefing } from '@/domain/workflows/list-due-briefings';
-import type { WorkflowStep } from 'cloudflare:workers';
-
-const calls: string[] = [];
-const failing = new Set<number>();
-const refusing = new Set<number>();
-const failingIssues = new Set<number>();
-const failingPushes = new Set<number>();
-const failingNotices = new Set<number>();
-const written = new Set<string>();
-const failingBriefings = new Set<number>();
-const thinBriefings = new Set<number>();
-
-/**
- * The services of the app, with the workflows built over them the way the
- * composition root builds them, so the code under test runs the real workflows.
- */
-const wired = (s: Data) => ({
-  ...s,
-  cadence: new CadenceService(),
-  startBriefings: new StartBriefings(
-    new ListDueBriefings(s.subscriptions, s.preferences, s.schedules, s.notes),
-  ),
-  writeDueBriefings: new WriteDueBriefings(
-    s.notes,
-    s.writeScheduledBriefing,
-    s.sendBriefingReady,
-  ),
-  scrapeDaily: new RunDailyScrape(
-    new FetchSources(s.models.feeds, s.sources),
-    s.clusterArticles,
-    new NotifyReaders(s.notifications, s.notifyNewStories),
-    new LayOutIssues(
-      s.subscriptions,
-      s.editions,
-      s.publishIssue,
-      s.sendIssueReady,
-      s.publishEditionIssue,
-    ),
-  ),
-});
-
-// eslint-disable-next-line tslop/no-module-mocking -- cloudflare:workers is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule(
-  'cloudflare:workers',
-  () => ({
-    WorkflowEntrypoint: class {
-      constructor(
-        readonly ctx: unknown,
-        readonly env: unknown,
-      ) {}
-    },
-  }),
-  { virtual: true },
-);
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/db/client is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/db/client', () => ({
-  createDatabase: () => 'db',
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/services is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/services', () => ({
-  dataServices: () =>
-    wired(
-      standIn<Data>({
-        imports: {
-          importChunk: async (id: string, user: number, feeds: unknown[]) => {
-            calls.push(`chunk:${id}:${user}:${feeds.length}`);
-            if (failingChunks.has(feeds.length)) {
-              throw new Error('database down');
-            }
-            return feeds.map((_f, index) => ({
-              id: 100 + index,
-              url: `https://f.test/${index}`,
-            }));
-          },
-          finish: async (id: string, status: string) => {
-            calls.push(`finish:${id}:${status}`);
-          },
-          purgeFinished: async (before: Date) => {
-            calls.push(`purgeImports:${before.toISOString()}`);
-            return 1;
-          },
-        },
-        clusterArticles: {
-          run: async (edition: string) => {
-            calls.push(`cluster:${edition}`);
-            return { articles: 10, clusters: 1 };
-          },
-        },
-        models: {
-          feeds: {
-            dueSources: async () => [
-              { id: 1, url: 'https://a.test/f', title: 'A' },
-              { id: 2, url: 'https://b.test/f', title: 'B' },
-            ],
-          },
-        },
-        schedules: {
-          dueSlots: (prefs: { briefing_enabled: boolean }) =>
-            prefs.briefing_enabled
-              ? [
-                  { slot: 'morning', date: '2026-11-01' },
-                  { slot: 'evening', date: '2026-11-01' },
-                ]
-              : [],
-        },
-        sendBriefingReady: {
-          run: async (_env: unknown, user: number, id: number) => {
-            calls.push(`briefing-push:${user}:${id}`);
-            return { sent: 1, failed: 0, removed: 0 };
-          },
-        },
-        sendIssueReady: {
-          run: async (_env: unknown, user: number, date: string) => {
-            calls.push(`push:${user}:${date}`);
-            if (failingPushes.has(user)) {
-              throw new Error('database down');
-            }
-            return { sent: 1, failed: 0, removed: 0 };
-          },
-        },
-        notifyNewStories: {
-          run: async (_env: unknown, user: number, date: string) => {
-            calls.push(`notice:${user}:${date}`);
-            if (failingNotices.has(user)) {
-              throw new Error('database down');
-            }
-            return { stories: 1, pushed: 1, emailed: 0, hooked: 0 };
-          },
-        },
-        writeScheduledBriefing: {
-          run: async (user: number, slot: string, date: string) => {
-            calls.push(`brief:${user}:${slot}:${date}`);
-            if (failingBriefings.has(user)) {
-              throw new Error('model down');
-            }
-            if (thinBriefings.has(user)) {
-              return { replaced: false };
-            }
-            return {
-              briefing: { id: 40, title: 'Morning', status: 'complete' },
-              replaced: false,
-            };
-          },
-        },
-        subscriptions: { readerIds: async () => [7, 8] },
-        publishIssue: {
-          run: async (user: number, date: string) => {
-            calls.push(`issue:${user}:${date}`);
-            if (failingIssues.has(user)) {
-              throw new Error('model down');
-            }
-            return 3;
-          },
-        },
-        publishEditionIssue: {
-          run: async (edition: { id: number }, date: string) => {
-            calls.push(`edition:${edition.id}:${date}`);
-            if (failingIssues.has(edition.id)) {
-              throw new Error('model down');
-            }
-            return 2;
-          },
-        },
-        notifications: {
-          notifiedUserIds: async () => [7],
-          ruleUserIds: async () => [7, 9],
-        },
-        preferences: {
-          all: async () => new Map([[8, { briefing_enabled: false }]]),
-        },
-        notes: {
-          findBriefing: async (user: number, slot: string, date: string) =>
-            written.has(`${user}:${slot}:${date}`) ? { id: 1 } : undefined,
-        },
-        editions: {
-          allCustomEditions: async () => [{ id: 30, user_id: 7 }],
-        },
-        sources: {
-          recordFetch: async (id: number, error?: string) => {
-            calls.push(`recordFetch:${id}:${error}`);
-          },
-        },
-      }),
-    ),
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/scraping/index is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/scraping/index', () => ({
-  FETCH_FAILED: 'The feed could not be fetched.',
-  scrapeSource: async (
-    _db: unknown,
-    _env: unknown,
-    source: { id: number },
-    edition: string,
-  ) => {
-    calls.push(`scrape:${source.id}:${edition}`);
-    if (failing.has(source.id)) {
-      throw new Error('feed down');
-    }
-    if (refusing.has(source.id)) {
-      return { articles: 0, failed: 'The feed answered HTTP 404.' };
-    }
-    return { articles: 5 };
-  },
-  refreshSource: async (
-    _db: unknown,
-    _env: unknown,
-    source: { id: number },
-  ) => {
-    calls.push(`refresh:${source.id}`);
-    if (failing.has(source.id)) {
-      throw new Error('feed down');
-    }
-    return { ok: true, n: 1 };
-  },
-  backfillRecent: async (_db: unknown, _env: unknown, days: number) => {
-    calls.push(`backfillRecent:${days}`);
-  },
-  todayEdition: () => new Date().toISOString().slice(0, 10),
-}));
-
-const failingChunks = new Set<number>();
-let purgeFails = false;
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/modules/imports is imported directly by the code under test for its chunk size, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/modules/imports', () => ({
-  IMPORT_CHUNK: 2,
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/auth/purge is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/auth/purge', () => ({
-  purgeAuthData: async (_db: unknown, now: number) => {
-    calls.push(`purgeAuth:${now}`);
-    if (purgeFails) {
-      throw new Error('database down');
-    }
-  },
-}));
-
-const {
-  default: extraHandlers,
+import {
   BriefingRun,
-  DailyScrape,
   FeedImportRun,
-} = await import('@/domain/worker-extras');
-
-/** The cron trigger that fires at `time`, every five minutes. */
-const tick = (time: string): ScheduledController => ({
-  cron: '*/5 * * * *',
-  scheduledTime: Date.parse(time),
-  noRetry: () => undefined,
-});
-
-/** The cron handler, which the Worker always has. */
-const { scheduled } = extraHandlers;
-if (!scheduled) {
-  throw new TypeError('the Worker has no scheduled handler');
-}
-
-/** A step runner like the Workflows one: names each step and runs it once. */
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the double implements `do`, the one member of the Workflows step the code under test calls, not the whole step
-const step = {
-  do: async <Result>(name: string, ...rest: unknown[]): Promise<Result> => {
-    calls.push(`step:${name}`);
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- like Workflows' `step.do<T>`, the double runs the callback it is given last and hands back what it returned, as the caller names it
-    const run = rest.at(-1) as () => Promise<Result>;
-    return run();
-  },
-} as unknown as WorkflowStep;
-
-/** Run the Workflow as if started on 1 November 2026. */
-const run = async (payload: { fetchOnly?: boolean } = {}) =>
-  DailyScrape.prototype.run.call(
-    { env: { DB: {} } },
-    {
-      payload,
-      timestamp: new Date('2026-11-01T06:00:00Z'),
-      instanceId: 'run',
-      workflowName: 'daily-scrape',
-    },
-    step,
-  );
+  calls,
+  faults,
+  resetDouble,
+  run,
+  scheduled,
+  setPurgeFails,
+  step,
+  tick,
+} from '../helpers/worker-extras';
+import { fixtureContext, fixtureEnv } from './fixtures';
+import type { DueBriefing } from '@/domain/workflows/list-due-briefings';
 
 afterEach(() => {
-  failingChunks.clear();
-  purgeFails = false;
-  written.clear();
-  failingBriefings.clear();
-  thinBriefings.clear();
-  calls.length = 0;
-  failing.clear();
-  refusing.clear();
-  failingIssues.clear();
-  failingPushes.clear();
-  failingNotices.clear();
+  resetDouble();
   jest.restoreAllMocks();
 });
 
@@ -347,7 +55,7 @@ describe('DailyScrape', () => {
 
   it('records a source that still fails and moves on', async () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    failing.add(1);
+    faults.failing.add(1);
     expect(await run()).toEqual({ sources: 2, ok: 1, articles: 5 });
     expect(calls).toContain('step:record failure of source 1');
     expect(calls).toContain('recordFetch:1:feed down');
@@ -356,7 +64,7 @@ describe('DailyScrape', () => {
 
   it('counts a source whose answer was refused without retrying or recording it again', async () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    refusing.add(1);
+    faults.refusing.add(1);
     expect(await run()).toEqual({ sources: 2, ok: 1, articles: 5 });
     expect(calls).not.toContain('step:record failure of source 1');
   });
@@ -368,7 +76,7 @@ describe('DailyScrape issues', () => {
     const error = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    failingIssues.add(7);
+    faults.failingIssues.add(7);
     await run();
     expect(String(error.mock.calls[0]?.[0])).toContain('issue.failed');
     expect(calls).toContain('issue:8:2026-11-01');
@@ -379,7 +87,7 @@ describe('DailyScrape notifications', () => {
   it('does not notify a reader whose issue failed', async () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    failingIssues.add(7);
+    faults.failingIssues.add(7);
     await run();
     expect(calls).not.toContain('push:7:2026-11-01');
     expect(calls).toContain('push:8:2026-11-01');
@@ -390,7 +98,7 @@ describe('DailyScrape notifications', () => {
     const error = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    failingNotices.add(7);
+    faults.failingNotices.add(7);
     await run();
     expect(String(error.mock.calls[0]?.[0])).toContain('notification.failed');
     expect(calls).toContain('issue:7:2026-11-01');
@@ -401,7 +109,7 @@ describe('DailyScrape notifications', () => {
     const error = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    failingPushes.add(7);
+    faults.failingPushes.add(7);
     await run();
     expect(String(error.mock.calls[0]?.[0])).toContain('push.failed');
     expect(calls).toContain('push:8:2026-11-01');
@@ -414,7 +122,7 @@ describe('DailyScrape custom editions', () => {
     const error = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    failingIssues.add(30);
+    faults.failingIssues.add(30);
     await run();
     expect(String(error.mock.calls[0]?.[0])).toContain('"edition":30');
   });
@@ -500,7 +208,7 @@ describe('scheduled clean-up', () => {
     const error = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    purgeFails = true;
+    setPurgeFails(true);
     await fire();
     expect(error.mock.calls.map(String).join(',')).toContain('purge.failed');
   });
@@ -546,7 +254,7 @@ describe('FeedImportRun', () => {
     const error = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    failingChunks.add(1);
+    faults.failingChunks.add(1);
     expect(await importRun(3)).toEqual({ added: 2 });
     expect(calls).toContain('finish:imp:failed');
     expect(calls).not.toContain('step:fetch source 100');
@@ -558,7 +266,7 @@ describe('FeedImportRun', () => {
     const error = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    failing.add(100);
+    faults.failing.add(100);
     await importRun(2);
     expect(String(error.mock.calls[0]?.[0])).toContain('fetch.failed');
     expect(calls).toContain('refresh:101');
@@ -593,7 +301,7 @@ describe('BriefingRun', () => {
 
   it('skips a briefing another run wrote meanwhile', async () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    written.add('7:morning:2026-11-01');
+    faults.written.add('7:morning:2026-11-01');
     expect(
       await brief([{ user: 7, slot: 'morning', date: '2026-11-01' }]),
     ).toEqual({ due: 1, written: 0 });
@@ -602,7 +310,7 @@ describe('BriefingRun', () => {
 
   it('pushes nothing when too few stories made a briefing', async () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    thinBriefings.add(7);
+    faults.thinBriefings.add(7);
     await brief([{ user: 7, slot: 'morning', date: '2026-11-01' }]);
     expect(calls.some((c) => c.startsWith('briefing-push'))).toBe(false);
   });
@@ -612,7 +320,7 @@ describe('BriefingRun', () => {
     const error = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    failingBriefings.add(7);
+    faults.failingBriefings.add(7);
     expect(
       await brief([
         { user: 7, slot: 'morning', date: '2026-11-01' },
@@ -658,8 +366,8 @@ describe('scheduled briefings', () => {
 
   it('starts nothing when nothing is due', async () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    written.add('7:morning:2026-11-01');
-    written.add('7:evening:2026-11-01');
+    faults.written.add('7:morning:2026-11-01');
+    faults.written.add('7:evening:2026-11-01');
     const create = jest.fn<(opts: unknown) => Promise<{ id: string }>>(
       async () => ({ id: 'run-2' }),
     );

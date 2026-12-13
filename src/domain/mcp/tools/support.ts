@@ -93,20 +93,20 @@ export function sectionTree(
   sections: readonly Section[],
   root: number,
 ): Set<number> {
-  const tree = new Set([root]);
-  // eslint-disable-next-line functional/no-let, functional/no-loop-statements -- repeats until no section is added to the tree
-  for (let grew = true; grew;) {
-    grew = false;
-    // eslint-disable-next-line functional/no-loop-statements -- visits each section once per pass
-    for (const s of sections) {
-      if (s.parent_id !== null && tree.has(s.parent_id) && !tree.has(s.id)) {
-        // eslint-disable-next-line functional/immutable-data -- grows the tree being built
-        tree.add(s.id);
-        grew = true;
-      }
-    }
-  }
-  return tree;
+  const grow = (tree: ReadonlySet<number>) =>
+    sections.reduce(
+      (acc, s) =>
+        s.parent_id !== null && acc.has(s.parent_id) && !acc.has(s.id)
+          ? new Set([...acc, s.id])
+          : acc,
+      tree,
+    );
+  return new Set(
+    Array.from({ length: sections.length }).reduce<ReadonlySet<number>>(
+      (tree) => grow(tree),
+      new Set([root]),
+    ),
+  );
 }
 
 /**

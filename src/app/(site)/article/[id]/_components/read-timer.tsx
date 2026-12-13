@@ -15,24 +15,31 @@ export interface ReadClock {
   hide(now: number): number;
 }
 
+/** The clock's running state: when it was last shown, and the time spent so far. */
+class Clock implements ReadClock {
+  private shown: number | null;
+  private spent = 0;
+
+  constructor(visible: boolean, now: number) {
+    this.shown = visible ? now : null;
+  }
+
+  show(at: number): void {
+    this.shown ??= at;
+  }
+
+  hide(at: number): number {
+    if (this.shown !== null) {
+      this.spent += at - this.shown;
+    }
+    this.shown = null;
+    return Math.round(this.spent / 1000);
+  }
+}
+
 /** A clock that starts in view at `now` when `visible`. */
 export function readClock(visible: boolean, now: number): ReadClock {
-  // eslint-disable-next-line functional/no-let -- the clock's running state
-  let shown = visible ? now : null;
-  // eslint-disable-next-line functional/no-let -- the clock's running state
-  let spent = 0;
-  return {
-    show(at) {
-      shown ??= at;
-    },
-    hide(at) {
-      if (shown !== null) {
-        spent += at - shown;
-      }
-      shown = null;
-      return Math.round(spent / 1000);
-    },
-  };
+  return new Clock(visible, now);
 }
 
 /**
