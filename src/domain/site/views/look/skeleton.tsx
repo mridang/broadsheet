@@ -6,9 +6,7 @@ import type { ReactElement } from 'react';
  * it pulses gently (still, for people who ask for less motion).
  */
 export function Skeleton({
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
   className,
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
 }: Readonly<{ className?: string }>): ReactElement {
   return (
     <span

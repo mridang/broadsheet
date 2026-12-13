@@ -68,7 +68,6 @@ export function AddTokenForm({
         </p>
         <button
           type="button"
-          // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
           className={buttonClass({ className: 'mt-3' })}
           onClick={() => globalThis.location.reload()}
         >

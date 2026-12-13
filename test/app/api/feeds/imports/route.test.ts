@@ -103,7 +103,6 @@ describe('POST /api/feeds/imports', () => {
       sections_added: 1,
       rejected: [
         {
-          // eslint-disable-next-line no-script-url -- the address is the input the import must reject
           url: 'javascript:x',
           reason: 'url: must be an http or https address.',
         },

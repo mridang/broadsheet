@@ -391,7 +391,6 @@ export function KeyboardShortcuts(): ReactElement {
                   className={buttonClass({
                     variant: 'ghost',
                     size: 'sm',
-                    // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
                     className: 'w-full justify-start font-medium',
                   })}
                   onClick={() => choose(desk)}
