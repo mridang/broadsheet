@@ -190,6 +190,10 @@ export default [
     'tools',
     'audience',
     'notices',
+    'notes',
+    'issues',
+    'headings',
+    'recommendations',
   ].map((name) => ({
     files: [`src/domain/modules/${name}/**/*.ts`],
     rules: {

@@ -11,7 +11,7 @@ import { DEFAULT_LIMIT, MAX_LIMIT, paging } from '@/lib/api/paging';
 import { verdict } from '@/domain/render/tiers';
 import type { Tier, Training, Verdict } from '@/domain/render/tiers';
 import type { Issue } from '@/domain/workflows';
-import type { IssueListing } from '@/domain/modules/editions';
+import type { IssueListing } from '@/domain/modules/issues';
 import type { Category } from '@/domain/modules/sections';
 
 const issueDates = new IssueDates();

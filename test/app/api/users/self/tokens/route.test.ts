@@ -80,7 +80,7 @@ describe('POST /api/users/self/tokens', () => {
   });
 
   it('answers 400 for a section that is not the person’s', async () => {
-    const section = await dataServices(db).subscriptions.addSection(8, 'Tech');
+    const section = await dataServices(db).headings.addSection(8, 'Tech');
     const res = await post({
       scope: 'section',
       section_id: String(section.id),

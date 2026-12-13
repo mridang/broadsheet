@@ -32,7 +32,7 @@ import { appOrigins, runtime } from '@/lib/cloudflare';
 import type { Parse } from '@/lib/endpoint';
 import type { Conversion } from '@/domain/modules/discover';
 import type { CurrentUserResolver } from '@/domain/api/auth';
-import type { FeedRecommendation } from '@/domain/modules/subscriptions';
+import type { FeedRecommendation } from '@/domain/modules/recommendations';
 import type { RankedSource, TrendingKind } from '@/domain/modules/trending';
 import type { User } from '@/domain/modules/identity';
 
@@ -454,7 +454,7 @@ export function createRecommendationsCollection(
           throw ApiError.forbidden('Only a curator sees those.');
         }
         return {
-          items: await services().subscriptions.listRecommendations(status),
+          items: await services().recommendations.listRecommendations(status),
         };
       },
     })
@@ -469,7 +469,7 @@ export function createRecommendationsCollection(
       headers: { 'Cache-Control': 'no-store' },
       view: recommendationResource,
       handle: async ({ input, caller: user }) =>
-        services().subscriptions.addRecommendation(user.id, input),
+        services().recommendations.addRecommendation(user.id, input),
     });
 }
 
@@ -511,7 +511,7 @@ export function createRecommendationItem(
       const id = parseFeedId(idOf(request));
       return id === undefined
         ? undefined
-        : services().subscriptions.decideRecommendation(id, status);
+        : services().recommendations.decideRecommendation(id, status);
     },
   });
 }

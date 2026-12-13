@@ -87,7 +87,8 @@ async function trendingSites(uid: number, kind: TrendingKind): Promise<Found> {
 
 /** The feeds editors put forward for everyone. */
 async function recommended(followed: ReadonlySet<string>): Promise<Found> {
-  const picks = await services().subscriptions.listRecommendations('approved');
+  const picks =
+    await services().recommendations.listRecommendations('approved');
   return {
     feeds: picks.slice(0, LIMIT).map((r) => ({
       url: r.url,

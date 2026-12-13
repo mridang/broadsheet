@@ -12,7 +12,8 @@ import {
 } from '@/domain/modules/sources';
 import { ConversationTitles } from '@/domain/modules/assistant';
 import { ArticleSearch } from '@/domain/modules/articles';
-import { FeedFiling, SectionTree } from '@/domain/modules/subscriptions';
+import { FeedFiling } from '@/domain/modules/subscriptions';
+import { SectionTree } from '@/domain/modules/headings';
 import { IssueDates } from '@/domain/modules/editions';
 import { StoryClock } from '@/domain/modules/reading';
 import { StoryLength } from '@/domain/modules/briefing';
@@ -22,7 +23,7 @@ import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { fixtureArticle } from '../../fixtures';
 import type { Data } from '@/domain/services';
 import type { Profile } from '@/domain/modules/identity';
-import type { Section } from '@/domain/modules/subscriptions';
+import type { Section } from '@/domain/modules/headings';
 import type { Database } from '@/domain/db/client';
 import type { ScrapedItem } from '@/domain/scraping/codec';
 
@@ -182,7 +183,7 @@ describe('updateFeed', () => {
   it('renames, mutes and files only the caller’s feed', async () => {
     const repo = dataServices(db);
     const feed = (await addFeed(db, 1, 'https://a.test/f', 'A'))!;
-    const section = await repo.subscriptions.addSection(1, 'Tech');
+    const section = await repo.headings.addSection(1, 'Tech');
     expect(
       await repo.models.feeds.updateFeed(1, feed.id, {
         title: 'Mine',
@@ -211,11 +212,11 @@ describe('updateFeed', () => {
 describe('sections', () => {
   it('adds sections after the others and lists them in order', async () => {
     const repo = dataServices(db);
-    await repo.subscriptions.addSection(1, 'B', 5);
-    await repo.subscriptions.addSection(1, 'A', 2);
-    await repo.subscriptions.addSection(1, 'C');
-    await repo.subscriptions.addSection(2, 'Other');
-    const listSectionsResult = await repo.subscriptions.listSections(1);
+    await repo.headings.addSection(1, 'B', 5);
+    await repo.headings.addSection(1, 'A', 2);
+    await repo.headings.addSection(1, 'C');
+    await repo.headings.addSection(2, 'Other');
+    const listSectionsResult = await repo.headings.listSections(1);
     expect(listSectionsResult.map((s) => [s.name, s.position])).toEqual([
       ['A', 2],
       ['B', 5],
@@ -225,9 +226,9 @@ describe('sections', () => {
 
   it('renames or moves only the caller’s section', async () => {
     const repo = dataServices(db);
-    const s = await repo.subscriptions.addSection(1, 'A');
+    const s = await repo.headings.addSection(1, 'A');
     expect(
-      await repo.subscriptions.updateSection(1, s.id, {
+      await repo.headings.updateSection(1, s.id, {
         name: 'Z',
         position: 4,
       }),
@@ -236,13 +237,13 @@ describe('sections', () => {
       position: 4,
     });
     expect(
-      await repo.subscriptions.updateSection(2, s.id, { name: 'Q' }),
+      await repo.headings.updateSection(2, s.id, { name: 'Q' }),
     ).toBeUndefined();
   });
 
   it('removes a section, leaving its feeds under no section', async () => {
     const repo = dataServices(db);
-    const s = await repo.subscriptions.addSection(1, 'A');
+    const s = await repo.headings.addSection(1, 'A');
     const feed = (await addFeed(db, 1, 'https://a.test/f'))!;
     await repo.models.feeds.updateFeed(1, feed.id, { section_id: s.id });
     expect(await repo.models.feeds.removeSection(2, s.id)).toBe(false);
@@ -1360,13 +1361,13 @@ describe('clusters and issues', () => {
 
   it('stores and replaces a person’s issue for a day', async () => {
     const repo = dataServices(db);
-    await repo.editions.saveIssue(1, '2026-11-01', '{"groups":[]}', 'One');
-    await repo.editions.saveIssue(1, '2026-11-01', '{"groups":[]}', null);
-    expect(await repo.editions.getIssue(1, '2026-11-01')).toMatchObject({
+    await repo.issues.saveIssue(1, '2026-11-01', '{"groups":[]}', 'One');
+    await repo.issues.saveIssue(1, '2026-11-01', '{"groups":[]}', null);
+    expect(await repo.issues.getIssue(1, '2026-11-01')).toMatchObject({
       layout: '{"groups":[]}',
       briefing: null,
     });
-    expect(await repo.editions.getIssue(2, '2026-11-01')).toBeUndefined();
+    expect(await repo.issues.getIssue(2, '2026-11-01')).toBeUndefined();
   });
 });
 
@@ -2002,8 +2003,8 @@ describe('trendingSources', () => {
 describe('removeSection and custom editions', () => {
   it('drops the removed section from the editions that printed it', async () => {
     const repo = dataServices(db);
-    const keep = await repo.subscriptions.addSection(1, 'Keep');
-    const gone = await repo.subscriptions.addSection(1, 'Gone');
+    const keep = await repo.headings.addSection(1, 'Keep');
+    const gone = await repo.headings.addSection(1, 'Gone');
     const { id } = await repo.editions.addCustomEdition(1, {
       name: 'Weekend',
       section_ids: [keep.id, gone.id],
@@ -2083,11 +2084,11 @@ describe('feed order and timed mutes', () => {
 describe('nested sections', () => {
   it('lists each section followed by the sections nested in it', async () => {
     const repo = dataServices(db);
-    const b = await repo.subscriptions.addSection(1, 'B', 1);
-    const a = await repo.subscriptions.addSection(1, 'A', 0);
-    await repo.subscriptions.addSection(1, 'B2', undefined, b.id);
-    await repo.subscriptions.addSection(1, 'A1', undefined, a.id);
-    const listSectionsResult2 = await repo.subscriptions.listSections(1);
+    const b = await repo.headings.addSection(1, 'B', 1);
+    const a = await repo.headings.addSection(1, 'A', 0);
+    await repo.headings.addSection(1, 'B2', undefined, b.id);
+    await repo.headings.addSection(1, 'A1', undefined, a.id);
+    const listSectionsResult2 = await repo.headings.listSections(1);
     expect(listSectionsResult2.map((s) => s.name)).toEqual([
       'A',
       'A1',
@@ -2098,9 +2099,9 @@ describe('nested sections', () => {
 
   it('puts a new nested section after its siblings only', async () => {
     const repo = dataServices(db);
-    const top = await repo.subscriptions.addSection(1, 'Top');
-    await repo.subscriptions.addSection(1, 'Other');
-    const addSectionResult = await repo.subscriptions.addSection(
+    const top = await repo.headings.addSection(1, 'Top');
+    await repo.headings.addSection(1, 'Other');
+    const addSectionResult = await repo.headings.addSection(
       1,
       'Child',
       undefined,
@@ -2111,51 +2112,39 @@ describe('nested sections', () => {
 
   it('allows a parent that is the person’s and outside the section', async () => {
     const repo = dataServices(db);
-    const a = await repo.subscriptions.addSection(1, 'A');
-    const b = await repo.subscriptions.addSection(1, 'B', undefined, a.id);
-    const c = await repo.subscriptions.addSection(1, 'C');
-    const theirs = await repo.subscriptions.addSection(2, 'Theirs');
-    expect(await repo.subscriptions.canNestUnder(1, c.id, b.id)).toBe(true);
-    expect(await repo.subscriptions.canNestUnder(1, undefined, a.id)).toBe(
-      true,
-    );
-    expect(await repo.subscriptions.canNestUnder(1, a.id, a.id)).toBe(false);
-    expect(await repo.subscriptions.canNestUnder(1, a.id, b.id)).toBe(false);
-    expect(await repo.subscriptions.canNestUnder(1, c.id, theirs.id)).toBe(
-      false,
-    );
-    expect(await repo.subscriptions.canNestUnder(1, c.id, 999)).toBe(false);
+    const a = await repo.headings.addSection(1, 'A');
+    const b = await repo.headings.addSection(1, 'B', undefined, a.id);
+    const c = await repo.headings.addSection(1, 'C');
+    const theirs = await repo.headings.addSection(2, 'Theirs');
+    expect(await repo.headings.canNestUnder(1, c.id, b.id)).toBe(true);
+    expect(await repo.headings.canNestUnder(1, undefined, a.id)).toBe(true);
+    expect(await repo.headings.canNestUnder(1, a.id, a.id)).toBe(false);
+    expect(await repo.headings.canNestUnder(1, a.id, b.id)).toBe(false);
+    expect(await repo.headings.canNestUnder(1, c.id, theirs.id)).toBe(false);
+    expect(await repo.headings.canNestUnder(1, c.id, 999)).toBe(false);
   });
 
   it('moves a section under another, and back to the top level', async () => {
     const repo = dataServices(db);
-    const a = await repo.subscriptions.addSection(1, 'A');
-    const b = await repo.subscriptions.addSection(1, 'B');
-    const updateSectionResult = await repo.subscriptions.updateSection(
-      1,
-      b.id,
-      {
-        parent_id: a.id,
-      },
-    );
+    const a = await repo.headings.addSection(1, 'A');
+    const b = await repo.headings.addSection(1, 'B');
+    const updateSectionResult = await repo.headings.updateSection(1, b.id, {
+      parent_id: a.id,
+    });
     expect(updateSectionResult?.parent_id).toBe(a.id);
-    const updateSectionResult2 = await repo.subscriptions.updateSection(
-      1,
-      b.id,
-      {
-        parent_id: null,
-      },
-    );
+    const updateSectionResult2 = await repo.headings.updateSection(1, b.id, {
+      parent_id: null,
+    });
     expect(updateSectionResult2?.parent_id).toBeNull();
   });
 
   it('moves the sections inside a removed one up to its parent', async () => {
     const repo = dataServices(db);
-    const a = await repo.subscriptions.addSection(1, 'A');
-    const b = await repo.subscriptions.addSection(1, 'B', undefined, a.id);
-    const c = await repo.subscriptions.addSection(1, 'C', undefined, b.id);
+    const a = await repo.headings.addSection(1, 'A');
+    const b = await repo.headings.addSection(1, 'B', undefined, a.id);
+    const c = await repo.headings.addSection(1, 'C', undefined, b.id);
     await repo.models.feeds.removeSection(1, b.id);
-    const getSectionResult = await repo.subscriptions.getSection(1, c.id);
+    const getSectionResult = await repo.headings.getSection(1, c.id);
     expect(getSectionResult?.parent_id).toBe(a.id);
   });
 });
@@ -2296,19 +2285,15 @@ describe('cluster siblings, issue lists and source counts', () => {
   it('lists a person’s issues newest first, before a date', async () => {
     const repo = dataServices(db);
     for (const d of ['2026-10-30', '2026-10-31', '2026-11-01']) {
-      await repo.editions.saveIssue(1, d, '{"groups":[]}', d);
+      await repo.issues.saveIssue(1, d, '{"groups":[]}', d);
     }
-    await repo.editions.saveIssue(2, '2026-11-01', '{"groups":[]}', null);
-    const listIssuesResult = await repo.editions.listIssues(1, 2);
+    await repo.issues.saveIssue(2, '2026-11-01', '{"groups":[]}', null);
+    const listIssuesResult = await repo.issues.listIssues(1, 2);
     expect(listIssuesResult.map((index) => index.date)).toEqual([
       '2026-11-01',
       '2026-10-31',
     ]);
-    const listIssuesResult2 = await repo.editions.listIssues(
-      1,
-      5,
-      '2026-10-31',
-    );
+    const listIssuesResult2 = await repo.issues.listIssues(1, 5, '2026-10-31');
     expect(listIssuesResult2.map((index) => index.date)).toEqual([
       '2026-10-30',
     ]);
@@ -2316,8 +2301,8 @@ describe('cluster siblings, issue lists and source counts', () => {
 
   it('keeps the stories a stored note covers', async () => {
     const repo = dataServices(db);
-    await repo.editions.saveIssue(1, '2026-11-01', '{"groups":[]}', 'N', '[1]');
-    const getIssueResult = await repo.editions.getIssue(1, '2026-11-01');
+    await repo.issues.saveIssue(1, '2026-11-01', '{"groups":[]}', 'N', '[1]');
+    const getIssueResult = await repo.issues.getIssue(1, '2026-11-01');
     expect(getIssueResult?.briefing_stories).toBe('[1]');
   });
 
@@ -2351,8 +2336,8 @@ describe('cluster siblings, issue lists and source counts', () => {
 describe('feeds in several sections', () => {
   it('files a feed in several sections, printing under the first', async () => {
     const repo = dataServices(db);
-    const a = await repo.subscriptions.addSection(1, 'A');
-    const b = await repo.subscriptions.addSection(1, 'B');
+    const a = await repo.headings.addSection(1, 'A');
+    const b = await repo.headings.addSection(1, 'B');
     const feed = (await addFeed(db, 1, 'https://a.test/f'))!;
     expect(
       await repo.models.feeds.updateFeed(1, feed.id, {
@@ -2367,9 +2352,9 @@ describe('feeds in several sections', () => {
 
   it('keeps the other sections when only the print section changes', async () => {
     const repo = dataServices(db);
-    const a = await repo.subscriptions.addSection(1, 'A');
-    const b = await repo.subscriptions.addSection(1, 'B');
-    const c = await repo.subscriptions.addSection(1, 'C');
+    const a = await repo.headings.addSection(1, 'A');
+    const b = await repo.headings.addSection(1, 'B');
+    const c = await repo.headings.addSection(1, 'C');
     const feed = (await addFeed(db, 1, 'https://a.test/f'))!;
     await repo.models.feeds.updateFeed(1, feed.id, {
       section_ids: [a.id, b.id],
@@ -2386,8 +2371,8 @@ describe('feeds in several sections', () => {
 
   it('moves a feed to its next section when its print section is removed', async () => {
     const repo = dataServices(db);
-    const a = await repo.subscriptions.addSection(1, 'A');
-    const b = await repo.subscriptions.addSection(1, 'B');
+    const a = await repo.headings.addSection(1, 'A');
+    const b = await repo.headings.addSection(1, 'B');
     const feed = (await addFeed(db, 1, 'https://a.test/f'))!;
     await repo.models.feeds.updateFeed(1, feed.id, {
       section_ids: [a.id, b.id],
@@ -2399,8 +2384,8 @@ describe('feeds in several sections', () => {
 
   it('forgets the sections of a feed that is unfollowed', async () => {
     const repo = dataServices(db);
-    const a = await repo.subscriptions.addSection(1, 'A');
-    const b = await repo.subscriptions.addSection(1, 'B');
+    const a = await repo.headings.addSection(1, 'A');
+    const b = await repo.headings.addSection(1, 'B');
     const feed = (await addFeed(db, 1, 'https://a.test/f'))!;
     await repo.models.feeds.updateFeed(1, feed.id, {
       section_ids: [a.id, b.id],
@@ -2414,7 +2399,7 @@ describe('feeds in several sections', () => {
 describe('moveFeeds and removeFeeds', () => {
   it('moves only the caller’s feeds and counts them', async () => {
     const repo = dataServices(db);
-    const s = await repo.subscriptions.addSection(1, 'S');
+    const s = await repo.headings.addSection(1, 'S');
     const a = (await addFeed(db, 1, 'https://a.test/a'))!;
     const theirs = (await addFeed(db, 2, 'https://a.test/b'))!;
     expect(
@@ -2439,14 +2424,9 @@ describe('moveFeeds and removeFeeds', () => {
 describe('removeSection with its feeds', () => {
   it('unfollows the feeds only inside it and removes the sections in it', async () => {
     const repo = dataServices(db);
-    const top = await repo.subscriptions.addSection(1, 'Top');
-    const inner = await repo.subscriptions.addSection(
-      1,
-      'Inner',
-      undefined,
-      top.id,
-    );
-    const other = await repo.subscriptions.addSection(1, 'Other');
+    const top = await repo.headings.addSection(1, 'Top');
+    const inner = await repo.headings.addSection(1, 'Inner', undefined, top.id);
+    const other = await repo.headings.addSection(1, 'Other');
     const only = (await addFeed(db, 1, 'https://a.test/only'))!;
     const deep = (await addFeed(db, 1, 'https://a.test/deep'))!;
     const shared = (await addFeed(db, 1, 'https://a.test/shared'))!;
@@ -2457,7 +2437,7 @@ describe('removeSection with its feeds', () => {
       section_ids: [top.id, other.id],
     });
     expect(await repo.models.feeds.removeSection(1, top.id, true)).toBe(true);
-    const listSectionsResult3 = await repo.subscriptions.listSections(1);
+    const listSectionsResult3 = await repo.headings.listSections(1);
     expect(listSectionsResult3.map((s) => s.name)).toEqual(['Other']);
     const listFeedsResult4 = await listFeeds(db, 1);
     expect(listFeedsResult4.map((f) => [f.id, f.section_ids])).toEqual([
@@ -2468,18 +2448,18 @@ describe('removeSection with its feeds', () => {
 
   it('removes nothing of another person’s', async () => {
     const repo = dataServices(db);
-    const s = await repo.subscriptions.addSection(1, 'S');
+    const s = await repo.headings.addSection(1, 'S');
     expect(await repo.models.feeds.removeSection(2, s.id, true)).toBe(false);
-    expect(await repo.subscriptions.listSections(1)).toHaveLength(1);
+    expect(await repo.headings.listSections(1)).toHaveLength(1);
   });
 });
 
 describe('section icons and days', () => {
   it('stores an icon and the days, and clears them', async () => {
     const repo = dataServices(db);
-    const s = await repo.subscriptions.addSection(1, 'S');
+    const s = await repo.headings.addSection(1, 'S');
     expect(
-      await repo.subscriptions.updateSection(1, s.id, {
+      await repo.headings.updateSection(1, s.id, {
         icon: '{"type":"emoji","data":"📰"}',
         auto_mark_read_days: 3,
       }),
@@ -2488,7 +2468,7 @@ describe('section icons and days', () => {
       auto_mark_read_days: 3,
     });
     expect(
-      await repo.subscriptions.updateSection(1, s.id, {
+      await repo.headings.updateSection(1, s.id, {
         icon: null,
         auto_mark_read_days: null,
       }),
@@ -3264,55 +3244,52 @@ describe('briefings', () => {
 
   it('stores, finds and replaces a briefing by slot and day', async () => {
     const repo = dataServices(db);
-    const first = await repo.editions.saveBriefing(briefing());
-    const again = await repo.editions.saveBriefing(
+    const first = await repo.notes.saveBriefing(briefing());
+    const again = await repo.notes.saveBriefing(
       briefing({ summary: 'Again.' }),
     );
     expect(again.id).toBe(first.id);
-    const findBriefingResult = await repo.editions.findBriefing(
+    const findBriefingResult = await repo.notes.findBriefing(
       1,
       'morning',
       '2026-11-01',
     );
     expect(findBriefingResult?.summary).toBe('Again.');
     expect(
-      await repo.editions.findBriefing(1, 'evening', '2026-11-01'),
+      await repo.notes.findBriefing(1, 'evening', '2026-11-01'),
     ).toBeUndefined();
-    const getBriefingResult = await repo.editions.getBriefing(1, first.id);
+    const getBriefingResult = await repo.notes.getBriefing(1, first.id);
     expect(getBriefingResult?.id).toBe(first.id);
-    expect(await repo.editions.getBriefing(2, first.id)).toBeUndefined();
+    expect(await repo.notes.getBriefing(2, first.id)).toBeUndefined();
   });
 
   it('lists briefings newest first, one person’s or everyone’s', async () => {
     const repo = dataServices(db);
-    const a = await repo.editions.saveBriefing(briefing());
-    const b = await repo.editions.saveBriefing(briefing({ slot: 'evening' }));
-    const c = await repo.editions.saveBriefing(briefing({ user_id: 2 }));
-    const listBriefingsResult = await repo.editions.listBriefings(1, 5);
+    const a = await repo.notes.saveBriefing(briefing());
+    const b = await repo.notes.saveBriefing(briefing({ slot: 'evening' }));
+    const c = await repo.notes.saveBriefing(briefing({ user_id: 2 }));
+    const listBriefingsResult = await repo.notes.listBriefings(1, 5);
     expect(listBriefingsResult.map((x) => x.id)).toEqual([b.id, a.id]);
-    const listBriefingsResult2 = await repo.editions.listBriefings(
-      undefined,
-      5,
-    );
+    const listBriefingsResult2 = await repo.notes.listBriefings(undefined, 5);
     expect(listBriefingsResult2.map((x) => x.id)).toEqual([c.id, b.id, a.id]);
-    const listBriefingsResult3 = await repo.editions.listBriefings(1, 5, b.id);
+    const listBriefingsResult3 = await repo.notes.listBriefings(1, 5, b.id);
     expect(listBriefingsResult3.map((x) => x.id)).toEqual([a.id]);
   });
 
   it('lists what recent briefings covered, but for the one written again', async () => {
     const repo = dataServices(db);
-    await repo.editions.saveBriefing(briefing({ stories: '[1]' }));
-    await repo.editions.saveBriefing(
+    await repo.notes.saveBriefing(briefing({ stories: '[1]' }));
+    await repo.notes.saveBriefing(
       briefing({ slot: 'evening', stories: '[2]' }),
     );
-    expect(await repo.editions.briefedSince(1, '2000-01-01')).toHaveLength(2);
+    expect(await repo.notes.briefedSince(1, '2000-01-01')).toHaveLength(2);
     expect(
-      await repo.editions.briefedSince(1, '2000-01-01', {
+      await repo.notes.briefedSince(1, '2000-01-01', {
         slot: 'morning',
         date: '2026-11-01',
       }),
     ).toEqual(['[2]']);
-    expect(await repo.editions.briefedSince(1, '2999-01-01')).toEqual([]);
+    expect(await repo.notes.briefedSince(1, '2999-01-01')).toEqual([]);
   });
 
   it('keeps every preference and reads them all back', async () => {
@@ -3521,25 +3498,25 @@ describe('trendingSites and searchSources', () => {
 describe('feed recommendations', () => {
   it('waits for a curator, then lists approved ones last decided first', async () => {
     const repo = dataServices(db);
-    const a = await repo.subscriptions.addRecommendation(1, {
+    const a = await repo.recommendations.addRecommendation(1, {
       url: 'https://a.test/f',
       description: 'Good',
     });
-    const b = await repo.subscriptions.addRecommendation(1, {
+    const b = await repo.recommendations.addRecommendation(1, {
       url: 'https://b.test/f',
       title: 'B',
       description: 'Also good',
     });
     const listRecommendationsResult =
-      await repo.subscriptions.listRecommendations('pending');
+      await repo.recommendations.listRecommendations('pending');
     expect(listRecommendationsResult.map((r) => r.id)).toEqual([b.id, a.id]);
-    await repo.subscriptions.decideRecommendation(a.id, 'approved');
-    await repo.subscriptions.decideRecommendation(b.id, 'declined');
+    await repo.recommendations.decideRecommendation(a.id, 'approved');
+    await repo.recommendations.decideRecommendation(b.id, 'declined');
     const listRecommendationsResult2 =
-      await repo.subscriptions.listRecommendations('approved');
+      await repo.recommendations.listRecommendations('approved');
     expect(listRecommendationsResult2.map((r) => r.id)).toEqual([a.id]);
     expect(
-      await repo.subscriptions.decideRecommendation(999, 'approved'),
+      await repo.recommendations.decideRecommendation(999, 'approved'),
     ).toBeUndefined();
   });
 });

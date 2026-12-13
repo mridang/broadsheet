@@ -6,7 +6,8 @@
  * subscriptions module and the feeds read model and changes nothing.
  */
 
-import { SectionTree } from '@/domain/modules/subscriptions';
+import { SectionTree } from '@/domain/modules/headings';
+import type { HeadingsService } from '@/domain/modules/headings';
 import type { SubscriptionsService } from '@/domain/modules/subscriptions';
 import type { FeedsReadModel } from '@/domain/workflows/read-models/feeds';
 
@@ -23,6 +24,7 @@ export class ReadBriefingSources {
   constructor(
     readonly subscriptions: SubscriptionsService,
     readonly feeds: FeedsReadModel,
+    readonly headings: HeadingsService,
   ) {}
 
   /**
@@ -38,7 +40,7 @@ export class ReadBriefingSources {
     if (!m) {
       return undefined;
     }
-    const sections = await this.subscriptions.listSections(userId);
+    const sections = await this.headings.listSections(userId);
     const ids = sectionTree.descendants(sections, Number(m[1]));
     const list = await this.feeds.listFeeds(userId);
     return list

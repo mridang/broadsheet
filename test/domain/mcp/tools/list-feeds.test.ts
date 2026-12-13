@@ -77,7 +77,7 @@ async function seed(): Promise<{ feedId: number; articleId: number }> {
 describe('list_feeds', () => {
   it('lists the feeds and sections of the caller only', async () => {
     await seed();
-    await dataServices(db).subscriptions.addSection(1, 'Tech');
+    await dataServices(db).headings.addSection(1, 'Tech');
     await dataServices(db).models.feeds.addFeed(2, 'https://other.test/feed');
     expect(await run('list_feeds')).toMatchObject({
       feeds: [{ url: 'https://a.test/feed' }],
@@ -100,7 +100,7 @@ describe('list_feeds with counts', () => {
   it('counts unread and monthly stories per feed and section', async () => {
     const { feedId, articleId } = await seed();
     const repo = dataServices(db);
-    const section = await repo.subscriptions.addSection(1, 'Tech');
+    const section = await repo.headings.addSection(1, 'Tech');
     await repo.models.feeds.updateFeed(1, feedId, { section_id: section.id });
     await repo.models.reading.markRead(1, articleId);
     expect(await run('list_feeds', { include_counts: true })).toMatchObject({

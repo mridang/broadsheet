@@ -1,11 +1,12 @@
 /**
  * @packageDocumentation
  *
- * Subscriptions: the feeds a person follows and the sections they file them
- * under. It keeps each subscription with its own title, mute, position and
- * icon, the nested sections, the feeds recommended to everyone, and the merge
- * of one source into another. It owns those tables and the section tree rules
- * (`SectionTree`, `FeedFiling`). The feed's own data (address, validators,
+ * Subscriptions: the feeds a person follows. It keeps each subscription with its own
+ * title, mute, position and icon, the filing of a feed under its sections, and the
+ * merge of one source into another. It owns the subscription tables and the rule
+ * that decides when a feed's stories count as read (`FeedFiling`). The sections a
+ * feed is filed under belong to the headings module, and the feeds recommended to
+ * everyone to the recommendations module. The feed's own data (address, validators,
  * errors) belongs to the sources module.
  *
  * @example
@@ -21,14 +22,10 @@ export { SubscriptionsRepository } from '@/domain/modules/subscriptions/reposito
 export { SubscriptionsService } from '@/domain/modules/subscriptions/service';
 export type { SubscriptionsPorts } from '@/domain/modules/subscriptions/ports';
 export type {
-  FeedRecommendation,
-  Section,
-  SectionChanges,
-} from '@/domain/modules/subscriptions/model';
-export type {
   Feed,
   FeedStatistics,
   FeedChanges,
   FeedRow,
+  SectionSetting,
 } from '@/domain/modules/subscriptions/model';
-export { SectionTree, FeedFiling } from '@/domain/modules/subscriptions/model';
+export { FeedFiling } from '@/domain/modules/subscriptions/model';

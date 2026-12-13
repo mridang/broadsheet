@@ -25,7 +25,7 @@ describe('ListRiverChoices', () => {
       'https://r.test/rss',
       'R',
     ))!;
-    const section = await repo.subscriptions.addSection(uid, 'Tech');
+    const section = await repo.headings.addSection(uid, 'Tech');
     await repo.filters.addSearch(uid, 'rust', null);
     const choices = await riverServices(db).listRiverChoices.run(uid);
     expect(choices).toEqual([

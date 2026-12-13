@@ -36,7 +36,7 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com');
   db = createDatabase(made.d1);
-  await dataServices(db).editions.saveIssue(
+  await dataServices(db).issues.saveIssue(
     7,
     DAY,
     JSON.stringify({

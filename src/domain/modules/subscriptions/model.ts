@@ -1,16 +1,11 @@
 /**
  * @packageDocumentation
  *
- * The rows the subscriptions module returns: a person's sections and feeds, the
- * statistics of a source, the edits a person may make, and the feed recommendations
- * put forward for everyone. {@link SectionTree} orders and names sections, and
- * {@link FeedFiling} files feeds in them. Both keep no state.
+ * The rows the subscriptions module returns: a person's feeds with their mutes,
+ * statistics and edits, and the rule that decides when a feed's stories count as
+ * read from the sections it prints under (`FeedFiling`). Sections and feed
+ * recommendations have modules of their own (headings and recommendations).
  */
-
-import type { feedRecommendations, sections } from '@/domain/db/schema';
-
-/** A heading a person groups their feeds under. */
-export type Section = typeof sections.$inferSelect;
 
 /**
  * A feed a person follows: their subscription (whose id it carries) joined to
@@ -104,96 +99,16 @@ export interface FeedChanges {
   readonly auto_mark_read_days?: number | null;
 }
 
-/**
- * The parts of a section a person can change; a null parent is top level and
- * null days inherit.
- */
-export interface SectionChanges {
-  readonly name?: string;
-  readonly position?: number;
-  readonly parent_id?: number | null;
-  /** The icon as stored JSON, or null for none. */
-  readonly icon?: string | null;
-  readonly auto_mark_read_days?: number | null;
-}
-
-/** A feed put forward for everyone. */
-export type FeedRecommendation = typeof feedRecommendations.$inferSelect;
-
 /** A feed row as the repository selects it, before its sections are listed. */
 export type FeedRow = Omit<Feed, 'section_ids'> & {
   readonly extra_sections: string | null;
 };
 
-/** Reads the nesting of a person's sections: the page order, the sections under one, and the heading a section prints under. It keeps no state. */
-export class SectionTree {
-  /**
-   * Sections in page order: top-level ones in the order given, each followed by
-   * the sections nested under it. A section whose parent is gone counts as top
-   * level.
-   */
-  order(rows: readonly Section[]): Section[] {
-    const ids = new Set(rows.map((s) => s.id));
-    const children = Map.groupBy(rows, (s) =>
-      s.parent_id !== null && ids.has(s.parent_id) ? s.parent_id : null,
-    );
-    type Walk = { readonly out: Section[]; readonly seen: ReadonlySet<number> };
-    const visit = (parent: number | null, seen: ReadonlySet<number>): Walk =>
-      (children.get(parent) ?? []).reduce<Walk>(
-        (walk, s) => {
-          if (walk.seen.has(s.id)) {
-            return walk;
-          }
-          const below = visit(s.id, new Set(walk.seen).add(s.id));
-          return { out: [...walk.out, s, ...below.out], seen: below.seen };
-        },
-        { out: [], seen },
-      );
-    const { out, seen } = visit(null, new Set());
-    return [...out, ...rows.filter((s) => !seen.has(s.id))];
-  }
-
-  /** The ids of `id` and every section nested under it, however deep. */
-  descendants(all: readonly Section[], id: number): Set<number> {
-    const grow = (found: ReadonlySet<number>): ReadonlySet<number> => {
-      const next = found.union(
-        new Set(
-          all.flatMap((s) =>
-            s.parent_id !== null && found.has(s.parent_id) ? [s.id] : [],
-          ),
-        ),
-      );
-      return next.size === found.size ? found : grow(next);
-    };
-    return new Set(grow(new Set([id])));
-  }
-
-  /**
-   * The names of a section and the sections it is in, outermost first. A loop
-   * stops where it comes back round.
-   */
-  names(all: readonly Section[], id: number): string[] {
-    const byId = new Map(all.map((s) => [s.id, s]));
-    const walk = (
-      at: Section | undefined,
-      seen: ReadonlySet<number>,
-    ): string[] =>
-      !at || seen.has(at.id)
-        ? []
-        : [
-            ...walk(
-              at.parent_id === null ? undefined : byId.get(at.parent_id),
-              new Set(seen).add(at.id),
-            ),
-            at.name,
-          ];
-    return walk(byId.get(id), new Set());
-  }
-
-  /** A section's heading: its name after the names of the sections it is in. */
-  path(all: readonly Section[], id: number): string {
-    return this.names(all, id).join(' · ');
-  }
+/** The fields of a section that decide where a feed's stories count as read: the section, its parent and its own setting. */
+export interface SectionSetting {
+  readonly id: number;
+  readonly parent_id: number | null;
+  readonly auto_mark_read_days: number | null;
 }
 
 /** Where a feed is filed and when its stories count as read: the feed built from a selected row, whether it sits in some sections, and the days after which its stories are read. It keeps no state. */
@@ -226,7 +141,7 @@ export class FeedFiling {
    */
   autoMarkReadDays(
     feed: Pick<Feed, 'section_id' | 'section_ids' | 'auto_mark_read_days'>,
-    all: readonly Section[],
+    all: readonly SectionSetting[],
     person = 0,
   ): number | undefined {
     if (feed.auto_mark_read_days !== null) {
@@ -234,7 +149,7 @@ export class FeedFiling {
     }
     const byId = new Map(all.map((s) => [s.id, s]));
     const find = (
-      at: Section | undefined,
+      at: SectionSetting | undefined,
       seen: ReadonlySet<number>,
     ): number | undefined => {
       if (!at || seen.has(at.id)) {

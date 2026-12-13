@@ -32,7 +32,7 @@ const story = (over: Partial<ScrapedItem>): ScrapedItem => ({
 describe('editionStories', () => {
   it('lists the newest edition of unmuted feeds, best first, optionally one section', async () => {
     const main = dataServices(db);
-    const section = await main.subscriptions.addSection(1, 'Tech');
+    const section = await main.headings.addSection(1, 'Tech');
     const a = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
     const b = (await main.models.feeds.addFeed(1, 'https://b.test/f'))!;
     const muted = (await main.models.feeds.addFeed(1, 'https://c.test/f'))!;
@@ -59,9 +59,9 @@ describe('editionStories', () => {
 
   it('takes in the sections nested in a section, and feeds filed there among others', async () => {
     const main = dataServices(db);
-    const tech = await main.subscriptions.addSection(1, 'Tech');
-    const ai = await main.subscriptions.addSection(1, 'AI', undefined, tech.id);
-    const news = await main.subscriptions.addSection(1, 'News');
+    const tech = await main.headings.addSection(1, 'Tech');
+    const ai = await main.headings.addSection(1, 'AI', undefined, tech.id);
+    const news = await main.headings.addSection(1, 'News');
     const nested = (await main.models.feeds.addFeed(1, 'https://a.test/f'))!;
     const both = (await main.models.feeds.addFeed(1, 'https://b.test/f'))!;
     await main.models.feeds.updateFeed(1, nested.id, { section_id: ai.id });

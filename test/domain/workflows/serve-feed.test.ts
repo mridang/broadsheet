@@ -30,6 +30,7 @@ beforeEach(() => {
     repo.models.reading,
     repo.models.outbound,
     atom,
+    repo.headings,
   );
   serve = new ServeFeed(repo.tokens, stories, atom);
 });
@@ -61,7 +62,7 @@ const fetchFeed = async (query: string) =>
 
 /** Person 1 follows two feeds, one in a section, with today's stories. */
 async function paper(): Promise<{ sectionId: number; articleId: number }> {
-  const section = await repo.subscriptions.addSection(1, 'Tech');
+  const section = await repo.headings.addSection(1, 'Tech');
   const a = (await repo.models.feeds.addFeed(1, 'https://a.test/f'))!;
   const b = (await repo.models.feeds.addFeed(1, 'https://b.test/f'))!;
   await repo.models.feeds.updateFeed(1, a.id, { section_id: section.id });

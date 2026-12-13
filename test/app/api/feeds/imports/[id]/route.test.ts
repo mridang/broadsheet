@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { HeadingsRepository, HeadingsService } from '@/domain/modules/headings';
 
 import { SESSION_COOKIE } from '@/domain/auth/app';
 import { createDatabase } from '@/domain/db/client';
@@ -42,6 +43,7 @@ beforeEach(async () => {
     importer: new ImportFeeds(
       new SubscriptionsService(new SubscriptionsRepository(db)),
       new FeedsReadModel(db),
+      new HeadingsService(new HeadingsRepository(db)),
     ),
   });
   auth = {

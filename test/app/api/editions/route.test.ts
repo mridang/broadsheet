@@ -31,7 +31,7 @@ beforeEach(async () => {
     )
     .run('g7', 'a@b.com', 'g8', 'b@b.com');
   db = createDatabase(made.d1);
-  const section = await dataServices(db).subscriptions.addSection(8, 'Theirs');
+  const section = await dataServices(db).headings.addSection(8, 'Theirs');
   theirs = section.id;
   auth = {
     cookie: `${SESSION_COOKIE}=${await tokenFor({ id: 7 })}`,
@@ -53,7 +53,7 @@ const editions = async () => dataServices(db).editions.listCustomEditions(7);
 
 describe('POST /api/editions', () => {
   it('answers 201 with the new edition and where to find it', async () => {
-    const section = await dataServices(db).subscriptions.addSection(7, 'Tech');
+    const section = await dataServices(db).headings.addSection(7, 'Tech');
     const mine = section.id;
     const res = await post(
       JSON.stringify({

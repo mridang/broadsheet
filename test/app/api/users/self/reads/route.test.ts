@@ -160,7 +160,7 @@ describe('POST /api/users/self/reads with a scope', () => {
   });
 
   it('marks nothing in an empty section', async () => {
-    const section = await dataServices(db).subscriptions.addSection(7, 'Tech');
+    const section = await dataServices(db).headings.addSection(7, 'Tech');
     expect(await items({ section_id: String(section.id) })).toEqual([]);
   });
 

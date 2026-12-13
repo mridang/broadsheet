@@ -182,7 +182,7 @@ describe('POST /api/users/self/classifiers feeds and scopes', () => {
   });
 
   it('answers 201 with the scope for a classifier scoped to a section', async () => {
-    const section = await dataServices(db).subscriptions.addSection(7, 'Tech');
+    const section = await dataServices(db).headings.addSection(7, 'Tech');
     const res = await post(
       JSON.stringify({
         kind: 'title',

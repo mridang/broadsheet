@@ -98,9 +98,10 @@ export function paperServices(db: Database, reply: unknown) {
     repo.subscriptions,
     repo.preferences,
     repo.articles,
+    repo.headings,
   );
   const editionPick = new EditionPick(repo.articles, repo.reading);
-  const storedIssue = new StoredIssue(repo.editions, sections);
+  const storedIssue = new StoredIssue(repo.issues, sections);
   const storedEditionIssue = new StoredEditionIssue(repo.editions, sections);
   return {
     calls,
@@ -121,7 +122,7 @@ export function paperServices(db: Database, reply: unknown) {
       repo.prompts,
       composeLayout,
       repo.preferences,
-      repo.editions,
+      repo.issues,
       briefingFor,
     ),
     publishEditionIssue: new PublishEditionIssue(
@@ -150,7 +151,8 @@ export async function seedReader(
 /** The river services and workflows, built over `db` from the paper's services. */
 export function riverServices(db: Database) {
   const paper = paperServices(db, '');
-  const { models, subscriptions, filters, editions, articles } = paper.repo;
+  const { models, subscriptions, filters, editions, articles, headings } =
+    paper.repo;
   const { feeds, reading } = models;
   const rivers = new RiversService(new RiversRepository(db));
   const ownsRiverTarget = new OwnsRiverTarget(
@@ -158,12 +160,14 @@ export function riverServices(db: Database) {
     subscriptions,
     filters,
     editions,
+    headings,
   );
   const listRiverChoices = new ListRiverChoices(
     feeds,
     subscriptions,
     filters,
     editions,
+    headings,
   );
   const listRiverStories = new ListRiverStories(
     rivers,

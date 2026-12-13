@@ -73,7 +73,7 @@ const decide = async (id: string | number, body: string) =>
 
 describe('PATCH /api/feeds/recommendations/:id', () => {
   it('lets a curator approve a recommendation', async () => {
-    const r = await repo.subscriptions.addRecommendation(8, {
+    const r = await repo.recommendations.addRecommendation(8, {
       url: 'https://a',
       description: 'd',
     });
@@ -83,7 +83,7 @@ describe('PATCH /api/feeds/recommendations/:id', () => {
   });
 
   it('answers 403 to someone who is not a curator', async () => {
-    const r = await repo.subscriptions.addRecommendation(8, {
+    const r = await repo.recommendations.addRecommendation(8, {
       url: 'https://a',
       description: 'd',
     });

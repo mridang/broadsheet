@@ -5,12 +5,12 @@
  * each slot of their day whose time has come on their own clock, by their
  * preferences (the defaults for those who changed none), skipping a slot that
  * already has a briefing. The workflow only joins the answers of the
- * subscriptions, preferences, schedules and editions modules, so the rules of
+ * subscriptions, preferences, schedules and notes modules, so the rules of
  * a schedule stay in the schedules module.
  */
 
 import { DEFAULT_PREFERENCES } from '@/domain/modules/preferences';
-import type { EditionsService } from '@/domain/modules/editions';
+import type { NotesService } from '@/domain/modules/notes';
 import type { PreferencesService } from '@/domain/modules/preferences';
 import type { SchedulesService, Slot } from '@/domain/modules/schedules';
 import type { SubscriptionsService } from '@/domain/modules/subscriptions';
@@ -28,13 +28,13 @@ export class ListDueBriefings {
    * @param subscriptions - the readers, who are the people following something
    * @param preferences - each reader's briefing schedule
    * @param schedules - the slots that are due for a schedule at a moment
-   * @param editions - the briefings already written, which are skipped
+   * @param notes - the briefings already written, which are skipped
    */
   constructor(
     readonly subscriptions: SubscriptionsService,
     readonly preferences: PreferencesService,
     readonly schedules: SchedulesService,
-    readonly editions: EditionsService,
+    readonly notes: NotesService,
   ) {}
 
   /**
@@ -58,7 +58,7 @@ export class ListDueBriefings {
     return candidates.reduce<Promise<DueBriefing[]>>(
       async (previous, candidate) => {
         const due = await previous;
-        return (await this.editions.findBriefing(
+        return (await this.notes.findBriefing(
           candidate.user,
           candidate.slot,
           candidate.date,

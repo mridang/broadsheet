@@ -56,7 +56,7 @@ describe('ListRiverStories', () => {
   });
 
   it('lists a section’s feeds and the person’s saves', async () => {
-    const section = await repo.subscriptions.addSection(uid, 'Tech');
+    const section = await repo.headings.addSection(uid, 'Tech');
     await repo.models.feeds.updateFeed(uid, feedId, { section_id: section.id });
     const [first] = await repo.models.feeds.searchArticles(uid, { limit: 1 });
     await repo.models.reading.saveArticle(uid, first!.id, []);

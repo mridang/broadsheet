@@ -22,7 +22,7 @@ beforeEach(async () => {
 
 describe('IssueFor', () => {
   it('reads the stored issue when there is one', async () => {
-    await repo.editions.saveIssue(uid, DAY, '{"groups":[]}', 'Kept.');
+    await repo.issues.saveIssue(uid, DAY, '{"groups":[]}', 'Kept.');
     expect(await paperServices(db, '').issueFor.run(uid, DAY)).toMatchObject({
       briefing: 'Kept.',
       layout: { groups: [] },

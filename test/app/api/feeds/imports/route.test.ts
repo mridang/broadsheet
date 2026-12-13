@@ -125,7 +125,7 @@ describe('POST /api/feeds/imports', () => {
     );
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({ added: 2, sections_added: 1 });
-    const sections = await repo.subscriptions.listSections(7);
+    const sections = await repo.headings.listSections(7);
     expect(sections.map((s) => s.name)).toEqual(['Design']);
   });
 
@@ -165,7 +165,7 @@ describe('POST /api/feeds/imports', () => {
       ),
       'text/x-opml',
     );
-    const sections = await repo.subscriptions.listSections(7);
+    const sections = await repo.headings.listSections(7);
     expect(sections.map((s) => [s.name, s.parent_id])).toEqual([
       ['A', null],
       ['B', sections[0]!.id],

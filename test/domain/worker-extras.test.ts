@@ -31,15 +31,10 @@ const wired = (s: Data) => ({
   ...s,
   cadence: new CadenceService(),
   startBriefings: new StartBriefings(
-    new ListDueBriefings(
-      s.subscriptions,
-      s.preferences,
-      s.schedules,
-      s.editions,
-    ),
+    new ListDueBriefings(s.subscriptions, s.preferences, s.schedules, s.notes),
   ),
   writeDueBriefings: new WriteDueBriefings(
-    s.editions,
+    s.notes,
     s.writeScheduledBriefing,
     s.sendBriefingReady,
   ),
@@ -188,9 +183,11 @@ jest.unstable_mockModule('@/domain/services', () => ({
         preferences: {
           all: async () => new Map([[8, { briefing_enabled: false }]]),
         },
-        editions: {
+        notes: {
           findBriefing: async (user: number, slot: string, date: string) =>
             written.has(`${user}:${slot}:${date}`) ? { id: 1 } : undefined,
+        },
+        editions: {
           allCustomEditions: async () => [{ id: 30, user_id: 7 }],
         },
         sources: {

@@ -327,7 +327,7 @@ export function createReadsCollection(
       const errors = [
         ...(named?.some((f) => !f) ? ['feed_ids: no such feed.'] : []),
         ...(scope.section_id !== undefined &&
-        !(await repo.subscriptions.getSection(caller.uid, scope.section_id))
+        !(await repo.headings.getSection(caller.uid, scope.section_id))
           ? ['section_id: no such section.']
           : []),
       ];

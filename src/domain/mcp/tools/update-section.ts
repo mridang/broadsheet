@@ -66,26 +66,18 @@ export class UpdateSectionTool extends JsonTool<
       ),
     );
     const repo = dataServices(db);
-    if (!(await repo.subscriptions.getSection(uid, section_id))) {
+    if (!(await repo.headings.getSection(uid, section_id))) {
       throw new ToolFailureError('There is no such section.');
     }
     if (
       typeof changes.parent_id === 'number' &&
-      !(await repo.subscriptions.canNestUnder(
-        uid,
-        section_id,
-        changes.parent_id,
-      ))
+      !(await repo.headings.canNestUnder(uid, section_id, changes.parent_id))
     ) {
       throw new ToolFailureError(
         'The parent must be another of your sections, not one inside this one.',
       );
     }
-    const section = await repo.subscriptions.updateSection(
-      uid,
-      section_id,
-      changes,
-    );
+    const section = await repo.headings.updateSection(uid, section_id, changes);
     if (!section) {
       throw new ToolFailureError('There is no such section.');
     }

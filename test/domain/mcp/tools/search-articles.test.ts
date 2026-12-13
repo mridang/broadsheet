@@ -187,19 +187,14 @@ describe('search_articles filters', () => {
     await seed();
     const other = await second();
     const repo = dataServices(db);
-    const top = await repo.subscriptions.addSection(1, 'Top');
-    const inner = await repo.subscriptions.addSection(
-      1,
-      'Inner',
-      undefined,
-      top.id,
-    );
+    const top = await repo.headings.addSection(1, 'Top');
+    const inner = await repo.headings.addSection(1, 'Inner', undefined, top.id);
     await repo.models.feeds.updateFeed(1, other.id, { section_id: inner.id });
     expect(await titles({ section_id: top.id })).toEqual(['Zig ships']);
   });
 
   it("refuses another person's section", async () => {
-    const theirs = await dataServices(db).subscriptions.addSection(2, 'Theirs');
+    const theirs = await dataServices(db).headings.addSection(2, 'Theirs');
     await expect(
       run('search_articles', { section_id: theirs.id }),
     ).rejects.toThrow('There is no such section.');

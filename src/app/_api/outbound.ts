@@ -187,10 +187,7 @@ export function createTokensCollection(
       const db = getDatabase();
       if (
         input.section_id !== undefined &&
-        !(await dataServices(db).subscriptions.getSection(
-          caller,
-          input.section_id,
-        ))
+        !(await dataServices(db).headings.getSection(caller, input.section_id))
       ) {
         throw ApiError.badRequest('The token is not valid.', [
           'section_id: must name one of your sections.',

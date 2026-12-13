@@ -9,7 +9,7 @@
 
 import { AI_STEP } from '@/domain/modules/cadence';
 import { logError, logInfo, errorMessage } from '@/utils/log';
-import type { EditionsService } from '@/domain/modules/editions';
+import type { NotesService } from '@/domain/modules/notes';
 import type { DueBriefing } from '@/domain/workflows/list-due-briefings';
 import type { SendBriefingReady } from '@/domain/workflows/send-briefing-ready';
 import type { WriteScheduledBriefing } from '@/domain/workflows/write-scheduled-briefing';
@@ -18,12 +18,12 @@ import type { WorkflowStep } from 'cloudflare:workers';
 /** Writes the due briefings, step by step, and tells readers when they are ready. */
 export class WriteDueBriefings {
   /**
-   * @param editions - the briefings already written, which a step checks first
+   * @param notes - the briefings already written, which a step checks first
    * @param writer - writes and stores one briefing
    * @param push - tells the reader's browsers about a new briefing
    */
   constructor(
-    readonly editions: EditionsService,
+    readonly notes: NotesService,
     readonly writer: WriteScheduledBriefing,
     readonly push: SendBriefingReady,
   ) {}
@@ -60,7 +60,7 @@ export class WriteDueBriefings {
           `brief user ${user} ${slot} ${date}`,
           AI_STEP,
           async () => {
-            if (await this.editions.findBriefing(user, slot, date)) {
+            if (await this.notes.findBriefing(user, slot, date)) {
               return null;
             }
             const { briefing } = await this.writer.run(user, slot, date, at);

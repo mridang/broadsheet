@@ -44,7 +44,7 @@ async function checkSections(
   if (!changes.section_ids?.length) {
     return;
   }
-  const sections = await repo.subscriptions.listSections(uid);
+  const sections = await repo.headings.listSections(uid);
   const own = new Set(sections.map((s) => s.id));
   const foreign = changes.section_ids.filter((id) => !own.has(id));
   if (foreign.length > 0) {

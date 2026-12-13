@@ -85,8 +85,8 @@ describe('read_paper', () => {
   it('names a nested section after the sections it is in', async () => {
     const { feedId } = await seed();
     const repo = dataServices(db);
-    const tech = await repo.subscriptions.addSection(1, 'Tech');
-    const ai = await repo.subscriptions.addSection(1, 'AI', undefined, tech.id);
+    const tech = await repo.headings.addSection(1, 'Tech');
+    const ai = await repo.headings.addSection(1, 'AI', undefined, tech.id);
     await repo.models.feeds.updateFeed(1, feedId, { section_id: ai.id });
     expect(await run('read_paper')).toMatchObject({
       desks: [{ section: 'Tech · AI' }],

@@ -56,7 +56,7 @@ export default async function SettingsPage() {
       repo.push.list(user.id),
       repo.webhooks.list(user.id),
       dataServices(db).tokens.list(user.id),
-      repo.subscriptions.listSections(user.id),
+      repo.headings.listSections(user.id),
       repo.models.feeds.listFeeds(user.id),
       dataServices(db).notifications.feedNotifications(user.id),
       dataServices(db).notifications.rules(user.id),

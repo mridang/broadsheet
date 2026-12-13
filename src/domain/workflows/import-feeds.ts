@@ -8,6 +8,7 @@
  */
 
 import { parseFeedInput, MAX_NAME_LENGTH } from '@/domain/api/feed-resource';
+import type { HeadingsService } from '@/domain/modules/headings';
 import type {
   ImportEntry,
   ImportProgress,
@@ -27,6 +28,7 @@ export class ImportFeeds {
   constructor(
     readonly subscriptions: SubscriptionsService,
     readonly feeds: FeedsReadModel,
+    readonly headings: HeadingsService,
   ) {}
 
   /**
@@ -41,7 +43,7 @@ export class ImportFeeds {
     uid: number,
     entries: readonly ImportEntry[],
   ): Promise<ImportSummary> {
-    const all = await this.subscriptions.listSections(uid);
+    const all = await this.headings.listSections(uid);
     const sectionIds = new Map(
       all.map((s) => [`${s.parent_id ?? ''}/${s.name.toLowerCase()}`, s.id]),
     );
@@ -84,7 +86,7 @@ export class ImportFeeds {
           if (known !== undefined) {
             return [known, current];
           }
-          const section = await this.subscriptions.addSection(
+          const section = await this.headings.addSection(
             uid,
             name,
             undefined,

@@ -8,6 +8,7 @@
  */
 
 import type { EditionsService } from '@/domain/modules/editions';
+import type { HeadingsService } from '@/domain/modules/headings';
 import type { FiltersService } from '@/domain/modules/filters';
 import type { RiverTarget } from '@/domain/modules/rivers';
 import type { SubscriptionsService } from '@/domain/modules/subscriptions';
@@ -26,6 +27,7 @@ export class OwnsRiverTarget {
     readonly subscriptions: SubscriptionsService,
     readonly filters: FiltersService,
     readonly editions: EditionsService,
+    readonly headings: HeadingsService,
   ) {}
 
   /**
@@ -45,7 +47,7 @@ export class OwnsRiverTarget {
         return !!(await this.feeds.getFeed(userId, target.id));
       }
       case 'section': {
-        return !!(await this.subscriptions.getSection(userId, target.id));
+        return !!(await this.headings.getSection(userId, target.id));
       }
       case 'search': {
         return !!(await this.filters.getSearch(userId, target.id));

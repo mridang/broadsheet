@@ -38,7 +38,7 @@ export class GetAccountTool extends JsonTool<'get_account', typeof SCHEMA> {
     const [account, feeds, sections, saves, training] = await Promise.all([
       repo.identity.getUser(uid),
       repo.models.feeds.listFeeds(uid),
-      repo.subscriptions.listSections(uid),
+      repo.headings.listSections(uid),
       repo.models.reading.listSaves(uid),
       repo.filters.listClassifiers(uid),
     ]);

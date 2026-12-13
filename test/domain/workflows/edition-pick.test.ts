@@ -55,7 +55,7 @@ describe('EditionPick', () => {
   });
 
   it('carries the edition’s sections into the pick', async () => {
-    const section = await repo.subscriptions.addSection(uid, 'Tech');
+    const section = await repo.headings.addSection(uid, 'Tech');
     const pick = await paper.editionPick.run(
       edition({ section_ids: [section.id] }),
       DAY,

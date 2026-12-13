@@ -13,7 +13,7 @@ import { paging, DEFAULT_LIMIT, MAX_LIMIT } from '@/lib/api/paging';
 import { parseFeedId } from '@/domain/api/feed-resource';
 import type { Category } from '@/domain/modules/sections';
 import type { Article } from '@/domain/modules/articles';
-import type { StoredBriefing } from '@/domain/modules/editions';
+import type { StoredBriefing } from '@/domain/modules/notes';
 
 /** A story a briefing covers. */
 export interface BriefingStoryResource {

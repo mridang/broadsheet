@@ -45,7 +45,7 @@ export default async function BriefingPage({
     notFound();
   }
   const repo = services();
-  const stored = await repo.editions.getBriefing(user.id, Number(id));
+  const stored = await repo.notes.getBriefing(user.id, Number(id));
   if (!stored) {
     notFound();
   }

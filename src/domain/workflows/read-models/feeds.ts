@@ -47,10 +47,12 @@ import {
   ArticleSearch,
 } from '@/domain/modules/articles';
 import { ArchiveSearch } from '@/domain/modules/archive';
-import { FeedFiling, SectionTree } from '@/domain/modules/subscriptions';
+import { FeedFiling } from '@/domain/modules/subscriptions';
+import { SectionTree } from '@/domain/modules/headings';
 import { EditionsRepository } from '@/domain/modules/editions/repository';
 import { FiltersRepository } from '@/domain/modules/filters/repository';
 import { SubscriptionsRepository } from '@/domain/modules/subscriptions/repository';
+import { HeadingsRepository } from '@/domain/modules/headings/repository';
 import type {
   Article,
   ArticleQuery,
@@ -84,12 +86,14 @@ export class FeedsReadModel {
   readonly editions: EditionsRepository;
   readonly filters: FiltersRepository;
   readonly subscriptions: SubscriptionsRepository;
+  readonly headings: HeadingsRepository;
 
   constructor(db: Database) {
     this.db = db;
     this.editions = new EditionsRepository(db);
     this.filters = new FiltersRepository(db);
     this.subscriptions = new SubscriptionsRepository(db);
+    this.headings = new HeadingsRepository(db);
   }
 
   /** The columns that make a {@link Feed}, over subscriptions joined to sources. */
@@ -363,7 +367,7 @@ export class FeedsReadModel {
     id: number,
     unfollowFeeds = false,
   ): Promise<boolean> {
-    const all = await this.subscriptions.listSections(userId);
+    const all = await this.headings.listSections(userId);
     if (!all.some((s) => s.id === id)) {
       return false;
     }

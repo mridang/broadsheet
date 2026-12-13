@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
+import { HeadingsRepository, HeadingsService } from '@/domain/modules/headings';
 
 import { createDatabase } from '@/domain/db/client';
 import { ImportsRepository, ImportsService } from '@/domain/modules/imports';
@@ -24,6 +25,7 @@ beforeEach(() => {
   const importer = new ImportFeeds(
     new SubscriptionsService(new SubscriptionsRepository(db)),
     feeds,
+    new HeadingsService(new HeadingsRepository(db)),
   );
   runs = new ImportsService(new ImportsRepository(db), { importer });
 });

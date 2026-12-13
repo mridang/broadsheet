@@ -87,7 +87,7 @@ export function createClassifiersCollection(
             ? ['feed_id: no such feed.']
             : []),
           ...(input.scope_section_id !== undefined &&
-          !(await repo.subscriptions.getSection(uid, input.scope_section_id))
+          !(await repo.headings.getSection(uid, input.scope_section_id))
             ? ['section_id: no such section.']
             : []),
         ];

@@ -206,7 +206,7 @@ describe('rules', () => {
   it('refuses a feed or section that is not the person’s', async () => {
     const main = dataServices(db);
     const feed = (await main.models.feeds.addFeed(2, 'https://a.test/f'))!;
-    const section = await main.subscriptions.addSection(2, 'Tech');
+    const section = await main.headings.addSection(2, 'Tech');
     const base = {
       kind: 'title',
       value: 'x',
@@ -235,7 +235,7 @@ describe('rules', () => {
 describe('undeliveredFollowedStories', () => {
   it('lists today’s undelivered stories from unmuted feeds with their feed and section', async () => {
     const main = dataServices(db);
-    const section = await main.subscriptions.addSection(1, 'Tech');
+    const section = await main.headings.addSection(1, 'Tech');
     const a = (await main.models.feeds.addFeed(1, 'https://a.test/f', 'A'))!;
     const muted = (await main.models.feeds.addFeed(1, 'https://b.test/f'))!;
     await main.models.feeds.updateFeed(1, a.id, { section_id: section.id });

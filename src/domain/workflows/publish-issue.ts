@@ -8,7 +8,7 @@
  */
 
 import { IssueDates } from '@/domain/modules/editions';
-import type { EditionsService } from '@/domain/modules/editions';
+import type { IssuesService } from '@/domain/modules/issues';
 import type { PreferencesService } from '@/domain/modules/preferences';
 import type { PromptsService } from '@/domain/modules/prompts';
 import type { ComposeLayout } from '@/domain/workflows/compose-layout';
@@ -22,14 +22,14 @@ export class PublishIssue {
    * @param prompts - the prompts service, which scores the reader's AI prompts
    * @param composeLayout - the compose-layout workflow, which lays the day out
    * @param preferences - the preferences service, which says how to write the note
-   * @param editions - the editions service, which reads and stores issues
+   * @param issues - the issues service, which reads and stores issues
    * @param briefingFor - the briefing-for workflow, which writes the note
    */
   constructor(
     readonly prompts: PromptsService,
     readonly composeLayout: ComposeLayout,
     readonly preferences: PreferencesService,
-    readonly editions: EditionsService,
+    readonly issues: IssuesService,
     readonly briefingFor: BriefingFor,
   ) {}
 
@@ -45,7 +45,7 @@ export class PublishIssue {
     await this.prompts.scorePrompts(userId, date);
     const layout = await this.composeLayout.run(userId, date, userId);
     const prefs = await this.preferences.get(userId);
-    const priorIssue = await this.editions.getIssue(
+    const priorIssue = await this.issues.getIssue(
       userId,
       issueDates.daysBefore(date, 1),
     );
@@ -56,7 +56,7 @@ export class PublishIssue {
       prefs,
       priorIssue?.briefing_stories,
     );
-    await this.editions.saveIssue(
+    await this.issues.saveIssue(
       userId,
       date,
       JSON.stringify(layout),
