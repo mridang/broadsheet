@@ -10,11 +10,10 @@ import type { SQLInputValue, StatementSync } from 'node:sqlite';
  * @returns true when node:sqlite accepts the value as a bound parameter
  */
 function isSQLInputValue(value: unknown): value is SQLInputValue {
+  const primitives: readonly string[] = ['string', 'number', 'bigint'];
   return (
     value === null ||
-    typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'bigint' ||
+    primitives.includes(typeof value) ||
     value instanceof ArrayBuffer ||
     ArrayBuffer.isView(value)
   );
@@ -146,17 +145,28 @@ export function installCloudflareContext(
 ): () => void {
   const key = Symbol.for('__cloudflare-context__');
 
-  const previous: unknown = Reflect.get(globalThis, key);
-  Reflect.set(globalThis, key, {
-    env: { ...env, DB: d1 },
-    ctx: {
-      waitUntil: (work: Promise<unknown>) => {
-        background.push(work);
+  const previous: unknown = Object.getOwnPropertyDescriptor(
+    globalThis,
+    key,
+  )?.value;
+  Object.defineProperty(globalThis, key, {
+    configurable: true,
+    writable: true,
+    value: {
+      env: { ...env, DB: d1 },
+      ctx: {
+        waitUntil: (work: Promise<unknown>) => {
+          background.push(work);
+        },
       },
+      cf: {},
     },
-    cf: {},
   });
   return () => {
-    Reflect.set(globalThis, key, previous);
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value: previous,
+    });
   };
 }

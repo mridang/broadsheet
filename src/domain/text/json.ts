@@ -14,36 +14,36 @@ export type JsonParseResult<T> =
 
 /**
  * Parse `text` as JSON without throwing, and accept the result only when
- * `isShape` confirms it.
+ * `isExpected` confirms it.
  *
  * @param text - the text to parse
- * @param isShape - a type guard for the shape the caller expects
+ * @param isExpected - a type guard for the shape the caller expects
  * @returns `{ ok: true, value }` when the text parses and matches the guard,
  * otherwise `{ ok: false, error }` with the parser's message or a shape message
  * @public
  */
 export function safeJsonParse<T>(
   text: string,
-  isShape: (value: unknown) => value is T,
+  isExpected: (value: unknown) => value is T,
 ): JsonParseResult<T> {
-  return parseValue(text, isShape);
+  return parseValue(text, isExpected);
 }
 
 /**
- * Parses `text` and checks the result with `isShape`. The parse is kept out of
+ * Parses `text` and checks the result with `isExpected`. The parse is kept out of
  * {@link safeJsonParse} so the one `try` block sits where the error is caught.
  *
  * @param text - the text to parse
- * @param isShape - the guard the parsed value must satisfy
+ * @param isExpected - the guard the parsed value must satisfy
  * @returns the parse outcome
  */
 function parseValue<T>(
   text: string,
-  isShape: (value: unknown) => value is T,
+  isExpected: (value: unknown) => value is T,
 ): JsonParseResult<T> {
   try {
     const parsed: unknown = JSON.parse(text);
-    return isShape(parsed)
+    return isExpected(parsed)
       ? { ok: true, value: parsed }
       : { ok: false, error: 'the JSON does not have the expected shape' };
   } catch (error) {

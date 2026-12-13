@@ -46,9 +46,12 @@ describe('storyChanges', () => {
   });
 
   it('keeps both texts intact at the word limit', () => {
-    const before = Array.from({ length: MAX_WORDS }, (_, i) => `w${i % 97}`);
-    const after = Array.from({ length: MAX_WORDS }, (_, i) =>
-      i % 7 === 0 ? `x${i}` : `w${i % 97}`,
+    const before = Array.from(
+      { length: MAX_WORDS },
+      (_, index) => `w${index % 97}`,
+    );
+    const after = Array.from({ length: MAX_WORDS }, (_, index) =>
+      index % 7 === 0 ? `x${index}` : `w${index % 97}`,
     );
     const runs = storyChanges(before.join(' '), after.join(' '));
     const side = (ops: readonly string[]) =>
