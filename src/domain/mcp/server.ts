@@ -59,7 +59,16 @@ export class McpServerFactory {
    * @returns the server
    */
   public create(user: Readonly<User>): McpServer {
-    const server = new McpServer(SERVER_INFO, { instructions: INSTRUCTIONS });
+    const server = new McpServer(
+      {
+        ...SERVER_INFO,
+        icons: SERVER_INFO.icons.map((icon) => ({
+          ...icon,
+          sizes: [...icon.sizes],
+        })),
+      },
+      { instructions: INSTRUCTIONS },
+    );
     TOOLS.map((tool) =>
       server.registerTool(
         tool.name,

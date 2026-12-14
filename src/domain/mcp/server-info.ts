@@ -10,14 +10,7 @@
  * server says it is.
  */
 
-import { BRAND_NAME } from '@/app/_brand';
-
-/** How this server names itself in the `initialize` reply. */
-export interface ServerInfo {
-  readonly name: string;
-  readonly title: string;
-  readonly version: string;
-}
+import { BRAND_DESCRIPTION, BRAND_NAME, BRAND_URL } from '@/app/_brand';
 
 /**
  * Where the server's identity is carried in a result's `_meta`, which the
@@ -25,12 +18,32 @@ export interface ServerInfo {
  */
 export const SERVER_INFO_META_KEY = 'io.modelcontextprotocol/serverInfo';
 
+/**
+ * Icons for connector lists, as absolute HTTPS addresses on this site. The files
+ * are in `public/icons` and also back the web app manifest.
+ */
+const SERVER_ICONS = [
+  {
+    src: `${BRAND_URL}/icons/icon-192.png`,
+    mimeType: 'image/png',
+    sizes: ['192x192'],
+  },
+  {
+    src: `${BRAND_URL}/icons/icon-512.png`,
+    mimeType: 'image/png',
+    sizes: ['512x512'],
+  },
+] as const;
+
 /** The server's identity in the `initialize` reply. */
-export const SERVER_INFO: ServerInfo = {
+export const SERVER_INFO = {
   name: 'broadsheet',
   title: BRAND_NAME,
   version: '1.0.0',
-};
+  description: BRAND_DESCRIPTION,
+  websiteUrl: BRAND_URL,
+  icons: SERVER_ICONS,
+} as const;
 
 /** What the server tells an assistant about itself when it connects. */
 export const INSTRUCTIONS = [
