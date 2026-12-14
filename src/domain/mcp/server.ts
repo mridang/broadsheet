@@ -13,6 +13,7 @@ import {
   fromJsonSchema,
   requireScopes,
 } from '@modelcontextprotocol/server';
+import { CfWorkerJsonSchemaValidator } from '@modelcontextprotocol/server/validators/cf-worker';
 import { z } from 'zod';
 
 import { SCOPE_READ } from './app';
@@ -42,6 +43,7 @@ export type ToolRunner = typeof callToolOrExplain;
 /** The MCP server for a caller. */
 export class McpServerFactory {
   readonly #runTool: ToolRunner;
+  readonly #validator = new CfWorkerJsonSchemaValidator();
 
   /**
    * Make the factory.
@@ -67,7 +69,10 @@ export class McpServerFactory {
           sizes: [...icon.sizes],
         })),
       },
-      { instructions: INSTRUCTIONS },
+      {
+        instructions: INSTRUCTIONS,
+        jsonSchemaValidator: this.#validator,
+      },
     );
     TOOLS.map((tool) =>
       server.registerTool(
@@ -75,9 +80,14 @@ export class McpServerFactory {
         {
           title: tool.title,
           description: tool.description,
-          inputSchema: fromJsonSchema(tool.inputSchema),
+          inputSchema: fromJsonSchema(tool.inputSchema, this.#validator),
           ...(tool.outputSchema
-            ? { outputSchema: fromJsonSchema(tool.outputSchema) }
+            ? {
+                outputSchema: fromJsonSchema(
+                  tool.outputSchema,
+                  this.#validator,
+                ),
+              }
             : {}),
           annotations: tool.annotations,
           ...scopeChallengeOf(
