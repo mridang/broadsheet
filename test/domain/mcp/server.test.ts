@@ -118,6 +118,21 @@ async function withoutSchemaCompilation<T>(
 }
 
 describe('the handshake', () => {
+  it('names the server with a title, a description, a website and icons', async () => {
+    const session = await connect();
+    expect(session.initialized.result).toMatchObject({
+      serverInfo: {
+        name: 'broadsheet',
+        title: expect.any(String),
+        description: expect.any(String),
+        websiteUrl: expect.stringContaining('https://'),
+        icons: expect.arrayContaining([
+          expect.objectContaining({ mimeType: 'image/png' }),
+        ]),
+      },
+    });
+  });
+
   it('speaks the revision the client asked for, and says who it is', async () => {
     const { initialized } = await connect();
     expect(initialized.result).toMatchObject({

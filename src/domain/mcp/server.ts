@@ -61,10 +61,19 @@ export class McpServerFactory {
    * @returns the server
    */
   public create(user: Readonly<User>): McpServer {
-    const server = new McpServer(SERVER_INFO, {
-      instructions: INSTRUCTIONS,
-      jsonSchemaValidator: this.#validator,
-    });
+    const server = new McpServer(
+      {
+        ...SERVER_INFO,
+        icons: SERVER_INFO.icons.map((icon) => ({
+          ...icon,
+          sizes: [...icon.sizes],
+        })),
+      },
+      {
+        instructions: INSTRUCTIONS,
+        jsonSchemaValidator: this.#validator,
+      },
+    );
     TOOLS.map((tool) =>
       server.registerTool(
         tool.name,
