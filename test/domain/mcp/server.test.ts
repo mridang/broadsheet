@@ -87,6 +87,36 @@ const resultOf = async (
     .parse(reply).result;
 };
 
+/**
+ * Runs `run` with the schema compiler of the Ajv checker refused, as Cloudflare
+ * Workers refuse code generated from strings, and counts the refusals. Other
+ * code that builds functions (such as Zod's fast path) still runs.
+ */
+async function withoutSchemaCompilation<T>(
+  run: () => Promise<T>,
+): Promise<{ value: T; refusals: number }> {
+  const original = globalThis.Function;
+  let refusals = 0;
+  const guarded = new Proxy(original, {
+    construct(target, args: unknown[]) {
+      const sources = args.map(String);
+      if (sources.some((source) => source.includes('scope.schema'))) {
+        refusals += 1;
+        throw new EvalError(
+          'Code generation from strings disallowed for this context',
+        );
+      }
+      return new target(...sources);
+    },
+  });
+  Reflect.set(globalThis, 'Function', guarded);
+  try {
+    return { value: await run(), refusals };
+  } finally {
+    Reflect.set(globalThis, 'Function', original);
+  }
+}
+
 describe('the handshake', () => {
   it('speaks the revision the client asked for, and says who it is', async () => {
     const { initialized } = await connect();
@@ -111,6 +141,17 @@ describe('the handshake', () => {
 });
 
 describe('tools/list', () => {
+  it('lists the tools without generating schema checkers at runtime', async () => {
+    const { value: tools, refusals } = await withoutSchemaCompilation(
+      async () => {
+        const session = await connect();
+        return resultOf(session, 'tools/list');
+      },
+    );
+    expect(refusals).toBe(0);
+    expect(tools['tools']).toEqual(expect.any(Array));
+  });
+
   it('advertises every registered tool, and nothing else', async () => {
     const session = await connect();
     const tools = await resultOf(session, 'tools/list');
