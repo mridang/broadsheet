@@ -18,7 +18,8 @@
     "test": "jest --verbose --config=jest.config.mjs",
     "test:debug": "jest --verbose --config=jest.config.mjs --detectOpenHandles",
     "test:watch": "npm run test -- --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "docs": "typedoc"
   },
   "keywords": [
     "cloudflare-d1",
@@ -85,6 +86,7 @@
     "prettier": "^3.9.10",
     "tailwindcss": "^4",
     "ts-jest": "^29.4.0",
+    "typedoc": "^0.28.20",
     "typescript": "~6.0.3",
     "wrangler": "^4.151.1"
   },

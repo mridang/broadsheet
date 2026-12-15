@@ -1,0 +1,16 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "src/domain/modules/*/index.ts"
+  ],
+  "tsconfig": "tsconfig.json",
+  "out": "build/docs",
+  "skipErrorChecking": true,
+  "gitRevision": "HEAD",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "logLevel": "Warn",
+  "sourceLinkTemplate": "https://github.com/mridang/broadsheet/blob/{gitRevision}/{path}#L{line}"
+}
