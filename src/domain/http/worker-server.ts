@@ -5,7 +5,7 @@
  * type-checked, because the app it forwards to is generated at build time) so
  * that it can be checked and tested. The work is the `WebShell` of `lib/web`,
  * set up here with this app's own protections (see `protections.ts`): rate
- * limits, the edge cache, the security and cache headers.
+ * limits, the standard files, the edge cache, the security and cache headers.
  * What an app counts against its rate limits is in its own `extras.ts`.
  */
 
@@ -69,8 +69,12 @@ export interface ServeDeps {
   readonly security?: ShellParts<ServeEnv>['security'];
   /** The cache rules of every answer; the app's own unless a test supplies others. */
   readonly cacheControl?: ShellParts<ServeEnv>['cacheControl'];
-
+  /** The standard files the Worker answers itself; the app's own unless a test supplies others. */
+  readonly files?: NonNullable<ShellParts<ServeEnv>['files']>;
+  /** The static files the Worker serves itself; the app's own unless a test supplies others. */
   readonly assets?: NonNullable<ShellParts<ServeEnv>['assets']>;
+  /** Answers `GET /health`; the app's own unless a test supplies another. */
+  readonly health?: NonNullable<ShellParts<ServeEnv>['health']>;
 }
 
 /** Answers the Worker's requests with the app's shell, built over the pieces it is given. */
@@ -106,9 +110,9 @@ export class WorkerServer {
       edgeCache: deps.edgeCache ?? APP_EDGE_CACHE,
       cacheControl: deps.cacheControl ?? APP_CACHE_CONTROL,
       limiter: deps.limiter ?? APP_EDGE_LIMITER,
-      files: APP_FILES,
+      files: deps.files ?? APP_FILES,
       assets: deps.assets ?? appAssets(),
-      health: APP_HEALTH,
+      health: deps.health ?? APP_HEALTH,
       ...(cache ? { cache } : {}),
       onFlow: async (flowId) => errorContext.set({ 'flow.id': flowId }),
     });
