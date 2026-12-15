@@ -11,7 +11,7 @@
  * Most rounds of tool calls in one turn before the assistant must answer. The
  * last round offers no tools, so the model has to answer.
  */
-export const MAX_TOOL_ROUNDS = 4;
+export const MAX_TOOL_ROUNDS = 6;
 
 /** Copy of the inference module's `ASSISTANT_MODEL`, the model the assistant runs on. */
 export const ASSISTANT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';

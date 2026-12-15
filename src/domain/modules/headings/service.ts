@@ -56,9 +56,4 @@ export class HeadingsService {
    * the parent is the person's, and is neither the section nor one nested
    * under it.
    */
-  async canNestUnder(
-    ...args: Parameters<HeadingsRepository['canNestUnder']>
-  ): ReturnType<HeadingsRepository['canNestUnder']> {
-    return this.store.canNestUnder(...args);
-  }
 }

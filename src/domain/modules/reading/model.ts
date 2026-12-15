@@ -24,7 +24,7 @@ export interface ReadScope {
    * Only stories that came out strictly before this moment. A story with no
    * known time is left out once a time bound is given.
    */
-  readonly before?: Date;
+  readonly before?: string;
   /** Only stories that came out strictly after this moment; see `before`. */
   readonly after?: Date;
 }

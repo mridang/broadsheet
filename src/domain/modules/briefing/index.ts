@@ -38,7 +38,6 @@ export {
   PER_GLOBAL,
   PER_PROMPT,
   PER_SOURCE,
-  StoryLength,
 } from '@/domain/modules/briefing/model';
 export type {
   BriefedArticle,

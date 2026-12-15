@@ -23,7 +23,7 @@ export type FixedSlot = keyof typeof SLOTS;
 export type Slot = FixedSlot | 'custom';
 
 /** How long before its slot a briefing is written, in minutes. */
-export const LEAD_MINUTES = 5;
+export const LEAD_MINUTES = 10;
 /** How long after its slot a briefing may still be written, in minutes. */
 export const GRACE_MINUTES = 55;
 

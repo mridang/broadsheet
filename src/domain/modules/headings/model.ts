@@ -18,11 +18,10 @@ export type Section = typeof sections.$inferSelect;
  */
 export interface SectionChanges {
   readonly name?: string;
-  readonly position?: number;
+  readonly position?: string;
   readonly parent_id?: number | null;
   /** The icon as stored JSON, or null for none. */
   readonly icon?: string | null;
-  readonly auto_mark_read_days?: number | null;
 }
 
 /** Reads the nesting of a person's sections: the page order, the sections under one, and the heading a section prints under. It keeps no state. */
@@ -54,7 +53,7 @@ export class SectionTree {
   }
 
   /** The ids of `id` and every section nested under it, however deep. */
-  descendants(all: readonly Section[], id: number): Set<number> {
+  descendantIds(all: readonly Section[], id: number): Set<number> {
     const grow = (found: ReadonlySet<number>): ReadonlySet<number> => {
       const next = found.union(
         new Set(
@@ -91,7 +90,7 @@ export class SectionTree {
   }
 
   /** A section's heading: its name after the names of the sections it is in. */
-  path(all: readonly Section[], id: number): string {
+  heading(all: readonly Section[], id: number): string {
     return this.names(all, id).join(' · ');
   }
 }

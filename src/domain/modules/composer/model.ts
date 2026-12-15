@@ -139,7 +139,6 @@ export interface Composed {
   readonly text: string | null;
   readonly model: string;
   readonly tokens: number | null;
-  readonly seconds: number;
 }
 
 /** What one answer from the model came to, or nothing when every try failed. */

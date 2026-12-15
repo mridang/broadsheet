@@ -11,7 +11,7 @@
 export const EMBEDDING_MODEL = '@cf/baai/bge-base-en-v1.5';
 
 /** Texts per embedding request. */
-export const EMBED_BATCH = 50;
+export const EMBED_BATCH = 100;
 
 /** Ids per Vectorize lookup. */
 export const LOOKUP_BATCH = 20;
